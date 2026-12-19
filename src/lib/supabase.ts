@@ -17,8 +17,10 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
     storage: AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
-    // Sur le web, les liens de connexion (email, OAuth) reviennent dans l'URL.
+    // Sur le web, Google renvoie un code dans l'URL : supabase-js l'échange tout seul.
     detectSessionInUrl: Platform.OS === 'web',
+    // PKCE : le code renvoyé par Google ne sert à rien sans un secret resté sur l'appareil.
+    flowType: 'pkce',
   },
 });
 

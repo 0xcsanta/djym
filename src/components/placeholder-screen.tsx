@@ -1,28 +1,31 @@
-import { ScrollView, StyleSheet } from 'react-native';
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Text } from '@/components/ui/text';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type Section = 'home' | 'workout' | 'routines' | 'exercises' | 'profile';
 
-/** Écran provisoire : sera remplacé écran par écran après la phase design. */
-export function PlaceholderScreen({ section }: { section: Section }) {
+/** Écran provisoire : sera remplacé écran par écran. */
+export function PlaceholderScreen({ section, children }: { section: Section; children?: ReactNode }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
 
   return (
-    <ThemedView style={styles.flex}>
+    <View style={[styles.flex, { backgroundColor: theme.bg }]}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four }]}>
-        <ThemedText type="subtitle">{t(`${section}.title`)}</ThemedText>
-        <ThemedText themeColor="textSecondary">{t(`${section}.subtitle`)}</ThemedText>
-        <ThemedView type="backgroundElement" style={styles.badge}>
-          <ThemedText type="small">{t('common.comingSoon')}</ThemedText>
-        </ThemedView>
+        <Text variant="title">{t(`${section}.title`)}</Text>
+        <Text tone="ink2">{t(`${section}.subtitle`)}</Text>
+        <View style={[styles.badge, { backgroundColor: theme.surface2 }]}>
+          <Text variant="label">{t('common.comingSoon')}</Text>
+        </View>
+        {children}
       </ScrollView>
-    </ThemedView>
+    </View>
   );
 }
 
@@ -31,6 +34,7 @@ const styles = StyleSheet.create({
   content: {
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.five,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
@@ -40,6 +44,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.three,
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.pill,
   },
 });

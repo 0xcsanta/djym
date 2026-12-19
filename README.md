@@ -38,8 +38,11 @@ src/components/   composants réutilisables
 src/i18n/         traductions fr / en
 src/lib/          client Supabase, utilitaires
 public/           manifest PWA, icônes, index.html
-supabase/         migrations SQL (à venir)
+supabase/         migrations SQL (schéma, sécurité, bibliothèque d'exercices)
 ```
+
+## Crédits
+Bibliothèque d'exercices et images : [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domaine public). Noms français adaptés par djym.
 
 ## Licence
 [MIT](LICENSE)

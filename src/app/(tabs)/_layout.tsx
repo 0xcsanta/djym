@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -23,9 +24,10 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.text,
-        tabBarInactiveTintColor: theme.textSecondary,
-        tabBarStyle: { backgroundColor: theme.background },
+        tabBarActiveTintColor: theme.ink,
+        tabBarInactiveTintColor: theme.ink2,
+        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.line },
+        tabBarLabelStyle: { fontFamily: Fonts.medium, fontSize: 11 },
       }}>
       {TABS.map((tab) => (
         <Tabs.Screen
