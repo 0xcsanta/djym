@@ -13,9 +13,14 @@
 ## Démarrer / Getting started
 ```bash
 npm install
-cp .env.example .env   # puis remplis les valeurs Supabase / then fill in your Supabase values
 npm run web            # navigateur / browser
 npm start              # QR code pour Expo Go sur téléphone / QR code for Expo Go
+```
+
+Crée un fichier `.env` à la racine / Create a `.env` file at the root:
+```
+EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
 ## Scripts
