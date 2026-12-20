@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
@@ -21,7 +21,7 @@ type Props = {
  */
 export function OtpInput({ length = 6, value, onChange, onComplete, error, accessibilityLabel }: Props) {
   const theme = useTheme();
-  const ref = useRef<TextInput>(null);
+  const ref = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
 
   const handle = (text: string) => {
