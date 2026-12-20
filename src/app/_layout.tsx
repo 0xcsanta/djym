@@ -5,6 +5,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 
 import { FontFiles } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -37,6 +38,14 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
     const lang = usePrefs.getState().language;
     if (prefsReady && lang && i18n.language !== lang) void i18n.changeLanguage(lang);
   }, [prefsReady]);
+
+  // web : le fond de la page suit le thème (bande sous l'app et barre d'état de la PWA sur iPhone)
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.documentElement.style.backgroundColor = theme.bg;
+    document.body.style.backgroundColor = theme.bg;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.bg);
+  }, [theme.bg]);
 
   if (!ready) return null;
 

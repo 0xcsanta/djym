@@ -42,6 +42,7 @@ export const PRIVACY: Record<'fr' | 'en', { title: string; intro: string; sectio
           '• Supabase : hébergement de la base de données et des comptes (Union européenne).',
           '• Resend : envoi des emails de code de vérification (Union européenne).',
           '• Google : seulement si tu choisis « Continuer avec Google ».',
+          '• Simple Analytics : statistiques de visite du site djym.app (pages vues, pays, type d’appareil), sans cookie et sans aucune donnée personnelle (Union européenne). Tes séances et ton compte ne lui sont jamais envoyés.',
         ],
       },
       {
@@ -54,7 +55,7 @@ export const PRIVACY: Record<'fr' | 'en', { title: string; intro: string; sectio
         title: 'Tes droits',
         body: [
           'Accès et portabilité : Profil > Exporter mes données te donne un fichier CSV avec toutes tes séries et mensurations.',
-          'Rectification : tu peux modifier ou supprimer une séance, une routine, une mesure ton nom ou ta photo directement dans l’app.',
+          'Rectification : tu peux modifier ou supprimer une séance, une routine, une mesure, ton nom ou ta photo directement dans l’app.',
           'Effacement : Profil > Supprimer mon compte efface ton compte et toutes tes données.',
           'Si tu penses que tes droits ne sont pas respectés, tu peux contacter la CNIL (cnil.fr).',
         ],
@@ -102,6 +103,7 @@ export const PRIVACY: Record<'fr' | 'en', { title: string; intro: string; sectio
           '• Supabase: database and account hosting (European Union).',
           '• Resend: sending verification code emails (European Union).',
           '• Google: only if you choose “Continue with Google”.',
+          '• Simple Analytics: visit statistics for the djym.app website (page views, country, device type), with no cookies and no personal data (European Union). Your workouts and account are never sent to it.',
         ],
       },
       {
