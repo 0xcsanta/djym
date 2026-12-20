@@ -34,6 +34,13 @@ export const Colors = {
     danger: '#B81F2F',
     dangerSurface: 'rgba(214, 40, 57, 0.12)',
     warmup: '#B38600',
+    /** fond d'une série validée */
+    doneRow: 'rgba(35, 149, 91, 0.11)',
+    record: '#B81F2F',
+    recordSurface: 'rgba(214, 40, 57, 0.12)',
+    /** bandeau du minuteur de repos */
+    restBg: '#1A1D21',
+    restInk: '#EEF0ED',
   },
   dark: {
     bg: '#111315',
@@ -51,6 +58,11 @@ export const Colors = {
     danger: '#FF6B78',
     dangerSurface: 'rgba(214, 40, 57, 0.2)',
     warmup: '#F0B400',
+    doneRow: 'rgba(46, 170, 106, 0.15)',
+    record: '#FF6B78',
+    recordSurface: 'rgba(214, 40, 57, 0.2)',
+    restBg: '#2A2F35',
+    restInk: '#ECEEEA',
   },
 } as const;
 

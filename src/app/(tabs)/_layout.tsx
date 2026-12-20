@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWorkoutSync } from '@/lib/use-workout-sync';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -19,6 +20,7 @@ const TABS: { name: string; key: string; icon: IconName }[] = [
 export default function TabLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
+  useWorkoutSync();
 
   return (
     <Tabs

@@ -42,7 +42,11 @@ supabase/         migrations SQL (schéma, sécurité, bibliothèque d'exercices
 ```
 
 ## Crédits
-Bibliothèque d'exercices et images : [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domaine public). Noms français adaptés par djym.
+- Liste des exercices : [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (données dans le domaine public ; ses images ne sont pas utilisées). Noms français et anglais retravaillés par djym.
+- Illustrations : [Everkinetic](https://github.com/everkinetic/data), par Greg Priday, sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Fichiers non modifiés dans `public/exercise-media/everkinetic/`.
+- Police : [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License.
+
+Exercise list: free-exercise-db (public domain data). Illustrations: Everkinetic by Greg Priday, CC BY-SA 4.0 (this licence covers those files only; the code is MIT).
 
 ## Licence
 [MIT](LICENSE)

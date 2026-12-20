@@ -44,3 +44,7 @@ example
 
 # outils locaux
 .claude/
+
+# livres et sources privées : jamais dans le repo public
+assets/*.pdf
+*.pdf

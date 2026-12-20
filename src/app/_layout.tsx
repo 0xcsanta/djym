@@ -43,6 +43,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={signedIn} redirectTo="(auth)">
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="routine/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
           <Stack.Screen name="(auth)" />

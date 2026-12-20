@@ -1,0 +1,896 @@
+[
+ {
+  "slug": "barbell_bench_press_-_medium_grip",
+  "frame": "start",
+  "file": "out/barbell_bench_press_-_medium_grip-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major in saturated red, anterior deltoid, triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bench Press (Barbell). Pose (start position): lying on a flat bench, feet on the floor, barbell held above the chest with straight arms, hands a bit wider than the shoulders. Camera: side 3/4 front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_bench_press_-_medium_grip",
+  "frame": "end",
+  "file": "out/barbell_bench_press_-_medium_grip-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major in saturated red, anterior deltoid, triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bench Press (Barbell). Pose (end position): barbell lowered to touch the middle of the chest, elbows bent at about 45 degrees from the torso. Camera: side 3/4 front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_squat",
+  "frame": "start",
+  "file": "out/barbell_squat-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps, gluteus maximus in saturated red, adductors, hamstrings, erector spinae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Squat (Barbell). Pose (start position): standing upright, barbell resting on the upper back, feet about shoulder width, toes slightly out. Form: heels flat on the floor, knees pointing the same way as the toes, back flat. Camera: side 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_squat",
+  "frame": "end",
+  "file": "out/barbell_squat-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps, gluteus maximus in saturated red, adductors, hamstrings, erector spinae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Squat (Barbell). Pose (end position): hips and knees bent until the thighs are parallel to the floor, torso leaning slightly forward, back flat. Form: heels flat on the floor, knees pointing the same way as the toes, back flat. Camera: side 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "wide-grip_lat_pulldown",
+  "frame": "start",
+  "file": "out/wide-grip_lat_pulldown-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi in saturated red, teres major, biceps, rhomboids in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Wide-Grip Lat Pulldown (Cable). Pose (start position): seated at a lat pulldown station, thighs under the pads, arms stretched up holding a wide bar overhand. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "wide-grip_lat_pulldown",
+  "frame": "end",
+  "file": "out/wide-grip_lat_pulldown-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi in saturated red, teres major, biceps, rhomboids in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Wide-Grip Lat Pulldown (Cable). Pose (end position): bar pulled down to the upper chest, chest lifted, elbows driven down beside the torso. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "side_lateral_raise",
+  "frame": "start",
+  "file": "out/side_lateral_raise-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lateral deltoid in saturated red, upper trapezius, supraspinatus in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Lateral Raise (Dumbbell). Pose (start position): standing, dumbbells hanging at the sides, elbows slightly bent. Form: elbows slightly bent and leading, hands never higher than the elbows. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "side_lateral_raise",
+  "frame": "end",
+  "file": "out/side_lateral_raise-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lateral deltoid in saturated red, upper trapezius, supraspinatus in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Lateral Raise (Dumbbell). Pose (end position): arms raised out to the sides to shoulder height. Form: elbows slightly bent and leading, hands never higher than the elbows. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_curl",
+  "frame": "start",
+  "file": "out/barbell_curl-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: biceps brachii in saturated red, brachialis, brachioradialis, forearm flexors in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bicep Curl (Barbell). Pose (start position): standing upright, barbell held with an underhand grip, arms straight against the thighs. Form: elbows stay beside the ribs, torso does not lean back. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_curl",
+  "frame": "end",
+  "file": "out/barbell_curl-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: biceps brachii in saturated red, brachialis, brachioradialis, forearm flexors in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bicep Curl (Barbell). Pose (end position): elbows bent, bar curled up to shoulder height, elbows fixed at the sides. Form: elbows stay beside the ribs, torso does not lean back. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_incline_bench_press_-_medium_grip",
+  "frame": "start",
+  "file": "out/barbell_incline_bench_press_-_medium_grip-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: upper pectoralis major (clavicular head) in saturated red, anterior deltoid, triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Incline Bench Press (Barbell). Pose (start position): seated back on a bench inclined about 40 degrees, barbell held above the upper chest with straight arms. Camera: side 3/4 front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_incline_bench_press_-_medium_grip",
+  "frame": "end",
+  "file": "out/barbell_incline_bench_press_-_medium_grip-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: upper pectoralis major (clavicular head) in saturated red, anterior deltoid, triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Incline Bench Press (Barbell). Pose (end position): barbell lowered to the top of the chest just under the collarbones. Camera: side 3/4 front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "decline_barbell_bench_press",
+  "frame": "start",
+  "file": "out/decline_barbell_bench_press-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lower pectoralis major in saturated red, triceps, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Decline Bench Press (Barbell). Pose (start position): lying head-down on a decline bench, legs hooked, barbell above the lower chest with straight arms. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "decline_barbell_bench_press",
+  "frame": "end",
+  "file": "out/decline_barbell_bench_press-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lower pectoralis major in saturated red, triceps, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Decline Bench Press (Barbell). Pose (end position): barbell lowered to the lower chest. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "close-grip_barbell_bench_press",
+  "frame": "start",
+  "file": "out/close-grip_barbell_bench_press-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, inner pectoralis major, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Close-Grip Bench Press (Barbell). Pose (start position): lying on a flat bench, barbell held above the chest with hands about shoulder width or a little closer. Camera: side 3/4 front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "close-grip_barbell_bench_press",
+  "frame": "end",
+  "file": "out/close-grip_barbell_bench_press-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, inner pectoralis major, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Close-Grip Bench Press (Barbell). Pose (end position): barbell lowered to the lower chest, elbows kept close to the body. Camera: side 3/4 front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_bench_press",
+  "frame": "start",
+  "file": "out/dumbbell_bench_press-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major in saturated red, anterior deltoid, triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bench Press (Dumbbell). Pose (start position): lying on a flat bench, a dumbbell in each hand pressed up above the chest, arms straight. Camera: side 3/4 front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_bench_press",
+  "frame": "end",
+  "file": "out/dumbbell_bench_press-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major in saturated red, anterior deltoid, triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bench Press (Dumbbell). Pose (end position): dumbbells lowered to the sides of the chest, elbows below bench level. Camera: side 3/4 front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "incline_dumbbell_press",
+  "frame": "start",
+  "file": "out/incline_dumbbell_press-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: upper pectoralis major in saturated red, anterior deltoid, triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Incline Bench Press (Dumbbell). Pose (start position): seated back on an incline bench, dumbbells pressed above the upper chest, arms straight and dumbbells close together. Form: at the top the dumbbells stay a little apart. Camera: side 3/4 front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "incline_dumbbell_press",
+  "frame": "end",
+  "file": "out/incline_dumbbell_press-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: upper pectoralis major in saturated red, anterior deltoid, triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Incline Bench Press (Dumbbell). Pose (end position): dumbbells lowered beside the upper chest, elbows bent. Form: at the top the dumbbells stay a little apart. Camera: side 3/4 front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_flyes",
+  "frame": "start",
+  "file": "out/dumbbell_flyes-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major in saturated red, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Chest Fly (Dumbbell). Pose (start position): lying on a flat bench, dumbbells held above the chest, palms facing each other, elbows slightly soft. Form: at the top the dumbbells stop just short of touching. Camera: front 3/4 high view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_flyes",
+  "frame": "end",
+  "file": "out/dumbbell_flyes-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major in saturated red, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Chest Fly (Dumbbell). Pose (end position): arms opened wide to the sides in an arc until the dumbbells reach chest height, elbows still slightly bent. Form: at the top the dumbbells stop just short of touching. Camera: front 3/4 high view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "incline_dumbbell_flyes",
+  "frame": "start",
+  "file": "out/incline_dumbbell_flyes-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: upper pectoralis major in saturated red, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Incline Fly (Dumbbell). Pose (start position): seated back on an incline bench, dumbbells together above the upper chest, palms facing. Camera: front 3/4 high view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "incline_dumbbell_flyes",
+  "frame": "end",
+  "file": "out/incline_dumbbell_flyes-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: upper pectoralis major in saturated red, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Incline Fly (Dumbbell). Pose (end position): arms opened wide in an arc to shoulder height. Camera: front 3/4 high view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "butterfly",
+  "frame": "start",
+  "file": "out/butterfly-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major in saturated red, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Pec Deck (Machine). Pose (start position): seated in a pec deck machine, arms open wide at shoulder height, forearms or hands on the pads. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "butterfly",
+  "frame": "end",
+  "file": "out/butterfly-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major in saturated red, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Pec Deck (Machine). Pose (end position): arms squeezed together in front of the chest. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "cable_crossover",
+  "frame": "start",
+  "file": "out/cable_crossover-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lower and inner pectoralis major in saturated red, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Cable Crossover. Pose (start position): standing between two high pulleys, torso leaning slightly forward, arms spread wide holding the handles, elbows soft. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "cable_crossover",
+  "frame": "end",
+  "file": "out/cable_crossover-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lower and inner pectoralis major in saturated red, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Cable Crossover. Pose (end position): hands brought together in front of the lower chest. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "parallel_bar_dip",
+  "frame": "start",
+  "file": "out/parallel_bar_dip-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lower pectoralis major, triceps in saturated red, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Parallel Bar Dip. Pose (start position): supported on parallel bars with arms locked straight, legs hanging, torso leaning slightly forward. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "parallel_bar_dip",
+  "frame": "end",
+  "file": "out/parallel_bar_dip-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lower pectoralis major, triceps in saturated red, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Parallel Bar Dip. Pose (end position): elbows bent deeply until the chest is level with the bars. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dips_-_triceps_version",
+  "frame": "start",
+  "file": "out/dips_-_triceps_version-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, lower pectoralis major, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Triceps Dip. Pose (start position): supported on parallel bars with straight arms, torso upright, legs hanging. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dips_-_triceps_version",
+  "frame": "end",
+  "file": "out/dips_-_triceps_version-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, lower pectoralis major, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Triceps Dip. Pose (end position): elbows bent to about 90 degrees, torso kept vertical. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "bench_dips",
+  "frame": "start",
+  "file": "out/bench_dips-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, anterior deltoid, lower pectoralis major in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bench Dips. Pose (start position): hands on the edge of a bench behind the hips, legs straight in front, arms straight. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "bench_dips",
+  "frame": "end",
+  "file": "out/bench_dips-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, anterior deltoid, lower pectoralis major in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bench Dips. Pose (end position): hips lowered by bending the elbows to about 90 degrees. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "pushups",
+  "frame": "start",
+  "file": "out/pushups-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major in saturated red, triceps, anterior deltoid, rectus abdominis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Push-Up. Pose (start position): plank position on the floor, arms straight, hands slightly wider than the shoulders, body in a straight line. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "pushups",
+  "frame": "end",
+  "file": "out/pushups-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major in saturated red, triceps, anterior deltoid, rectus abdominis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Push-Up. Pose (end position): chest lowered close to the floor by bending the elbows, body still straight. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "bent-arm_dumbbell_pullover",
+  "frame": "start",
+  "file": "out/bent-arm_dumbbell_pullover-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major, latissimus dorsi in saturated red, long head of triceps, serratus anterior in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Pullover (Dumbbell). Pose (start position): lying across or along a bench, one dumbbell held with both hands above the chest, elbows slightly bent. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "bent-arm_dumbbell_pullover",
+  "frame": "end",
+  "file": "out/bent-arm_dumbbell_pullover-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: pectoralis major, latissimus dorsi in saturated red, long head of triceps, serratus anterior in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Pullover (Dumbbell). Pose (end position): dumbbell lowered in an arc behind the head, arms stretched overhead. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "pullups",
+  "frame": "start",
+  "file": "out/pullups-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi in saturated red, teres major, biceps, rhomboids, lower trapezius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Pull-Up. Pose (start position): hanging from a pull-up bar with straight arms, overhand grip wider than the shoulders. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "pullups",
+  "frame": "end",
+  "file": "out/pullups-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi in saturated red, teres major, biceps, rhomboids, lower trapezius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Pull-Up. Pose (end position): body pulled up until the chin passes the bar, elbows driven down and back. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "chin-up",
+  "frame": "start",
+  "file": "out/chin-up-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi, biceps in saturated red, teres major, brachialis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Chin-Up. Pose (start position): hanging from a bar with straight arms, underhand grip at shoulder width. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "chin-up",
+  "frame": "end",
+  "file": "out/chin-up-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi, biceps in saturated red, teres major, brachialis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Chin-Up. Pose (end position): body pulled up until the chin is over the bar. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "close-grip_front_lat_pulldown",
+  "frame": "start",
+  "file": "out/close-grip_front_lat_pulldown-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi in saturated red, biceps, rhomboids, teres major in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Close-Grip Lat Pulldown (Cable). Pose (start position): seated at a pulldown station, arms extended overhead holding a close-grip handle. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "close-grip_front_lat_pulldown",
+  "frame": "end",
+  "file": "out/close-grip_front_lat_pulldown-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi in saturated red, biceps, rhomboids, teres major in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Close-Grip Lat Pulldown (Cable). Pose (end position): handle pulled to the upper chest, torso leaning back slightly. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "seated_cable_rows",
+  "frame": "start",
+  "file": "out/seated_cable_rows-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi, rhomboids, middle trapezius in saturated red, posterior deltoid, biceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Seated Cable Row. Pose (start position): seated at a low cable row, feet on the platform, knees slightly bent, arms extended forward holding a V handle, torso slightly forward. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "seated_cable_rows",
+  "frame": "end",
+  "file": "out/seated_cable_rows-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi, rhomboids, middle trapezius in saturated red, posterior deltoid, biceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Seated Cable Row. Pose (end position): handle pulled to the lower ribs, torso upright, elbows pulled back past the body, shoulder blades squeezed. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "bent_over_barbell_row",
+  "frame": "start",
+  "file": "out/bent_over_barbell_row-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi, rhomboids, middle trapezius in saturated red, posterior deltoid, biceps, erector spinae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bent-Over Row (Barbell). Pose (start position): standing, hips hinged so the torso is about 45 degrees from the floor, back flat, knees soft, barbell hanging at arm's length. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "bent_over_barbell_row",
+  "frame": "end",
+  "file": "out/bent_over_barbell_row-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi, rhomboids, middle trapezius in saturated red, posterior deltoid, biceps, erector spinae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bent-Over Row (Barbell). Pose (end position): barbell pulled to the lower ribs, elbows behind the torso. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "one-arm_dumbbell_row",
+  "frame": "start",
+  "file": "out/one-arm_dumbbell_row-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi in saturated red, rhomboids, posterior deltoid, biceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Single-Arm Row (Dumbbell). Pose (start position): one knee and one hand on a flat bench, back flat and parallel to the floor, other arm hanging with a dumbbell. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "one-arm_dumbbell_row",
+  "frame": "end",
+  "file": "out/one-arm_dumbbell_row-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi in saturated red, rhomboids, posterior deltoid, biceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Single-Arm Row (Dumbbell). Pose (end position): dumbbell pulled up to the hip, elbow close to the body and above the back. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "t-bar_row_with_handle",
+  "frame": "start",
+  "file": "out/t-bar_row_with_handle-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi, middle trapezius, rhomboids in saturated red, posterior deltoid, biceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: T-Bar Row with Handle. Pose (start position): standing over a T-bar, hips hinged, back flat, arms extended holding the handle. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "t-bar_row_with_handle",
+  "frame": "end",
+  "file": "out/t-bar_row_with_handle-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi, middle trapezius, rhomboids in saturated red, posterior deltoid, biceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: T-Bar Row with Handle. Pose (end position): handle pulled to the chest, elbows behind the torso. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "straight-arm_pulldown",
+  "frame": "start",
+  "file": "out/straight-arm_pulldown-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi in saturated red, teres major, long head of triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Straight-Arm Pulldown (Cable). Pose (start position): standing facing a high pulley, arms straight in front at head height holding a bar, slight hip hinge. Form: arms stay almost straight the whole time; at the bottom the lats look stretched then squeezed. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "straight-arm_pulldown",
+  "frame": "end",
+  "file": "out/straight-arm_pulldown-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: latissimus dorsi in saturated red, teres major, long head of triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Straight-Arm Pulldown (Cable). Pose (end position): bar pushed down in an arc to the thighs with arms still straight. Form: arms stay almost straight the whole time; at the bottom the lats look stretched then squeezed. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_deadlift",
+  "frame": "start",
+  "file": "out/barbell_deadlift-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: erector spinae, gluteus maximus, hamstrings in saturated red, quadriceps, trapezius, forearms in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Deadlift (Barbell). Pose (start position): standing at a barbell on the floor, hips bent and knees bent, back flat, arms straight gripping the bar outside the knees. Form: back flat (never rounded), bar close to the legs, shoulders slightly in front of the bar at the start. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_deadlift",
+  "frame": "end",
+  "file": "out/barbell_deadlift-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: erector spinae, gluteus maximus, hamstrings in saturated red, quadriceps, trapezius, forearms in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Deadlift (Barbell). Pose (end position): standing fully upright with the bar at hip level, arms straight, shoulders back. Form: back flat (never rounded), bar close to the legs, shoulders slightly in front of the bar at the start. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "romanian_deadlift",
+  "frame": "start",
+  "file": "out/romanian_deadlift-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: hamstrings, gluteus maximus in saturated red, erector spinae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Romanian Deadlift (Barbell). Pose (start position): standing upright holding a barbell at the hips with straight arms. Form: back flat, bar slides close to the thighs. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "romanian_deadlift",
+  "frame": "end",
+  "file": "out/romanian_deadlift-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: hamstrings, gluteus maximus in saturated red, erector spinae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Romanian Deadlift (Barbell). Pose (end position): hips pushed back, torso bent forward with a flat back, knees slightly bent, bar lowered to mid-shin. Form: back flat, bar slides close to the thighs. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "sumo_deadlift",
+  "frame": "start",
+  "file": "out/sumo_deadlift-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: gluteus maximus, quadriceps, adductors in saturated red, hamstrings, erector spinae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Sumo Deadlift (Barbell). Pose (start position): very wide stance, toes turned out, hips low, back flat, hands gripping the bar inside the knees. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "sumo_deadlift",
+  "frame": "end",
+  "file": "out/sumo_deadlift-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: gluteus maximus, quadriceps, adductors in saturated red, hamstrings, erector spinae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Sumo Deadlift (Barbell). Pose (end position): standing tall with the bar at hip level. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "good_morning",
+  "frame": "start",
+  "file": "out/good_morning-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: hamstrings, erector spinae in saturated red, gluteus maximus in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Good Morning (Barbell). Pose (start position): standing upright, barbell resting across the upper back. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "good_morning",
+  "frame": "end",
+  "file": "out/good_morning-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: hamstrings, erector spinae in saturated red, gluteus maximus in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Good Morning (Barbell). Pose (end position): hips pushed back, torso bent forward to about horizontal with a flat back, knees slightly soft. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "hyperextensions_back_extensions",
+  "frame": "start",
+  "file": "out/hyperextensions_back_extensions-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: erector spinae in saturated red, gluteus maximus, hamstrings in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Back Extension (Hyperextension Bench). Pose (start position): on a back extension bench, hips on the pad, ankles locked, torso bent forward toward the floor. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "hyperextensions_back_extensions",
+  "frame": "end",
+  "file": "out/hyperextensions_back_extensions-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: erector spinae in saturated red, gluteus maximus, hamstrings in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Back Extension (Hyperextension Bench). Pose (end position): torso raised until in line with the legs. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "front_barbell_squat",
+  "frame": "start",
+  "file": "out/front_barbell_squat-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps in saturated red, gluteus maximus, rectus abdominis, erector spinae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Front Squat (Barbell). Pose (start position): standing upright, barbell resting on the front of the shoulders, elbows high. Camera: side 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "front_barbell_squat",
+  "frame": "end",
+  "file": "out/front_barbell_squat-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps in saturated red, gluteus maximus, rectus abdominis, erector spinae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Front Squat (Barbell). Pose (end position): deep squat with an upright torso, thighs parallel or lower. Camera: side 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "goblet_squat",
+  "frame": "start",
+  "file": "out/goblet_squat-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps, gluteus maximus in saturated red, adductors in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Goblet Squat. Pose (start position): standing, one dumbbell or kettlebell held vertically against the chest, feet slightly wider than shoulders. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "goblet_squat",
+  "frame": "end",
+  "file": "out/goblet_squat-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps, gluteus maximus in saturated red, adductors in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Goblet Squat. Pose (end position): deep squat, elbows between the knees, torso upright. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "leg_press",
+  "frame": "start",
+  "file": "out/leg_press-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps, gluteus maximus in saturated red, adductors, hamstrings in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Leg Press (Machine). Pose (start position): seated in a 45-degree leg press, back on the pad, feet on the platform, legs nearly straight. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "leg_press",
+  "frame": "end",
+  "file": "out/leg_press-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps, gluteus maximus in saturated red, adductors, hamstrings in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Leg Press (Machine). Pose (end position): knees bent deeply, thighs brought toward the chest. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "hack_squat",
+  "frame": "start",
+  "file": "out/hack_squat-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps in saturated red, gluteus maximus in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hack Squat (Machine). Pose (start position): standing in a hack squat machine, shoulders under the pads, back against the pad, legs nearly straight. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "hack_squat",
+  "frame": "end",
+  "file": "out/hack_squat-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps in saturated red, gluteus maximus in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hack Squat (Machine). Pose (end position): knees bent until thighs are parallel to the platform. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "leg_extensions",
+  "frame": "start",
+  "file": "out/leg_extensions-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Leg Extension (Machine). Pose (start position): seated in a leg extension machine, knees bent at 90 degrees, ankles behind the roller pad. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "leg_extensions",
+  "frame": "end",
+  "file": "out/leg_extensions-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Leg Extension (Machine). Pose (end position): legs extended straight out. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "lying_leg_curls",
+  "frame": "start",
+  "file": "out/lying_leg_curls-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: hamstrings in saturated red, gastrocnemius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Lying Leg Curl (Machine). Pose (start position): lying face down on a leg curl machine, legs straight, roller pad behind the ankles. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "lying_leg_curls",
+  "frame": "end",
+  "file": "out/lying_leg_curls-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: hamstrings in saturated red, gastrocnemius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Lying Leg Curl (Machine). Pose (end position): knees bent, heels brought toward the glutes. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "seated_leg_curl",
+  "frame": "start",
+  "file": "out/seated_leg_curl-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: hamstrings in saturated red, gastrocnemius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Seated Leg Curl (Machine). Pose (start position): seated in a leg curl machine, legs straight in front, pad above the knees, roller under the ankles. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "seated_leg_curl",
+  "frame": "end",
+  "file": "out/seated_leg_curl-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: hamstrings in saturated red, gastrocnemius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Seated Leg Curl (Machine). Pose (end position): knees bent, heels pulled down and back under the seat. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_lunges",
+  "frame": "start",
+  "file": "out/dumbbell_lunges-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps, gluteus maximus in saturated red, hamstrings, adductors in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Lunge (Dumbbell). Pose (start position): standing upright, a dumbbell in each hand hanging at the sides. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_lunges",
+  "frame": "end",
+  "file": "out/dumbbell_lunges-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: quadriceps, gluteus maximus in saturated red, hamstrings, adductors in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Lunge (Dumbbell). Pose (end position): long step forward, front thigh parallel to the floor, back knee close to the floor, torso upright. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_hip_thrust",
+  "frame": "start",
+  "file": "out/barbell_hip_thrust-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: gluteus maximus in saturated red, hamstrings in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hip Thrust (Barbell). Pose (start position): seated on the floor, upper back against a bench, knees bent, barbell across the hips. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_hip_thrust",
+  "frame": "end",
+  "file": "out/barbell_hip_thrust-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: gluteus maximus in saturated red, hamstrings in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hip Thrust (Barbell). Pose (end position): hips driven up until torso and thighs form a straight line, knees at 90 degrees. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "butt_lift_bridge",
+  "frame": "start",
+  "file": "out/butt_lift_bridge-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: gluteus maximus in saturated red, hamstrings in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Glute Bridge (Bodyweight). Pose (start position): lying on the back, knees bent, feet flat, arms on the floor. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "butt_lift_bridge",
+  "frame": "end",
+  "file": "out/butt_lift_bridge-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: gluteus maximus in saturated red, hamstrings in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Glute Bridge (Bodyweight). Pose (end position): hips lifted off the floor into a straight line from shoulders to knees. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "standing_calf_raises",
+  "frame": "start",
+  "file": "out/standing_calf_raises-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: gastrocnemius in saturated red, soleus in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Standing Calf Raise (Machine). Pose (start position): standing in a calf raise machine, shoulders under the pads, balls of the feet on the block, heels dropped below. Form: knees slightly soft, not locked; at the top the weight is on the big-toe side of the foot. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "standing_calf_raises",
+  "frame": "end",
+  "file": "out/standing_calf_raises-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: gastrocnemius in saturated red, soleus in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Standing Calf Raise (Machine). Pose (end position): risen high onto the toes, heels lifted as far as possible. Form: knees slightly soft, not locked; at the top the weight is on the big-toe side of the foot. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "seated_calf_raise",
+  "frame": "start",
+  "file": "out/seated_calf_raise-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: soleus in saturated red, gastrocnemius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Seated Calf Raise (Machine). Pose (start position): seated, knees bent at 90 degrees under the pad, balls of the feet on the block, heels low. Form: heels lifted as high as possible. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "seated_calf_raise",
+  "frame": "end",
+  "file": "out/seated_calf_raise-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: soleus in saturated red, gastrocnemius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Seated Calf Raise (Machine). Pose (end position): heels lifted high onto the toes. Form: heels lifted as high as possible. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_shoulder_press",
+  "frame": "start",
+  "file": "out/barbell_shoulder_press-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: anterior deltoid, lateral deltoid in saturated red, triceps, upper trapezius, upper pectoralis major in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Seated Shoulder Press (Barbell). Pose (start position): standing or seated upright, barbell resting at the top of the chest, hands slightly wider than the shoulders. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_shoulder_press",
+  "frame": "end",
+  "file": "out/barbell_shoulder_press-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: anterior deltoid, lateral deltoid in saturated red, triceps, upper trapezius, upper pectoralis major in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Seated Shoulder Press (Barbell). Pose (end position): barbell pressed straight overhead, arms locked. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_shoulder_press",
+  "frame": "start",
+  "file": "out/dumbbell_shoulder_press-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lateral deltoid, anterior deltoid in saturated red, triceps, upper trapezius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Shoulder Press (Dumbbell). Pose (start position): seated upright on a bench with back support, dumbbells at shoulder height, palms forward. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_shoulder_press",
+  "frame": "end",
+  "file": "out/dumbbell_shoulder_press-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lateral deltoid, anterior deltoid in saturated red, triceps, upper trapezius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Shoulder Press (Dumbbell). Pose (end position): dumbbells pressed overhead until arms are straight. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "arnold_dumbbell_press",
+  "frame": "start",
+  "file": "out/arnold_dumbbell_press-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: anterior deltoid in saturated red, lateral deltoid, triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Arnold Press (Dumbbell). Pose (start position): seated, dumbbells in front of the shoulders, palms facing the body, elbows forward. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "arnold_dumbbell_press",
+  "frame": "end",
+  "file": "out/arnold_dumbbell_press-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: anterior deltoid in saturated red, lateral deltoid, triceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Arnold Press (Dumbbell). Pose (end position): dumbbells pressed overhead while rotating the palms to face forward. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "front_dumbbell_raise",
+  "frame": "start",
+  "file": "out/front_dumbbell_raise-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: anterior deltoid in saturated red, upper pectoralis major in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Front Raise (Dumbbell). Pose (start position): standing, dumbbells resting in front of the thighs, palms facing the body. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "front_dumbbell_raise",
+  "frame": "end",
+  "file": "out/front_dumbbell_raise-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: anterior deltoid in saturated red, upper pectoralis major in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Front Raise (Dumbbell). Pose (end position): one or both arms raised straight forward to eye level. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "seated_bent-over_rear_delt_raise",
+  "frame": "start",
+  "file": "out/seated_bent-over_rear_delt_raise-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: posterior deltoid in saturated red, rhomboids, middle trapezius, infraspinatus in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Seated Rear Delt Raise (Dumbbell). Pose (start position): seated at the end of a bench, torso bent forward over the thighs, dumbbells hanging under the legs. Form: arms travel straight out to the sides in a T, not swept back toward the hips; head neutral, eyes slightly forward. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "seated_bent-over_rear_delt_raise",
+  "frame": "end",
+  "file": "out/seated_bent-over_rear_delt_raise-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: posterior deltoid in saturated red, rhomboids, middle trapezius, infraspinatus in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Seated Rear Delt Raise (Dumbbell). Pose (end position): arms raised out to the sides to shoulder height, shoulder blades squeezed. Form: arms travel straight out to the sides in a T, not swept back toward the hips; head neutral, eyes slightly forward. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "reverse_machine_flyes",
+  "frame": "start",
+  "file": "out/reverse_machine_flyes-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: posterior deltoid in saturated red, rhomboids, middle trapezius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Reverse Fly (Machine). Pose (start position): seated facing a reverse fly machine, chest on the pad, arms straight in front holding the handles. Form: arms open in a T at shoulder height. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "reverse_machine_flyes",
+  "frame": "end",
+  "file": "out/reverse_machine_flyes-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: posterior deltoid in saturated red, rhomboids, middle trapezius in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Reverse Fly (Machine). Pose (end position): arms opened out to the sides in line with the shoulders. Form: arms open in a T at shoulder height. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "face_pull",
+  "frame": "start",
+  "file": "out/face_pull-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: posterior deltoid in saturated red, infraspinatus, middle trapezius, rhomboids in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Face Pull (Cable). Pose (start position): standing facing a high cable with a rope, arms extended forward at face height. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "face_pull",
+  "frame": "end",
+  "file": "out/face_pull-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: posterior deltoid in saturated red, infraspinatus, middle trapezius, rhomboids in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Face Pull (Cable). Pose (end position): rope pulled toward the face, elbows high and wide, hands beside the ears. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "upright_barbell_row",
+  "frame": "start",
+  "file": "out/upright_barbell_row-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lateral deltoid, upper trapezius in saturated red, anterior deltoid, biceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Upright Row (Barbell). Pose (start position): standing, barbell hanging at the thighs with an overhand grip about shoulder width. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "upright_barbell_row",
+  "frame": "end",
+  "file": "out/upright_barbell_row-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: lateral deltoid, upper trapezius in saturated red, anterior deltoid, biceps in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Upright Row (Barbell). Pose (end position): barbell pulled up along the body to chest height, elbows raised high above the hands. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_shrug",
+  "frame": "start",
+  "file": "out/barbell_shrug-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: upper trapezius in saturated red, levator scapulae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Shrug (Barbell). Pose (start position): standing, barbell hanging at arm's length in front of the thighs. Form: arms stay straight; only the shoulders rise. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "barbell_shrug",
+  "frame": "end",
+  "file": "out/barbell_shrug-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: upper trapezius in saturated red, levator scapulae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Shrug (Barbell). Pose (end position): shoulders lifted straight up toward the ears, arms still straight. Form: arms stay straight; only the shoulders rise. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_shrug",
+  "frame": "start",
+  "file": "out/dumbbell_shrug-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: upper trapezius in saturated red, levator scapulae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Shrug (Dumbbell). Pose (start position): standing, dumbbells hanging at the sides. Form: arms stay straight; only the shoulders rise. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_shrug",
+  "frame": "end",
+  "file": "out/dumbbell_shrug-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: upper trapezius in saturated red, levator scapulae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Shrug (Dumbbell). Pose (end position): shoulders lifted toward the ears. Form: arms stay straight; only the shoulders rise. Camera: back 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_bicep_curl",
+  "frame": "start",
+  "file": "out/dumbbell_bicep_curl-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: biceps brachii in saturated red, brachialis, brachioradialis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bicep Curl (Dumbbell). Pose (start position): standing, dumbbells at the sides, palms facing forward. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_bicep_curl",
+  "frame": "end",
+  "file": "out/dumbbell_bicep_curl-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: biceps brachii in saturated red, brachialis, brachioradialis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Bicep Curl (Dumbbell). Pose (end position): dumbbells curled up to the shoulders, elbows still at the sides. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "hammer_curls",
+  "frame": "start",
+  "file": "out/hammer_curls-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: brachioradialis, brachialis in saturated red, biceps brachii in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hammer Curl (Dumbbell). Pose (start position): standing, dumbbells at the sides, palms facing the body. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "hammer_curls",
+  "frame": "end",
+  "file": "out/hammer_curls-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: brachioradialis, brachialis in saturated red, biceps brachii in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hammer Curl (Dumbbell). Pose (end position): dumbbells curled to the shoulders keeping the palms facing in. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "alternate_incline_dumbbell_curl",
+  "frame": "start",
+  "file": "out/alternate_incline_dumbbell_curl-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: biceps brachii (long head) in saturated red, brachialis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Alternating Incline Curl (Dumbbell). Pose (start position): seated back on an incline bench, arms hanging straight down behind the torso, dumbbells in hand. Form: elbow stays pointing down, upper arm does not swing forward. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "alternate_incline_dumbbell_curl",
+  "frame": "end",
+  "file": "out/alternate_incline_dumbbell_curl-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: biceps brachii (long head) in saturated red, brachialis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Alternating Incline Curl (Dumbbell). Pose (end position): one dumbbell curled to the shoulder, palm turned up. Form: elbow stays pointing down, upper arm does not swing forward. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "preacher_curl",
+  "frame": "start",
+  "file": "out/preacher_curl-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: biceps brachii in saturated red, brachialis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Preacher Curl (Barbell). Pose (start position): seated at a preacher bench, upper arms on the pad, arms nearly straight holding an EZ bar. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "preacher_curl",
+  "frame": "end",
+  "file": "out/preacher_curl-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: biceps brachii in saturated red, brachialis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Preacher Curl (Barbell). Pose (end position): bar curled up toward the shoulders. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "concentration_curls",
+  "frame": "start",
+  "file": "out/concentration_curls-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: biceps brachii in saturated red, brachialis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Concentration Curl (Dumbbell). Pose (start position): seated, leaning forward, elbow braced on the inner thigh, arm straight down with a dumbbell. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "concentration_curls",
+  "frame": "end",
+  "file": "out/concentration_curls-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: biceps brachii in saturated red, brachialis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Concentration Curl (Dumbbell). Pose (end position): dumbbell curled to the shoulder. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "triceps_pushdown",
+  "frame": "start",
+  "file": "out/triceps_pushdown-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps (lateral head) in saturated red, triceps (medial head) in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Triceps Pushdown (Cable). Pose (start position): standing facing a high pulley, elbows pinned at the sides and bent, hands on a straight bar at chest height. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "triceps_pushdown",
+  "frame": "end",
+  "file": "out/triceps_pushdown-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps (lateral head) in saturated red, triceps (medial head) in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Triceps Pushdown (Cable). Pose (end position): arms pushed down until fully straight, elbows still at the sides. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "triceps_pushdown_-_rope_attachment",
+  "frame": "start",
+  "file": "out/triceps_pushdown_-_rope_attachment-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Rope Triceps Pushdown (Cable). Pose (start position): standing facing a high pulley, elbows at the sides bent, hands on a rope at chest height. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "triceps_pushdown_-_rope_attachment",
+  "frame": "end",
+  "file": "out/triceps_pushdown_-_rope_attachment-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Rope Triceps Pushdown (Cable). Pose (end position): arms straightened down, rope ends pulled apart beside the thighs. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "lying_triceps_press",
+  "frame": "start",
+  "file": "out/lying_triceps_press-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Skull Crusher (Barbell). Pose (start position): lying on a flat bench, EZ bar held above the chest with straight arms. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "lying_triceps_press",
+  "frame": "end",
+  "file": "out/lying_triceps_press-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Skull Crusher (Barbell). Pose (end position): elbows bent, bar lowered to the forehead, upper arms stay vertical. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "standing_dumbbell_triceps_extension",
+  "frame": "start",
+  "file": "out/standing_dumbbell_triceps_extension-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps (long head) in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Standing Overhead Triceps Extension (Dumbbell). Pose (start position): standing or seated, one dumbbell held with both hands straight overhead. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "standing_dumbbell_triceps_extension",
+  "frame": "end",
+  "file": "out/standing_dumbbell_triceps_extension-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps (long head) in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Standing Overhead Triceps Extension (Dumbbell). Pose (end position): dumbbell lowered behind the head by bending the elbows, upper arms vertical. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "tricep_dumbbell_kickback",
+  "frame": "start",
+  "file": "out/tricep_dumbbell_kickback-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, posterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Triceps Kickback (Dumbbell). Pose (start position): torso bent forward and supported, upper arm parallel to the floor, elbow bent at 90 degrees holding a dumbbell. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "tricep_dumbbell_kickback",
+  "frame": "end",
+  "file": "out/tricep_dumbbell_kickback-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: triceps in saturated red, posterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Triceps Kickback (Dumbbell). Pose (end position): forearm extended back until the arm is straight. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "palms-up_barbell_wrist_curl_over_a_bench",
+  "frame": "start",
+  "file": "out/palms-up_barbell_wrist_curl_over_a_bench-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: forearm flexors in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Palms-Up Wrist Curl over Bench (Barbell). Pose (start position): kneeling or seated, forearms on a bench, wrists past the edge, barbell held palms up, wrists bent down. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "palms-up_barbell_wrist_curl_over_a_bench",
+  "frame": "end",
+  "file": "out/palms-up_barbell_wrist_curl_over_a_bench-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: forearm flexors in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Palms-Up Wrist Curl over Bench (Barbell). Pose (end position): wrists curled up. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "palms-down_wrist_curl_over_a_bench",
+  "frame": "start",
+  "file": "out/palms-down_wrist_curl_over_a_bench-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: forearm extensors in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Palms-Down Wrist Curl over Bench (Barbell). Pose (start position): forearms on a bench, wrists past the edge, barbell held palms down, wrists dropped. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "palms-down_wrist_curl_over_a_bench",
+  "frame": "end",
+  "file": "out/palms-down_wrist_curl_over_a_bench-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: forearm extensors in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Palms-Down Wrist Curl over Bench (Barbell). Pose (end position): wrists extended up. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "crunches",
+  "frame": "start",
+  "file": "out/crunches-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: rectus abdominis in saturated red, obliques in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Crunch. Pose (start position): lying on the back, knees bent, feet flat, hands lightly behind the head. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "crunches",
+  "frame": "end",
+  "file": "out/crunches-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: rectus abdominis in saturated red, obliques in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Crunch. Pose (end position): head and shoulders curled off the floor, lower back stays down. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "sit-up",
+  "frame": "start",
+  "file": "out/sit-up-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: rectus abdominis, hip flexors in saturated red, obliques in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Sit-Up. Pose (start position): lying on the back, knees bent, feet anchored. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "sit-up",
+  "frame": "end",
+  "file": "out/sit-up-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: rectus abdominis, hip flexors in saturated red, obliques in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Sit-Up. Pose (end position): torso raised all the way up to the thighs. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "cable_crunch",
+  "frame": "start",
+  "file": "out/cable_crunch-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: rectus abdominis in saturated red, obliques in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Crunch (Cable). Pose (start position): kneeling in front of a high pulley, rope held beside the head. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "cable_crunch",
+  "frame": "end",
+  "file": "out/cable_crunch-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: rectus abdominis in saturated red, obliques in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Crunch (Cable). Pose (end position): spine curled down, elbows brought toward the knees. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "hanging_leg_raise",
+  "frame": "start",
+  "file": "out/hanging_leg_raise-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: rectus abdominis, hip flexors in saturated red, obliques in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hanging Leg Raise. Pose (start position): hanging from a bar with straight arms, legs straight down. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "hanging_leg_raise",
+  "frame": "end",
+  "file": "out/hanging_leg_raise-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: rectus abdominis, hip flexors in saturated red, obliques in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hanging Leg Raise. Pose (end position): knees or legs raised high, pelvis tilted up toward the chest. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "russian_twist",
+  "frame": "start",
+  "file": "out/russian_twist-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: obliques in saturated red, rectus abdominis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Russian Twist. Pose (start position): seated, torso leaning back, knees bent, hands together in front of the chest. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "russian_twist",
+  "frame": "end",
+  "file": "out/russian_twist-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: obliques in saturated red, rectus abdominis in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Russian Twist. Pose (end position): torso rotated to one side, hands beside the hip. Camera: front 3/4 view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_side_bend",
+  "frame": "start",
+  "file": "out/dumbbell_side_bend-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: obliques in saturated red, quadratus lumborum in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Side Bend (Dumbbell). Pose (start position): standing, one dumbbell hanging at one side, other hand on the hip or head. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "dumbbell_side_bend",
+  "frame": "end",
+  "file": "out/dumbbell_side_bend-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: obliques in saturated red, quadratus lumborum in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Side Bend (Dumbbell). Pose (end position): torso bent sideways away from the dumbbell. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "plank",
+  "frame": "start",
+  "file": "out/plank-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: rectus abdominis, transversus abdominis in saturated red, obliques, anterior deltoid in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Plank. Pose (start position): resting on forearms and toes, body in a straight line from head to heels. Camera: side view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "thigh_adductor",
+  "frame": "start",
+  "file": "out/thigh_adductor-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: adductors in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hip Adduction (Machine). Pose (start position): seated in an adductor machine, legs spread wide against the pads. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "thigh_adductor",
+  "frame": "end",
+  "file": "out/thigh_adductor-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: adductors in saturated red, nothing else in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hip Adduction (Machine). Pose (end position): thighs squeezed together. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "thigh_abductor",
+  "frame": "start",
+  "file": "out/thigh_abductor-start.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: gluteus medius, gluteus minimus in saturated red, tensor fasciae latae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hip Abduction (Machine). Pose (start position): seated in an abductor machine, knees together against the pads. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ },
+ {
+  "slug": "thigh_abductor",
+  "frame": "end",
+  "file": "out/thigh_abductor-end.png",
+  "prompt": "Clean 3D medical-style render of a single athletic adult man made of smooth matte light-grey material, anatomically accurate muscles visible as sculpted forms, no skin texture, no face details, no hair, no clothing except plain grey shorts. Pure white background, soft studio lighting from the top left, subtle contact shadow on the floor. Working muscles highlighted: gluteus medius, gluteus minimus in saturated red, tensor fasciae latae in soft orange; every other muscle stays grey. Equipment in neutral dark grey metal. Exercise: Hip Abduction (Machine). Pose (end position): thighs pushed apart as far as possible. Camera: front view, full body in frame, centred, square 1:1 image. No text, no labels, no arrows, no logo, no watermark, no extra people."
+ }
+]

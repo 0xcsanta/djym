@@ -1,0 +1,241 @@
+/**
+ * Routines de l'utilisateur (20 max, limite vérifiée dans la base).
+ * La liste est gardée sur l'appareil pour pouvoir lancer une séance depuis une routine sans réseau.
+ * Créer, modifier ou supprimer une routine demande le réseau.
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { randomUUID } from 'expo-crypto';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import type { Tracking } from '@/lib/exercises';
+import { supabase } from '@/lib/supabase';
+import { parseNumber } from '@/lib/workout-math';
+import type { Field, SetType, Values } from '@/lib/workout-store';
+
+export const MAX_ROUTINES = 20;
+export const MAX_ROUTINE_EXERCISES = 40;
+export const MAX_ROUTINE_SETS = 30;
+
+export type RoutineSet = {
+  type: SetType;
+  weight: number | null;
+  reps: number | null;
+  /** durée cible en secondes (exercices chronométrés et cardio) */
+  seconds: number | null;
+};
+
+export type RoutineExercise = {
+  id: string;
+  exerciseId: string;
+  restSeconds: number;
+  notes: string;
+  sets: RoutineSet[];
+};
+
+export type Routine = {
+  id: string;
+  name: string;
+  notes: string;
+  exercises: RoutineExercise[];
+};
+
+/** Champs cibles saisis dans l'éditeur. Pas de distance cible : la base ne stocke qu'une durée. */
+export const ROUTINE_FIELDS: Record<Tracking, Field[]> = {
+  weight_reps: ['weight', 'reps'],
+  reps: ['reps'],
+  duration: ['seconds'],
+  distance_duration: ['minutes'],
+};
+
+const str = (n: number | null) => (n === null ? undefined : String(n));
+
+/** Série cible -> valeurs texte (éditeur de routine, séance pré-remplie). */
+export function routineSetValues(s: RoutineSet, tracking: Tracking): Values {
+  switch (tracking) {
+    case 'weight_reps':
+      return { weight: str(s.weight), reps: str(s.reps) };
+    case 'reps':
+      return { reps: str(s.reps) };
+    case 'duration':
+      return { seconds: str(s.seconds) };
+    case 'distance_duration':
+      return { minutes: s.seconds === null ? undefined : String(Math.round(s.seconds / 6) / 10) };
+  }
+}
+
+/** Valeurs texte -> série cible. Une case vide reste vide (« – » dans la séance). */
+export function valuesToRoutineSet(type: SetType, values: Values, tracking: Tracking): RoutineSet {
+  const n = (f: Field) => parseNumber(values[f]);
+  const minutes = n('minutes');
+  return {
+    type,
+    weight: tracking === 'weight_reps' ? clamp(n('weight'), 0, 9999, 2) : null,
+    reps: tracking === 'weight_reps' || tracking === 'reps' ? clamp(n('reps'), 0, 1000, 0) : null,
+    seconds:
+      tracking === 'duration'
+        ? clamp(n('seconds'), 0, 86400, 0)
+        : tracking === 'distance_duration' && minutes !== null
+          ? clamp(minutes * 60, 0, 86400, 0)
+          : null,
+  };
+}
+
+function clamp(v: number | null, min: number, max: number, decimals: number): number | null {
+  if (v === null) return null;
+  const f = 10 ** decimals;
+  return Math.round(Math.min(max, Math.max(min, v)) * f) / f;
+}
+
+/** Copie avec de nouveaux id (dupliquer une routine). */
+export function copyRoutine(r: Routine, name: string): Routine {
+  return {
+    ...r,
+    id: randomUUID(),
+    name,
+    exercises: r.exercises.map((ex) => ({ ...ex, id: randomUUID(), sets: ex.sets.map((s) => ({ ...s })) })),
+  };
+}
+
+export type SaveError = 'limit' | 'offline' | 'generic';
+type SaveResult = { ok: true } | { ok: false; error: SaveError };
+
+type Row = {
+  id: string;
+  name: string;
+  notes: string | null;
+  routine_exercises: {
+    id: string;
+    exercise_id: string;
+    position: number;
+    rest_seconds: number | null;
+    notes: string | null;
+    routine_sets: {
+      position: number;
+      set_type: SetType;
+      target_weight_kg: number | null;
+      target_reps: number | null;
+      target_duration_seconds: number | null;
+    }[];
+  }[];
+};
+
+const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
+const num = (v: number | string | null) => (v === null ? null : Number(v));
+
+function fromRow(r: Row): Routine {
+  return {
+    id: r.id,
+    name: r.name,
+    notes: r.notes ?? '',
+    exercises: [...r.routine_exercises].sort(byPosition).map((ex) => ({
+      id: ex.id,
+      exerciseId: ex.exercise_id,
+      restSeconds: ex.rest_seconds ?? 0,
+      notes: ex.notes ?? '',
+      sets: [...ex.routine_sets].sort(byPosition).map((s) => ({
+        type: s.set_type,
+        weight: num(s.target_weight_kg),
+        reps: num(s.target_reps),
+        seconds: num(s.target_duration_seconds),
+      })),
+    })),
+  };
+}
+
+function toPayload(r: Routine) {
+  return {
+    id: r.id,
+    name: r.name.trim().slice(0, 80),
+    notes: r.notes.trim().slice(0, 1000) || null,
+    exercises: r.exercises.map((ex) => ({
+      id: ex.id,
+      exercise_id: ex.exerciseId,
+      rest_seconds: ex.restSeconds,
+      notes: ex.notes.trim().slice(0, 500) || null,
+      sets: ex.sets.map((s) => ({
+        set_type: s.type,
+        target_weight_kg: s.weight,
+        target_reps: s.reps,
+        target_duration_seconds: s.seconds,
+      })),
+    })),
+  };
+}
+
+function saveError(message: string | undefined): SaveError {
+  if (message?.includes('routine_limit_reached')) return 'limit';
+  if (!message || /fetch|network|Failed to fetch|timeout/i.test(message)) return 'offline';
+  return 'generic';
+}
+
+type State = {
+  userId: string | null;
+  routines: Routine[];
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  load: (userId: string) => Promise<void>;
+  save: (userId: string, routine: Routine) => Promise<SaveResult>;
+  remove: (userId: string, id: string) => Promise<boolean>;
+};
+
+const SELECT =
+  'id, name, notes, routine_exercises (id, exercise_id, position, rest_seconds, notes, ' +
+  'routine_sets (position, set_type, target_weight_kg, target_reps, target_duration_seconds))';
+
+export const useRoutines = create<State>()(
+  persist(
+    (set, get) => ({
+      userId: null,
+      routines: [],
+      status: 'idle',
+
+      load: async (userId) => {
+        // autre compte sur le même appareil : on ne montre pas ses routines
+        if (get().userId !== userId) set({ userId, routines: [] });
+        set({ status: 'loading' });
+        const { data, error } = await supabase
+          .from('routines')
+          .select(SELECT)
+          .order('position')
+          .order('created_at');
+        if (error || !data) {
+          set({ status: get().routines.length ? 'ready' : 'error' });
+          return;
+        }
+        set({ routines: (data as unknown as Row[]).map(fromRow), status: 'ready' });
+      },
+
+      save: async (userId, routine) => {
+        const { error } = await supabase.rpc('save_routine', { p: toPayload(routine) });
+        if (error) return { ok: false, error: saveError(error.message) };
+        set((s) => {
+          const exists = s.routines.some((r) => r.id === routine.id);
+          return {
+            userId,
+            routines: exists ? s.routines.map((r) => (r.id === routine.id ? routine : r)) : [...s.routines, routine],
+          };
+        });
+        return { ok: true };
+      },
+
+      remove: async (userId, id) => {
+        const { error } = await supabase.from('routines').delete().eq('id', id);
+        if (error) return false;
+        set((s) => ({ userId, routines: s.routines.filter((r) => r.id !== id) }));
+        return true;
+      },
+    }),
+    {
+      name: 'djym-routines',
+      version: 1,
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: ({ userId, routines }) => ({ userId, routines }),
+    },
+  ),
+);
+
+/** Routines du compte connecté uniquement. */
+export function useUserRoutines(userId: string | undefined) {
+  return useRoutines((s) => (userId && s.userId === userId ? s.routines : EMPTY));
+}
+const EMPTY: Routine[] = [];

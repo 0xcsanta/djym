@@ -1,0 +1,59 @@
+/** Calculs de séance : mêmes formules que la fonction SQL exercise_history. */
+
+/** Lit un nombre saisi au clavier, virgule ou point. Renvoie null si vide ou invalide. */
+export function parseNumber(input: string | undefined): number | null {
+  if (!input) return null;
+  const n = Number(input.replace(',', '.').trim());
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** 1RM estimé (Epley) : charge × (1 + reps / 30), la charge seule pour 1 rep. Null au-delà de 30 reps. */
+export function estimated1RM(weightKg: number | null, reps: number | null): number | null {
+  if (!weightKg || !reps || reps < 1 || reps > 30) return null;
+  return reps === 1 ? weightKg : weightKg * (1 + reps / 30);
+}
+
+/** Nombre avec la virgule ou le point selon la langue, sans zéros inutiles (87,5 ; 102). */
+export function formatNumber(value: number, lang: string, maxDecimals = 2): string {
+  return new Intl.NumberFormat(lang, { maximumFractionDigits: maxDecimals }).format(value);
+}
+
+/** « 42 min 18 s », ou « 1 h 05 min » au-delà d'une heure. */
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h} h ${String(m).padStart(2, '0')} min`;
+  return `${m} min ${String(s).padStart(2, '0')} s`;
+}
+
+/** Compte à rebours « 1:12 ». */
+export function formatClock(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Durée de repos courte : « 45 s », « 2 min », « 1 min 30 ». */
+export function formatRest(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`;
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return s ? `${m} min ${String(s).padStart(2, '0')}` : `${m} min`;
+}
+
+/** Disques par côté pour une barre de 20 kg, du plus lourd au plus léger. */
+export const PLATE_SIZES = [25, 20, 15, 10, 5, 2.5, 1.25] as const;
+export type PlateSize = (typeof PLATE_SIZES)[number];
+
+export function platesPerSide(totalKg: number, barKg = 20): PlateSize[] {
+  let side = (totalKg - barKg) / 2;
+  const plates: PlateSize[] = [];
+  for (const p of PLATE_SIZES) {
+    while (side >= p - 1e-9 && plates.length < 12) {
+      side -= p;
+      plates.push(p);
+    }
+  }
+  return plates;
+}

@@ -1,0 +1,1131 @@
+[
+ {
+  "slug": "barbell_bench_press_-_medium_grip",
+  "view": "side 3/4 front",
+  "start": "lying on a flat bench, feet on the floor, barbell held above the chest with straight arms, hands a bit wider than the shoulders",
+  "end": "barbell lowered to touch the middle of the chest, elbows bent at about 45 degrees from the torso",
+  "muscle": "chest",
+  "red": [
+   "pectoralis major"
+  ],
+  "orange": [
+   "anterior deltoid",
+   "triceps"
+  ],
+  "name_en": "Bench Press (Barbell)"
+ },
+ {
+  "slug": "barbell_incline_bench_press_-_medium_grip",
+  "view": "side 3/4 front",
+  "start": "seated back on a bench inclined about 40 degrees, barbell held above the upper chest with straight arms",
+  "end": "barbell lowered to the top of the chest just under the collarbones",
+  "muscle": "chest",
+  "red": [
+   "upper pectoralis major (clavicular head)"
+  ],
+  "orange": [
+   "anterior deltoid",
+   "triceps"
+  ],
+  "name_en": "Incline Bench Press (Barbell)"
+ },
+ {
+  "slug": "decline_barbell_bench_press",
+  "view": "side",
+  "start": "lying head-down on a decline bench, legs hooked, barbell above the lower chest with straight arms",
+  "end": "barbell lowered to the lower chest",
+  "muscle": "chest",
+  "red": [
+   "lower pectoralis major"
+  ],
+  "orange": [
+   "triceps",
+   "anterior deltoid"
+  ],
+  "name_en": "Decline Bench Press (Barbell)"
+ },
+ {
+  "slug": "close-grip_barbell_bench_press",
+  "view": "side 3/4 front",
+  "start": "lying on a flat bench, barbell held above the chest with hands about shoulder width or a little closer",
+  "end": "barbell lowered to the lower chest, elbows kept close to the body",
+  "muscle": "triceps",
+  "red": [
+   "triceps"
+  ],
+  "orange": [
+   "inner pectoralis major",
+   "anterior deltoid"
+  ],
+  "name_en": "Close-Grip Bench Press (Barbell)"
+ },
+ {
+  "slug": "dumbbell_bench_press",
+  "view": "side 3/4 front",
+  "start": "lying on a flat bench, a dumbbell in each hand pressed up above the chest, arms straight",
+  "end": "dumbbells lowered to the sides of the chest, elbows below bench level",
+  "muscle": "chest",
+  "red": [
+   "pectoralis major"
+  ],
+  "orange": [
+   "anterior deltoid",
+   "triceps"
+  ],
+  "name_en": "Bench Press (Dumbbell)"
+ },
+ {
+  "slug": "incline_dumbbell_press",
+  "view": "side 3/4 front",
+  "start": "seated back on an incline bench, dumbbells pressed above the upper chest, arms straight and dumbbells close together",
+  "end": "dumbbells lowered beside the upper chest, elbows bent",
+  "muscle": "chest",
+  "red": [
+   "upper pectoralis major"
+  ],
+  "orange": [
+   "anterior deltoid",
+   "triceps"
+  ],
+  "name_en": "Incline Bench Press (Dumbbell)",
+  "tips": "at the top the dumbbells stay a little apart"
+ },
+ {
+  "slug": "dumbbell_flyes",
+  "view": "front 3/4 high",
+  "start": "lying on a flat bench, dumbbells held above the chest, palms facing each other, elbows slightly soft",
+  "end": "arms opened wide to the sides in an arc until the dumbbells reach chest height, elbows still slightly bent",
+  "muscle": "chest",
+  "red": [
+   "pectoralis major"
+  ],
+  "orange": [
+   "anterior deltoid"
+  ],
+  "name_en": "Chest Fly (Dumbbell)",
+  "tips": "at the top the dumbbells stop just short of touching"
+ },
+ {
+  "slug": "incline_dumbbell_flyes",
+  "view": "front 3/4 high",
+  "start": "seated back on an incline bench, dumbbells together above the upper chest, palms facing",
+  "end": "arms opened wide in an arc to shoulder height",
+  "muscle": "chest",
+  "red": [
+   "upper pectoralis major"
+  ],
+  "orange": [
+   "anterior deltoid"
+  ],
+  "name_en": "Incline Fly (Dumbbell)"
+ },
+ {
+  "slug": "butterfly",
+  "view": "front",
+  "start": "seated in a pec deck machine, arms open wide at shoulder height, forearms or hands on the pads",
+  "end": "arms squeezed together in front of the chest",
+  "muscle": "chest",
+  "red": [
+   "pectoralis major"
+  ],
+  "orange": [
+   "anterior deltoid"
+  ],
+  "name_en": "Pec Deck (Machine)"
+ },
+ {
+  "slug": "cable_crossover",
+  "view": "front 3/4",
+  "start": "standing between two high pulleys, torso leaning slightly forward, arms spread wide holding the handles, elbows soft",
+  "end": "hands brought together in front of the lower chest",
+  "muscle": "chest",
+  "red": [
+   "lower and inner pectoralis major"
+  ],
+  "orange": [
+   "anterior deltoid"
+  ],
+  "name_en": "Cable Crossover"
+ },
+ {
+  "slug": "parallel_bar_dip",
+  "view": "side",
+  "start": "supported on parallel bars with arms locked straight, legs hanging, torso leaning slightly forward",
+  "end": "elbows bent deeply until the chest is level with the bars",
+  "muscle": "chest",
+  "red": [
+   "lower pectoralis major",
+   "triceps"
+  ],
+  "orange": [
+   "anterior deltoid"
+  ],
+  "name_en": "Parallel Bar Dip"
+ },
+ {
+  "slug": "dips_-_triceps_version",
+  "view": "side",
+  "start": "supported on parallel bars with straight arms, torso upright, legs hanging",
+  "end": "elbows bent to about 90 degrees, torso kept vertical",
+  "muscle": "triceps",
+  "red": [
+   "triceps"
+  ],
+  "orange": [
+   "lower pectoralis major",
+   "anterior deltoid"
+  ],
+  "name_en": "Triceps Dip"
+ },
+ {
+  "slug": "bench_dips",
+  "view": "side",
+  "start": "hands on the edge of a bench behind the hips, legs straight in front, arms straight",
+  "end": "hips lowered by bending the elbows to about 90 degrees",
+  "muscle": "triceps",
+  "red": [
+   "triceps"
+  ],
+  "orange": [
+   "anterior deltoid",
+   "lower pectoralis major"
+  ],
+  "name_en": "Bench Dips"
+ },
+ {
+  "slug": "pushups",
+  "view": "side",
+  "start": "plank position on the floor, arms straight, hands slightly wider than the shoulders, body in a straight line",
+  "end": "chest lowered close to the floor by bending the elbows, body still straight",
+  "muscle": "chest",
+  "red": [
+   "pectoralis major"
+  ],
+  "orange": [
+   "triceps",
+   "anterior deltoid",
+   "rectus abdominis"
+  ],
+  "name_en": "Push-Up"
+ },
+ {
+  "slug": "bent-arm_dumbbell_pullover",
+  "view": "side",
+  "start": "lying across or along a bench, one dumbbell held with both hands above the chest, elbows slightly bent",
+  "end": "dumbbell lowered in an arc behind the head, arms stretched overhead",
+  "muscle": "chest",
+  "red": [
+   "pectoralis major",
+   "latissimus dorsi"
+  ],
+  "orange": [
+   "long head of triceps",
+   "serratus anterior"
+  ],
+  "name_en": "Pullover (Dumbbell)"
+ },
+ {
+  "slug": "pullups",
+  "view": "back 3/4",
+  "start": "hanging from a pull-up bar with straight arms, overhand grip wider than the shoulders",
+  "end": "body pulled up until the chin passes the bar, elbows driven down and back",
+  "muscle": "lats",
+  "red": [
+   "latissimus dorsi"
+  ],
+  "orange": [
+   "teres major",
+   "biceps",
+   "rhomboids",
+   "lower trapezius"
+  ],
+  "name_en": "Pull-Up"
+ },
+ {
+  "slug": "chin-up",
+  "view": "front 3/4",
+  "start": "hanging from a bar with straight arms, underhand grip at shoulder width",
+  "end": "body pulled up until the chin is over the bar",
+  "muscle": "lats",
+  "red": [
+   "latissimus dorsi",
+   "biceps"
+  ],
+  "orange": [
+   "teres major",
+   "brachialis"
+  ],
+  "name_en": "Chin-Up"
+ },
+ {
+  "slug": "wide-grip_lat_pulldown",
+  "view": "back 3/4",
+  "start": "seated at a lat pulldown station, thighs under the pads, arms stretched up holding a wide bar overhand",
+  "end": "bar pulled down to the upper chest, chest lifted, elbows driven down beside the torso",
+  "muscle": "lats",
+  "red": [
+   "latissimus dorsi"
+  ],
+  "orange": [
+   "teres major",
+   "biceps",
+   "rhomboids"
+  ],
+  "name_en": "Wide-Grip Lat Pulldown (Cable)"
+ },
+ {
+  "slug": "close-grip_front_lat_pulldown",
+  "view": "side",
+  "start": "seated at a pulldown station, arms extended overhead holding a close-grip handle",
+  "end": "handle pulled to the upper chest, torso leaning back slightly",
+  "muscle": "lats",
+  "red": [
+   "latissimus dorsi"
+  ],
+  "orange": [
+   "biceps",
+   "rhomboids",
+   "teres major"
+  ],
+  "name_en": "Close-Grip Lat Pulldown (Cable)"
+ },
+ {
+  "slug": "seated_cable_rows",
+  "view": "side",
+  "start": "seated at a low cable row, feet on the platform, knees slightly bent, arms extended forward holding a V handle, torso slightly forward",
+  "end": "handle pulled to the lower ribs, torso upright, elbows pulled back past the body, shoulder blades squeezed",
+  "muscle": "back",
+  "red": [
+   "latissimus dorsi",
+   "rhomboids",
+   "middle trapezius"
+  ],
+  "orange": [
+   "posterior deltoid",
+   "biceps"
+  ],
+  "name_en": "Seated Cable Row"
+ },
+ {
+  "slug": "bent_over_barbell_row",
+  "view": "side",
+  "start": "standing, hips hinged so the torso is about 45 degrees from the floor, back flat, knees soft, barbell hanging at arm's length",
+  "end": "barbell pulled to the lower ribs, elbows behind the torso",
+  "muscle": "back",
+  "red": [
+   "latissimus dorsi",
+   "rhomboids",
+   "middle trapezius"
+  ],
+  "orange": [
+   "posterior deltoid",
+   "biceps",
+   "erector spinae"
+  ],
+  "name_en": "Bent-Over Row (Barbell)"
+ },
+ {
+  "slug": "one-arm_dumbbell_row",
+  "view": "side",
+  "start": "one knee and one hand on a flat bench, back flat and parallel to the floor, other arm hanging with a dumbbell",
+  "end": "dumbbell pulled up to the hip, elbow close to the body and above the back",
+  "muscle": "lats",
+  "red": [
+   "latissimus dorsi"
+  ],
+  "orange": [
+   "rhomboids",
+   "posterior deltoid",
+   "biceps"
+  ],
+  "name_en": "Single-Arm Row (Dumbbell)"
+ },
+ {
+  "slug": "t-bar_row_with_handle",
+  "view": "side",
+  "start": "standing over a T-bar, hips hinged, back flat, arms extended holding the handle",
+  "end": "handle pulled to the chest, elbows behind the torso",
+  "muscle": "back",
+  "red": [
+   "latissimus dorsi",
+   "middle trapezius",
+   "rhomboids"
+  ],
+  "orange": [
+   "posterior deltoid",
+   "biceps"
+  ],
+  "name_en": "T-Bar Row with Handle"
+ },
+ {
+  "slug": "straight-arm_pulldown",
+  "view": "side",
+  "start": "standing facing a high pulley, arms straight in front at head height holding a bar, slight hip hinge",
+  "end": "bar pushed down in an arc to the thighs with arms still straight",
+  "muscle": "lats",
+  "red": [
+   "latissimus dorsi"
+  ],
+  "orange": [
+   "teres major",
+   "long head of triceps"
+  ],
+  "name_en": "Straight-Arm Pulldown (Cable)",
+  "tips": "arms stay almost straight the whole time; at the bottom the lats look stretched then squeezed"
+ },
+ {
+  "slug": "barbell_deadlift",
+  "view": "side",
+  "start": "standing at a barbell on the floor, hips bent and knees bent, back flat, arms straight gripping the bar outside the knees",
+  "end": "standing fully upright with the bar at hip level, arms straight, shoulders back",
+  "muscle": "lower_back",
+  "red": [
+   "erector spinae",
+   "gluteus maximus",
+   "hamstrings"
+  ],
+  "orange": [
+   "quadriceps",
+   "trapezius",
+   "forearms"
+  ],
+  "name_en": "Deadlift (Barbell)",
+  "tips": "back flat (never rounded), bar close to the legs, shoulders slightly in front of the bar at the start"
+ },
+ {
+  "slug": "romanian_deadlift",
+  "view": "side",
+  "start": "standing upright holding a barbell at the hips with straight arms",
+  "end": "hips pushed back, torso bent forward with a flat back, knees slightly bent, bar lowered to mid-shin",
+  "muscle": "hamstrings",
+  "red": [
+   "hamstrings",
+   "gluteus maximus"
+  ],
+  "orange": [
+   "erector spinae"
+  ],
+  "name_en": "Romanian Deadlift (Barbell)",
+  "tips": "back flat, bar slides close to the thighs"
+ },
+ {
+  "slug": "sumo_deadlift",
+  "view": "front 3/4",
+  "start": "very wide stance, toes turned out, hips low, back flat, hands gripping the bar inside the knees",
+  "end": "standing tall with the bar at hip level",
+  "muscle": "glutes",
+  "red": [
+   "gluteus maximus",
+   "quadriceps",
+   "adductors"
+  ],
+  "orange": [
+   "hamstrings",
+   "erector spinae"
+  ],
+  "name_en": "Sumo Deadlift (Barbell)"
+ },
+ {
+  "slug": "good_morning",
+  "view": "side",
+  "start": "standing upright, barbell resting across the upper back",
+  "end": "hips pushed back, torso bent forward to about horizontal with a flat back, knees slightly soft",
+  "muscle": "hamstrings",
+  "red": [
+   "hamstrings",
+   "erector spinae"
+  ],
+  "orange": [
+   "gluteus maximus"
+  ],
+  "name_en": "Good Morning (Barbell)"
+ },
+ {
+  "slug": "hyperextensions_back_extensions",
+  "view": "side",
+  "start": "on a back extension bench, hips on the pad, ankles locked, torso bent forward toward the floor",
+  "end": "torso raised until in line with the legs",
+  "muscle": "lower_back",
+  "red": [
+   "erector spinae"
+  ],
+  "orange": [
+   "gluteus maximus",
+   "hamstrings"
+  ],
+  "name_en": "Back Extension (Hyperextension Bench)"
+ },
+ {
+  "slug": "barbell_squat",
+  "view": "side 3/4",
+  "start": "standing upright, barbell resting on the upper back, feet about shoulder width, toes slightly out",
+  "end": "hips and knees bent until the thighs are parallel to the floor, torso leaning slightly forward, back flat",
+  "muscle": "quadriceps",
+  "red": [
+   "quadriceps",
+   "gluteus maximus"
+  ],
+  "orange": [
+   "adductors",
+   "hamstrings",
+   "erector spinae"
+  ],
+  "name_en": "Squat (Barbell)",
+  "tips": "heels flat on the floor, knees pointing the same way as the toes, back flat"
+ },
+ {
+  "slug": "front_barbell_squat",
+  "view": "side 3/4",
+  "start": "standing upright, barbell resting on the front of the shoulders, elbows high",
+  "end": "deep squat with an upright torso, thighs parallel or lower",
+  "muscle": "quadriceps",
+  "red": [
+   "quadriceps"
+  ],
+  "orange": [
+   "gluteus maximus",
+   "rectus abdominis",
+   "erector spinae"
+  ],
+  "name_en": "Front Squat (Barbell)"
+ },
+ {
+  "slug": "goblet_squat",
+  "view": "front 3/4",
+  "start": "standing, one dumbbell or kettlebell held vertically against the chest, feet slightly wider than shoulders",
+  "end": "deep squat, elbows between the knees, torso upright",
+  "muscle": "quadriceps",
+  "red": [
+   "quadriceps",
+   "gluteus maximus"
+  ],
+  "orange": [
+   "adductors"
+  ],
+  "name_en": "Goblet Squat"
+ },
+ {
+  "slug": "leg_press",
+  "view": "side",
+  "start": "seated in a 45-degree leg press, back on the pad, feet on the platform, legs nearly straight",
+  "end": "knees bent deeply, thighs brought toward the chest",
+  "muscle": "quadriceps",
+  "red": [
+   "quadriceps",
+   "gluteus maximus"
+  ],
+  "orange": [
+   "adductors",
+   "hamstrings"
+  ],
+  "name_en": "Leg Press (Machine)"
+ },
+ {
+  "slug": "hack_squat",
+  "view": "side",
+  "start": "standing in a hack squat machine, shoulders under the pads, back against the pad, legs nearly straight",
+  "end": "knees bent until thighs are parallel to the platform",
+  "muscle": "quadriceps",
+  "red": [
+   "quadriceps"
+  ],
+  "orange": [
+   "gluteus maximus"
+  ],
+  "name_en": "Hack Squat (Machine)"
+ },
+ {
+  "slug": "leg_extensions",
+  "view": "side",
+  "start": "seated in a leg extension machine, knees bent at 90 degrees, ankles behind the roller pad",
+  "end": "legs extended straight out",
+  "muscle": "quadriceps",
+  "red": [
+   "quadriceps"
+  ],
+  "orange": [],
+  "name_en": "Leg Extension (Machine)"
+ },
+ {
+  "slug": "lying_leg_curls",
+  "view": "side",
+  "start": "lying face down on a leg curl machine, legs straight, roller pad behind the ankles",
+  "end": "knees bent, heels brought toward the glutes",
+  "muscle": "hamstrings",
+  "red": [
+   "hamstrings"
+  ],
+  "orange": [
+   "gastrocnemius"
+  ],
+  "name_en": "Lying Leg Curl (Machine)"
+ },
+ {
+  "slug": "seated_leg_curl",
+  "view": "side",
+  "start": "seated in a leg curl machine, legs straight in front, pad above the knees, roller under the ankles",
+  "end": "knees bent, heels pulled down and back under the seat",
+  "muscle": "hamstrings",
+  "red": [
+   "hamstrings"
+  ],
+  "orange": [
+   "gastrocnemius"
+  ],
+  "name_en": "Seated Leg Curl (Machine)"
+ },
+ {
+  "slug": "dumbbell_lunges",
+  "view": "side",
+  "start": "standing upright, a dumbbell in each hand hanging at the sides",
+  "end": "long step forward, front thigh parallel to the floor, back knee close to the floor, torso upright",
+  "muscle": "quadriceps",
+  "red": [
+   "quadriceps",
+   "gluteus maximus"
+  ],
+  "orange": [
+   "hamstrings",
+   "adductors"
+  ],
+  "name_en": "Lunge (Dumbbell)"
+ },
+ {
+  "slug": "barbell_hip_thrust",
+  "view": "side",
+  "start": "seated on the floor, upper back against a bench, knees bent, barbell across the hips",
+  "end": "hips driven up until torso and thighs form a straight line, knees at 90 degrees",
+  "muscle": "glutes",
+  "red": [
+   "gluteus maximus"
+  ],
+  "orange": [
+   "hamstrings"
+  ],
+  "name_en": "Hip Thrust (Barbell)"
+ },
+ {
+  "slug": "butt_lift_bridge",
+  "view": "side",
+  "start": "lying on the back, knees bent, feet flat, arms on the floor",
+  "end": "hips lifted off the floor into a straight line from shoulders to knees",
+  "muscle": "glutes",
+  "red": [
+   "gluteus maximus"
+  ],
+  "orange": [
+   "hamstrings"
+  ],
+  "name_en": "Glute Bridge (Bodyweight)"
+ },
+ {
+  "slug": "standing_calf_raises",
+  "view": "side",
+  "start": "standing in a calf raise machine, shoulders under the pads, balls of the feet on the block, heels dropped below",
+  "end": "risen high onto the toes, heels lifted as far as possible",
+  "muscle": "calves",
+  "red": [
+   "gastrocnemius"
+  ],
+  "orange": [
+   "soleus"
+  ],
+  "name_en": "Standing Calf Raise (Machine)",
+  "tips": "knees slightly soft, not locked; at the top the weight is on the big-toe side of the foot"
+ },
+ {
+  "slug": "seated_calf_raise",
+  "view": "side",
+  "start": "seated, knees bent at 90 degrees under the pad, balls of the feet on the block, heels low",
+  "end": "heels lifted high onto the toes",
+  "muscle": "calves",
+  "red": [
+   "soleus"
+  ],
+  "orange": [
+   "gastrocnemius"
+  ],
+  "name_en": "Seated Calf Raise (Machine)",
+  "tips": "heels lifted as high as possible"
+ },
+ {
+  "slug": "barbell_shoulder_press",
+  "view": "front 3/4",
+  "start": "standing or seated upright, barbell resting at the top of the chest, hands slightly wider than the shoulders",
+  "end": "barbell pressed straight overhead, arms locked",
+  "muscle": "shoulders",
+  "red": [
+   "anterior deltoid",
+   "lateral deltoid"
+  ],
+  "orange": [
+   "triceps",
+   "upper trapezius",
+   "upper pectoralis major"
+  ],
+  "name_en": "Seated Shoulder Press (Barbell)"
+ },
+ {
+  "slug": "dumbbell_shoulder_press",
+  "view": "front 3/4",
+  "start": "seated upright on a bench with back support, dumbbells at shoulder height, palms forward",
+  "end": "dumbbells pressed overhead until arms are straight",
+  "muscle": "shoulders",
+  "red": [
+   "lateral deltoid",
+   "anterior deltoid"
+  ],
+  "orange": [
+   "triceps",
+   "upper trapezius"
+  ],
+  "name_en": "Shoulder Press (Dumbbell)"
+ },
+ {
+  "slug": "arnold_dumbbell_press",
+  "view": "front 3/4",
+  "start": "seated, dumbbells in front of the shoulders, palms facing the body, elbows forward",
+  "end": "dumbbells pressed overhead while rotating the palms to face forward",
+  "muscle": "shoulders",
+  "red": [
+   "anterior deltoid"
+  ],
+  "orange": [
+   "lateral deltoid",
+   "triceps"
+  ],
+  "name_en": "Arnold Press (Dumbbell)"
+ },
+ {
+  "slug": "side_lateral_raise",
+  "view": "front",
+  "start": "standing, dumbbells hanging at the sides, elbows slightly bent",
+  "end": "arms raised out to the sides to shoulder height",
+  "muscle": "shoulders",
+  "red": [
+   "lateral deltoid"
+  ],
+  "orange": [
+   "upper trapezius",
+   "supraspinatus"
+  ],
+  "name_en": "Lateral Raise (Dumbbell)",
+  "tips": "elbows slightly bent and leading, hands never higher than the elbows"
+ },
+ {
+  "slug": "front_dumbbell_raise",
+  "view": "side",
+  "start": "standing, dumbbells resting in front of the thighs, palms facing the body",
+  "end": "one or both arms raised straight forward to eye level",
+  "muscle": "shoulders",
+  "red": [
+   "anterior deltoid"
+  ],
+  "orange": [
+   "upper pectoralis major"
+  ],
+  "name_en": "Front Raise (Dumbbell)"
+ },
+ {
+  "slug": "seated_bent-over_rear_delt_raise",
+  "view": "back 3/4",
+  "start": "seated at the end of a bench, torso bent forward over the thighs, dumbbells hanging under the legs",
+  "end": "arms raised out to the sides to shoulder height, shoulder blades squeezed",
+  "muscle": "shoulders",
+  "red": [
+   "posterior deltoid"
+  ],
+  "orange": [
+   "rhomboids",
+   "middle trapezius",
+   "infraspinatus"
+  ],
+  "name_en": "Seated Rear Delt Raise (Dumbbell)",
+  "tips": "arms travel straight out to the sides in a T, not swept back toward the hips; head neutral, eyes slightly forward"
+ },
+ {
+  "slug": "reverse_machine_flyes",
+  "view": "back 3/4",
+  "start": "seated facing a reverse fly machine, chest on the pad, arms straight in front holding the handles",
+  "end": "arms opened out to the sides in line with the shoulders",
+  "muscle": "shoulders",
+  "red": [
+   "posterior deltoid"
+  ],
+  "orange": [
+   "rhomboids",
+   "middle trapezius"
+  ],
+  "name_en": "Reverse Fly (Machine)",
+  "tips": "arms open in a T at shoulder height"
+ },
+ {
+  "slug": "face_pull",
+  "view": "back 3/4",
+  "start": "standing facing a high cable with a rope, arms extended forward at face height",
+  "end": "rope pulled toward the face, elbows high and wide, hands beside the ears",
+  "muscle": "shoulders",
+  "red": [
+   "posterior deltoid"
+  ],
+  "orange": [
+   "infraspinatus",
+   "middle trapezius",
+   "rhomboids"
+  ],
+  "name_en": "Face Pull (Cable)"
+ },
+ {
+  "slug": "upright_barbell_row",
+  "view": "front",
+  "start": "standing, barbell hanging at the thighs with an overhand grip about shoulder width",
+  "end": "barbell pulled up along the body to chest height, elbows raised high above the hands",
+  "muscle": "shoulders",
+  "red": [
+   "lateral deltoid",
+   "upper trapezius"
+  ],
+  "orange": [
+   "anterior deltoid",
+   "biceps"
+  ],
+  "name_en": "Upright Row (Barbell)"
+ },
+ {
+  "slug": "barbell_shrug",
+  "view": "back 3/4",
+  "start": "standing, barbell hanging at arm's length in front of the thighs",
+  "end": "shoulders lifted straight up toward the ears, arms still straight",
+  "muscle": "traps",
+  "red": [
+   "upper trapezius"
+  ],
+  "orange": [
+   "levator scapulae"
+  ],
+  "name_en": "Shrug (Barbell)",
+  "tips": "arms stay straight; only the shoulders rise"
+ },
+ {
+  "slug": "dumbbell_shrug",
+  "view": "back 3/4",
+  "start": "standing, dumbbells hanging at the sides",
+  "end": "shoulders lifted toward the ears",
+  "muscle": "traps",
+  "red": [
+   "upper trapezius"
+  ],
+  "orange": [
+   "levator scapulae"
+  ],
+  "name_en": "Shrug (Dumbbell)",
+  "tips": "arms stay straight; only the shoulders rise"
+ },
+ {
+  "slug": "barbell_curl",
+  "view": "side",
+  "start": "standing upright, barbell held with an underhand grip, arms straight against the thighs",
+  "end": "elbows bent, bar curled up to shoulder height, elbows fixed at the sides",
+  "muscle": "biceps",
+  "red": [
+   "biceps brachii"
+  ],
+  "orange": [
+   "brachialis",
+   "brachioradialis",
+   "forearm flexors"
+  ],
+  "name_en": "Bicep Curl (Barbell)",
+  "tips": "elbows stay beside the ribs, torso does not lean back"
+ },
+ {
+  "slug": "dumbbell_bicep_curl",
+  "view": "front 3/4",
+  "start": "standing, dumbbells at the sides, palms facing forward",
+  "end": "dumbbells curled up to the shoulders, elbows still at the sides",
+  "muscle": "biceps",
+  "red": [
+   "biceps brachii"
+  ],
+  "orange": [
+   "brachialis",
+   "brachioradialis"
+  ],
+  "name_en": "Bicep Curl (Dumbbell)"
+ },
+ {
+  "slug": "hammer_curls",
+  "view": "side",
+  "start": "standing, dumbbells at the sides, palms facing the body",
+  "end": "dumbbells curled to the shoulders keeping the palms facing in",
+  "muscle": "biceps",
+  "red": [
+   "brachioradialis",
+   "brachialis"
+  ],
+  "orange": [
+   "biceps brachii"
+  ],
+  "name_en": "Hammer Curl (Dumbbell)"
+ },
+ {
+  "slug": "alternate_incline_dumbbell_curl",
+  "view": "side",
+  "start": "seated back on an incline bench, arms hanging straight down behind the torso, dumbbells in hand",
+  "end": "one dumbbell curled to the shoulder, palm turned up",
+  "muscle": "biceps",
+  "red": [
+   "biceps brachii (long head)"
+  ],
+  "orange": [
+   "brachialis"
+  ],
+  "name_en": "Alternating Incline Curl (Dumbbell)",
+  "tips": "elbow stays pointing down, upper arm does not swing forward"
+ },
+ {
+  "slug": "preacher_curl",
+  "view": "side",
+  "start": "seated at a preacher bench, upper arms on the pad, arms nearly straight holding an EZ bar",
+  "end": "bar curled up toward the shoulders",
+  "muscle": "biceps",
+  "red": [
+   "biceps brachii"
+  ],
+  "orange": [
+   "brachialis"
+  ],
+  "name_en": "Preacher Curl (Barbell)"
+ },
+ {
+  "slug": "concentration_curls",
+  "view": "front 3/4",
+  "start": "seated, leaning forward, elbow braced on the inner thigh, arm straight down with a dumbbell",
+  "end": "dumbbell curled to the shoulder",
+  "muscle": "biceps",
+  "red": [
+   "biceps brachii"
+  ],
+  "orange": [
+   "brachialis"
+  ],
+  "name_en": "Concentration Curl (Dumbbell)"
+ },
+ {
+  "slug": "triceps_pushdown",
+  "view": "side",
+  "start": "standing facing a high pulley, elbows pinned at the sides and bent, hands on a straight bar at chest height",
+  "end": "arms pushed down until fully straight, elbows still at the sides",
+  "muscle": "triceps",
+  "red": [
+   "triceps (lateral head)"
+  ],
+  "orange": [
+   "triceps (medial head)"
+  ],
+  "name_en": "Triceps Pushdown (Cable)"
+ },
+ {
+  "slug": "triceps_pushdown_-_rope_attachment",
+  "view": "side",
+  "start": "standing facing a high pulley, elbows at the sides bent, hands on a rope at chest height",
+  "end": "arms straightened down, rope ends pulled apart beside the thighs",
+  "muscle": "triceps",
+  "red": [
+   "triceps"
+  ],
+  "orange": [],
+  "name_en": "Rope Triceps Pushdown (Cable)"
+ },
+ {
+  "slug": "lying_triceps_press",
+  "view": "side",
+  "start": "lying on a flat bench, EZ bar held above the chest with straight arms",
+  "end": "elbows bent, bar lowered to the forehead, upper arms stay vertical",
+  "muscle": "triceps",
+  "red": [
+   "triceps"
+  ],
+  "orange": [],
+  "name_en": "Skull Crusher (Barbell)"
+ },
+ {
+  "slug": "standing_dumbbell_triceps_extension",
+  "view": "side",
+  "start": "standing or seated, one dumbbell held with both hands straight overhead",
+  "end": "dumbbell lowered behind the head by bending the elbows, upper arms vertical",
+  "muscle": "triceps",
+  "red": [
+   "triceps (long head)"
+  ],
+  "orange": [],
+  "name_en": "Standing Overhead Triceps Extension (Dumbbell)"
+ },
+ {
+  "slug": "tricep_dumbbell_kickback",
+  "view": "side",
+  "start": "torso bent forward and supported, upper arm parallel to the floor, elbow bent at 90 degrees holding a dumbbell",
+  "end": "forearm extended back until the arm is straight",
+  "muscle": "triceps",
+  "red": [
+   "triceps"
+  ],
+  "orange": [
+   "posterior deltoid"
+  ],
+  "name_en": "Triceps Kickback (Dumbbell)"
+ },
+ {
+  "slug": "palms-up_barbell_wrist_curl_over_a_bench",
+  "view": "side",
+  "start": "kneeling or seated, forearms on a bench, wrists past the edge, barbell held palms up, wrists bent down",
+  "end": "wrists curled up",
+  "muscle": "forearms",
+  "red": [
+   "forearm flexors"
+  ],
+  "orange": [],
+  "name_en": "Palms-Up Wrist Curl over Bench (Barbell)"
+ },
+ {
+  "slug": "palms-down_wrist_curl_over_a_bench",
+  "view": "side",
+  "start": "forearms on a bench, wrists past the edge, barbell held palms down, wrists dropped",
+  "end": "wrists extended up",
+  "muscle": "forearms",
+  "red": [
+   "forearm extensors"
+  ],
+  "orange": [],
+  "name_en": "Palms-Down Wrist Curl over Bench (Barbell)"
+ },
+ {
+  "slug": "crunches",
+  "view": "side",
+  "start": "lying on the back, knees bent, feet flat, hands lightly behind the head",
+  "end": "head and shoulders curled off the floor, lower back stays down",
+  "muscle": "abs",
+  "red": [
+   "rectus abdominis"
+  ],
+  "orange": [
+   "obliques"
+  ],
+  "name_en": "Crunch"
+ },
+ {
+  "slug": "sit-up",
+  "view": "side",
+  "start": "lying on the back, knees bent, feet anchored",
+  "end": "torso raised all the way up to the thighs",
+  "muscle": "abs",
+  "red": [
+   "rectus abdominis",
+   "hip flexors"
+  ],
+  "orange": [
+   "obliques"
+  ],
+  "name_en": "Sit-Up"
+ },
+ {
+  "slug": "cable_crunch",
+  "view": "side",
+  "start": "kneeling in front of a high pulley, rope held beside the head",
+  "end": "spine curled down, elbows brought toward the knees",
+  "muscle": "abs",
+  "red": [
+   "rectus abdominis"
+  ],
+  "orange": [
+   "obliques"
+  ],
+  "name_en": "Crunch (Cable)"
+ },
+ {
+  "slug": "hanging_leg_raise",
+  "view": "side",
+  "start": "hanging from a bar with straight arms, legs straight down",
+  "end": "knees or legs raised high, pelvis tilted up toward the chest",
+  "muscle": "abs",
+  "red": [
+   "rectus abdominis",
+   "hip flexors"
+  ],
+  "orange": [
+   "obliques"
+  ],
+  "name_en": "Hanging Leg Raise"
+ },
+ {
+  "slug": "russian_twist",
+  "view": "front 3/4",
+  "start": "seated, torso leaning back, knees bent, hands together in front of the chest",
+  "end": "torso rotated to one side, hands beside the hip",
+  "muscle": "abs",
+  "red": [
+   "obliques"
+  ],
+  "orange": [
+   "rectus abdominis"
+  ],
+  "name_en": "Russian Twist"
+ },
+ {
+  "slug": "dumbbell_side_bend",
+  "view": "front",
+  "start": "standing, one dumbbell hanging at one side, other hand on the hip or head",
+  "end": "torso bent sideways away from the dumbbell",
+  "muscle": "abs",
+  "red": [
+   "obliques"
+  ],
+  "orange": [
+   "quadratus lumborum"
+  ],
+  "name_en": "Side Bend (Dumbbell)"
+ },
+ {
+  "slug": "plank",
+  "view": "side",
+  "start": "resting on forearms and toes, body in a straight line from head to heels",
+  "end": "same position held still (single-frame exercise)",
+  "muscle": "abs",
+  "red": [
+   "rectus abdominis",
+   "transversus abdominis"
+  ],
+  "orange": [
+   "obliques",
+   "anterior deltoid"
+  ],
+  "name_en": "Plank"
+ },
+ {
+  "slug": "thigh_adductor",
+  "view": "front",
+  "start": "seated in an adductor machine, legs spread wide against the pads",
+  "end": "thighs squeezed together",
+  "muscle": "adductors",
+  "red": [
+   "adductors"
+  ],
+  "orange": [],
+  "name_en": "Hip Adduction (Machine)"
+ },
+ {
+  "slug": "thigh_abductor",
+  "view": "front",
+  "start": "seated in an abductor machine, knees together against the pads",
+  "end": "thighs pushed apart as far as possible",
+  "muscle": "abductors",
+  "red": [
+   "gluteus medius",
+   "gluteus minimus"
+  ],
+  "orange": [
+   "tensor fasciae latae"
+  ],
+  "name_en": "Hip Abduction (Machine)"
+ }
+]

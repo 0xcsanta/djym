@@ -1,0 +1,67 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
+import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { Text } from '@/components/ui/text';
+import { Spacing } from '@/constants/theme';
+import { useAuth } from '@/lib/auth-context';
+import { useExerciseLibrary } from '@/lib/exercises';
+import type { Routine } from '@/lib/routines';
+import { useWorkout } from '@/lib/workout-store';
+
+/**
+ * Lance une séance depuis une routine, puis ouvre l'onglet Séance.
+ * Si une séance est déjà en cours, on demande quoi faire au lieu de l'écraser.
+ */
+export function useStartRoutine() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const userId = useAuth().session?.user.id;
+  const [pending, setPending] = useState<Routine | null>(null);
+
+  const launch = (routine: Routine) => {
+    if (!userId) return;
+    useWorkout.getState().startFromRoutine(userId, routine, useExerciseLibrary.getState().exercises);
+    router.navigate('/workout');
+  };
+
+  const start = (routine: Routine) => {
+    const active = useWorkout.getState().active;
+    if (active && active.userId === userId) setPending(routine);
+    else launch(routine);
+  };
+
+  const sheet = (
+    <Sheet visible={!!pending} onClose={() => setPending(null)} title={t('routines.activeTitle')}>
+      <Text tone="ink2" style={styles.body}>
+        {t('routines.activeBody')}
+      </Text>
+      <SheetAction
+        label={t('routines.resume')}
+        icon="play-outline"
+        onPress={() => {
+          setPending(null);
+          router.navigate('/workout');
+        }}
+      />
+      <SheetAction
+        label={t('routines.replace')}
+        icon="trash-outline"
+        danger
+        onPress={() => {
+          const r = pending;
+          setPending(null);
+          if (r) launch(r);
+        }}
+      />
+    </Sheet>
+  );
+
+  return { start, sheet };
+}
+
+const styles = StyleSheet.create({
+  body: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
+});

@@ -1,0 +1,279 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
+import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
+import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
+import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { Text } from '@/components/ui/text';
+import { COLUMNS, SetRow } from '@/components/workout/set-row';
+import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { mediaUrls, useLibraryExercise } from '@/lib/exercises';
+import { formatNumber, formatRest } from '@/lib/workout-math';
+import {
+  FIELDS,
+  previousValues,
+  REST_OPTIONS,
+  useWorkout,
+  type SetType,
+  type WorkoutExercise,
+} from '@/lib/workout-store';
+
+const SET_TYPES: SetType[] = ['normal', 'warmup', 'drop', 'failure'];
+
+export function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const history = useWorkout((s) => s.history[exercise.exerciseId]);
+  const { addSet, removeSet, setType, setRestSeconds, setNotes, toggleNotes, removeExercise } = useWorkout.getState();
+  const [typeFor, setTypeFor] = useState<string | null>(null);
+  const [restOpen, setRestOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const libraryExercise = useLibraryExercise(exercise.exerciseId);
+  const media = mediaUrls(libraryExercise);
+  const lang = i18n.language;
+  const name = lang.startsWith('fr') ? exercise.names.fr : exercise.names.en;
+  const fields = FIELDS[exercise.tracking];
+
+  // numérotation : les échauffements ne comptent pas
+  const labels = exercise.sets.map((s, i) => {
+    if (s.type !== 'normal') return t(`workout.setShort.${s.type}`);
+    return String(exercise.sets.slice(0, i + 1).filter((x) => x.type !== 'warmup').length);
+  });
+
+  const previousText = (index: number) => {
+    const h = history?.lastSets[index];
+    if (!h) return '–';
+    const f = (v: number | null) => (v === null ? '–' : formatNumber(Number(v), lang));
+    switch (exercise.tracking) {
+      case 'weight_reps':
+        return `${f(h.weight_kg)} × ${f(h.reps)}`;
+      case 'reps':
+        return `× ${f(h.reps)}`;
+      case 'duration':
+        return `${f(h.duration_seconds)} s`;
+      default:
+        return `${h.distance_m === null ? '–' : formatNumber(Number(h.distance_m) / 1000, lang)} km`;
+    }
+  };
+
+  const selectedSet = exercise.sets.find((s) => s.id === typeFor);
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.titleRow}>
+        <Pressable
+          onPress={() => setInfoOpen(true)}
+          disabled={!libraryExercise}
+          accessibilityRole="button"
+          accessibilityHint={t('exercise.details')}
+          style={styles.titlePress}>
+          {media.length ? (
+            <ExerciseAnimation urls={media} label="" animate={false} style={styles.thumb} />
+          ) : null}
+          <Text variant="heading" style={[styles.title, { color: theme.accentText }]} numberOfLines={2}>
+            {name}
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setMenuOpen(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('workout.exerciseMenu')}
+          style={styles.menuButton}>
+          <Ionicons name="ellipsis-vertical" size={20} color={theme.ink2} />
+        </Pressable>
+      </View>
+
+      <View style={styles.chips}>
+        <Pressable
+          onPress={() => setRestOpen(true)}
+          accessibilityRole="button"
+          style={[styles.chip, { backgroundColor: theme.surface2 }]}>
+          <Ionicons name="timer-outline" size={16} color={theme.ink} />
+          <Text variant="label">
+            {exercise.restSeconds ? `${t('workout.rest')} ${formatRest(exercise.restSeconds)}` : t('workout.restOff')}
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => toggleNotes(exercise.id)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: exercise.showNotes }}
+          style={[styles.chip, { backgroundColor: theme.surface2 }]}>
+          <Ionicons name="create-outline" size={16} color={theme.ink} />
+          <Text variant="label">{t('workout.note')}</Text>
+        </Pressable>
+      </View>
+
+      {exercise.showNotes || exercise.notes ? (
+        <TextInput
+          value={exercise.notes}
+          onChangeText={(v) => setNotes(exercise.id, v)}
+          placeholder={t('workout.notePlaceholder')}
+          placeholderTextColor={theme.ink2}
+          multiline
+          maxLength={500}
+          accessibilityLabel={t('workout.note')}
+          style={[styles.note, { color: theme.ink, backgroundColor: theme.input }]}
+        />
+      ) : null}
+
+      <View style={styles.headRow}>
+        <Text variant="caption" tone="ink2" style={[styles.headSet]}>
+          {t('workout.set')}
+        </Text>
+        <Text variant="caption" tone="ink2" style={styles.headPrev}>
+          {t('workout.previous')}
+        </Text>
+        {fields.map((f) => (
+          <Text key={f} variant="caption" tone="ink2" style={styles.headField}>
+            {t(`workout.fields.${f}`)}
+          </Text>
+        ))}
+        <View style={{ width: COLUMNS.check }} />
+      </View>
+
+      {exercise.sets.map((s, i) => (
+        <SetRow
+          key={s.id}
+          exercise={exercise}
+          set={s}
+          label={labels[i]}
+          previous={previousValues(history, i, exercise.tracking)}
+          previousText={previousText(i)}
+          onPressLabel={() => setTypeFor(s.id)}
+        />
+      ))}
+
+      <Pressable
+        onPress={() => addSet(exercise.id)}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.addSet, { backgroundColor: theme.surface2, opacity: pressed ? 0.8 : 1 }]}>
+        <Ionicons name="add" size={20} color={theme.ink} />
+        <Text variant="bodyStrong">{t('workout.addSet')}</Text>
+      </Pressable>
+
+      <Sheet visible={!!selectedSet} onClose={() => setTypeFor(null)} title={t('workout.setTypeTitle')}>
+        {SET_TYPES.map((type) => (
+          <SheetAction
+            key={type}
+            label={t(`workout.setTypes.${type}`)}
+            selected={selectedSet?.type === type}
+            onPress={() => {
+              if (selectedSet) setType(exercise.id, selectedSet.id, type);
+              setTypeFor(null);
+            }}
+          />
+        ))}
+        <SheetAction
+          label={t('workout.removeSet')}
+          icon="trash-outline"
+          danger
+          onPress={() => {
+            if (selectedSet) removeSet(exercise.id, selectedSet.id);
+            setTypeFor(null);
+          }}
+        />
+      </Sheet>
+
+      <Sheet visible={restOpen} onClose={() => setRestOpen(false)} title={t('workout.restTitle')}>
+        {REST_OPTIONS.map((sec) => (
+          <SheetAction
+            key={sec}
+            label={sec ? formatRest(sec) : t('workout.restOff')}
+            selected={exercise.restSeconds === sec}
+            onPress={() => {
+              setRestSeconds(exercise.id, sec);
+              setRestOpen(false);
+            }}
+          />
+        ))}
+      </Sheet>
+
+      <ExerciseInfoSheet exercise={libraryExercise} visible={infoOpen} onClose={() => setInfoOpen(false)} />
+
+      <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
+        {libraryExercise ? (
+          <SheetAction
+            label={t('exercise.details')}
+            icon="information-circle-outline"
+            onPress={() => {
+              setMenuOpen(false);
+              setInfoOpen(true);
+            }}
+          />
+        ) : null}
+        <SheetAction
+          label={t('workout.note')}
+          icon="create-outline"
+          onPress={() => {
+            toggleNotes(exercise.id);
+            setMenuOpen(false);
+          }}
+        />
+        <SheetAction
+          label={t('workout.removeExercise')}
+          icon="trash-outline"
+          danger
+          onPress={() => {
+            setMenuOpen(false);
+            removeExercise(exercise.id);
+          }}
+        />
+      </Sheet>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { paddingTop: Spacing.three, paddingBottom: Spacing.two },
+  titleRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.three, paddingRight: Spacing.two },
+  titlePress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TouchTarget },
+  thumb: { width: 44, height: 44, borderRadius: Radius.sm },
+  title: { flex: 1, fontFamily: Fonts.bold },
+  menuButton: { width: TouchTarget, height: TouchTarget, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: 4 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 34,
+    paddingHorizontal: 10,
+    borderRadius: Radius.sm,
+  },
+  note: {
+    marginHorizontal: Spacing.three,
+    marginTop: Spacing.two,
+    borderRadius: Radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontFamily: Fonts.regular,
+    fontSize: 15,
+    minHeight: 44,
+  },
+  headRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.three - 4,
+    paddingTop: Spacing.three,
+    paddingBottom: 2,
+  },
+  headSet: { width: COLUMNS.set, textAlign: 'center' },
+  headPrev: { width: COLUMNS.previous },
+  headField: { flex: 1, textAlign: 'center' },
+  addSet: {
+    marginHorizontal: Spacing.three,
+    marginTop: Spacing.two,
+    minHeight: TouchTarget,
+    borderRadius: Radius.md - 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+});
