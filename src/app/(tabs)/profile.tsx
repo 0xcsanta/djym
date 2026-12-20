@@ -1,15 +1,38 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState, type ComponentProps, type ReactNode } from 'react';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { GlassCard, ScreenGlow, useGlow } from '@/components/ui/glass';
+import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { useTabBarSpace } from '@/components/ui/tab-bar-space';
 import { Text } from '@/components/ui/text';
-import { Fonts, Radius, Spacing, THEME_NAMES, Themes } from '@/constants/theme';
+import { TextField } from '@/components/ui/text-field';
+import { Fonts, MaxContentWidth, Radius, Spacing, THEME_NAMES, Themes, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { supportedLanguages, type Language } from '@/i18n';
 import { useAuth } from '@/lib/auth-context';
+import { fetchMeasurements, type Measurement } from '@/lib/body';
+import { formatMinutes } from '@/lib/feed';
 import { usePrefs } from '@/lib/prefs';
+import {
+  deleteAccount,
+  exportData,
+  fetchProfileStats,
+  pickAvatar,
+  removeAvatar,
+  setLanguage,
+  useProfile,
+  type ProfileStats,
+} from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
+import { formatNumber } from '@/lib/workout-math';
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const CREDITS = [
   { key: 'data', url: 'https://github.com/yuhonas/free-exercise-db' },
@@ -19,80 +42,489 @@ const CREDITS = [
 ] as const;
 
 export default function ProfileScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const { session } = useAuth();
-  const current = usePrefs((s) => s.theme);
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const user = useAuth().session?.user;
+  const userId = user?.id;
+  const lang = i18n.language;
+  const displayName = useProfile((s) => (s.userId === userId ? s.displayName : ''));
+  const avatarUrl = useProfile((s) => (s.userId === userId ? s.avatarUrl : null));
+  const tabSpace = useTabBarSpace();
+  const cameraGlow = useGlow(16);
+  const currentTheme = usePrefs((s) => s.theme);
+  const goal = usePrefs((s) => s.weeklyGoal);
+  const currentLang: Language = lang.startsWith('fr') ? 'fr' : 'en';
+
+  const [stats, setStats] = useState<ProfileStats | null>(null);
+  // undefined = pas encore chargé, null = aucune pesée
+  const [lastWeight, setLastWeight] = useState<Measurement | null | undefined>(undefined);
+  const [sheet, setSheet] = useState<'name' | 'photo' | 'language' | 'goal' | 'delete' | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      void useProfile.getState().load(userId);
+      void fetchProfileStats().then((s) => s && setStats(s));
+      void fetchMeasurements().then((list) => {
+        if (list) setLastWeight(list.find((m) => m.weight_kg !== null) ?? null);
+      });
+    }, [userId]),
+  );
+
+  const runExport = async () => {
+    setExporting(true);
+    setNotice(null);
+    const ok = await exportData();
+    setExporting(false);
+    setNotice({ text: t(ok ? 'profile.exportDone' : 'profile.exportError'), error: !ok });
+  };
+
+  const changePhoto = async (action: 'choose' | 'remove') => {
+    setSheet(null);
+    if (!userId) return;
+    setPhotoBusy(true);
+    setPhotoError(false);
+    const result = action === 'choose' ? await pickAvatar(userId) : (await removeAvatar(userId)) ? 'ok' : 'error';
+    setPhotoBusy(false);
+    setPhotoError(result === 'error');
+  };
+
+  const since = user?.created_at
+    ? new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(new Date(user.created_at))
+    : null;
+
   return (
-    <PlaceholderScreen section="profile">
-      <View style={styles.account}>
-        <Text tone="ink2">{session?.user.email}</Text>
-        <Button variant="secondary" label={t('auth.signOut')} onPress={() => supabase.auth.signOut()} />
-      </View>
-
-      <View style={styles.section}>
-        <Text variant="heading" accessibilityRole="header">
-          {t('profile.theme')}
+    <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <ScreenGlow />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.three, paddingBottom: tabSpace }]}>
+        <Text variant="display" accessibilityRole="header">
+          {t('profile.title')}
         </Text>
-        <View style={styles.themes} accessibilityRole="radiogroup">
-          {THEME_NAMES.map((name) => {
-            const c = Themes[name];
-            const on = current === name;
-            return (
-              <Pressable
-                key={name}
-                onPress={() => usePrefs.getState().setTheme(name)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={t(`profile.themes.${name}`)}
-                style={[styles.themeCard, { backgroundColor: c.bg, borderColor: on ? c.primary : theme.line }]}>
-                <View style={[styles.swatchBar, { backgroundColor: c.surface2 }]}>
-                  <View style={[styles.swatchFill, { backgroundColor: c.primary }]} />
-                </View>
-                <View style={[styles.swatchBtn, { backgroundColor: c.primary }]}>
-                  <Text variant="caption" style={{ color: c.onPrimary, fontFamily: Fonts.bold }}>
-                    djym
-                  </Text>
-                </View>
-                <View style={styles.themeFoot}>
-                  <Text variant="label" style={{ color: c.ink, fontFamily: Fonts.semibold }}>
-                    {t(`profile.themes.${name}`)}
-                  </Text>
-                  {on ? <Ionicons name="checkmark-circle" size={20} color={c.primary} /> : null}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
 
-      <View style={[styles.credits, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-        <Text variant="heading" accessibilityRole="header">
-          {t('credits.title')}
-        </Text>
-        {CREDITS.map((c) => (
-          <Pressable key={c.key} onPress={() => Linking.openURL(c.url)} accessibilityRole="link">
-            <Text variant="caption" tone="ink2">
-              {t(`credits.${c.key}`)}{' '}
-              <Text variant="caption" tone="accentText">
-                {c.url.replace('https://', '')}
-              </Text>
-            </Text>
+        {/* Identité : photo modifiable, nom, email */}
+        <GlassCard style={styles.idCard}>
+          <Pressable
+            onPress={() => setSheet('photo')}
+            disabled={photoBusy}
+            accessibilityRole="button"
+            accessibilityLabel={t('profile.photo.change')}
+            style={styles.avatarWrap}>
+            <Avatar url={avatarUrl} name={displayName || user?.email || ''} size={104} ring />
+            {photoBusy ? (
+              <View style={[styles.avatarBusy, { backgroundColor: theme.glass }]}>
+                <ActivityIndicator color={theme.ink} />
+              </View>
+            ) : null}
+            <View style={[styles.camera, cameraGlow, { backgroundColor: theme.primary, borderColor: theme.bg }]}>
+              <Ionicons name="camera" size={16} color={theme.onPrimary} />
+            </View>
           </Pressable>
-        ))}
+          {photoError ? (
+            <Text variant="caption" tone="danger" style={styles.center} accessibilityLiveRegion="polite">
+              {t('profile.photo.error')}
+            </Text>
+          ) : null}
+          <Pressable
+            onPress={() => setSheet('name')}
+            accessibilityRole="button"
+            accessibilityLabel={t('profile.editName')}
+            style={styles.nameRow}>
+            <Text variant="title" tone={displayName ? 'ink' : 'accentText'} numberOfLines={1} style={styles.shrink}>
+              {displayName || t('profile.noName')}
+            </Text>
+            <Ionicons name="pencil" size={16} color={theme.ink2} />
+          </Pressable>
+          <View style={styles.idMeta}>
+            <Text variant="caption" tone="ink2" numberOfLines={1}>
+              {user?.email}
+            </Text>
+            {since ? (
+              <View style={[styles.sincePill, { backgroundColor: theme.tabActive }]}>
+                <Text variant="caption" style={{ color: theme.accentText, fontFamily: Fonts.semibold }}>
+                  {t('profile.memberSince', { date: since })}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </GlassCard>
+
+        {/* Totaux */}
+        <GlassCard>
+          <Text variant="label" tone="ink2" style={styles.upper}>
+            {t('profile.lifetime')}
+          </Text>
+          <View style={styles.statsRow}>
+            <Stat label={t('profile.stats.workouts')} value={stats ? formatNumber(stats.workouts, lang) : '–'} />
+            <Stat
+              label={t('profile.stats.volume')}
+              value={
+                !stats
+                  ? '–'
+                  : stats.volumeKg >= 10000
+                    ? formatNumber(Math.round(stats.volumeKg / 100) / 10, lang)
+                    : formatNumber(Math.round(stats.volumeKg), lang)
+              }
+              unit={stats && stats.volumeKg >= 10000 ? 't' : 'kg'}
+            />
+            <Stat label={t('profile.stats.time')} value={stats ? formatMinutes(stats.minutes) : '–'} />
+          </View>
+        </GlassCard>
+
+        {/* Corps */}
+        <Pressable
+          onPress={() => router.push('/body')}
+          accessibilityRole="button">
+          <GlassCard style={styles.rowCard}>
+            <View style={[styles.iconBox, { backgroundColor: theme.tabActive }]}>
+              <Ionicons name="body-outline" size={22} color={theme.accentText} />
+            </View>
+            <View style={styles.flex}>
+              <Text variant="heading">{t('profile.body')}</Text>
+              {lastWeight ? (
+                <Text variant="caption" tone="ink2">
+                  {t('profile.lastWeight')} : {formatNumber(lastWeight.weight_kg as number, lang, 1)} kg ·{' '}
+                  {new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(
+                    new Date(`${lastWeight.measured_on}T12:00:00`),
+                  )}
+                </Text>
+              ) : lastWeight === null ? (
+                <Text variant="caption" tone="ink2">
+                  {t('profile.bodyEmpty')}
+                </Text>
+              ) : null}
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={theme.ink2} />
+          </GlassCard>
+        </Pressable>
+
+        {/* Réglages */}
+        <Section title={t('profile.settings')}>
+          <Text variant="label" tone="ink2">
+            {t('profile.theme')}
+          </Text>
+          <View style={styles.themes} accessibilityRole="radiogroup">
+            {THEME_NAMES.map((name) => {
+              const c = Themes[name];
+              const on = currentTheme === name;
+              return (
+                <Pressable
+                  key={name}
+                  onPress={() => usePrefs.getState().setTheme(name)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={t(`profile.themes.${name}`)}
+                  style={[styles.themeCard, { backgroundColor: c.bg, borderColor: on ? c.primary : theme.line }]}>
+                  <View style={[styles.swatchBar, { backgroundColor: c.surface2 }]}>
+                    <View style={[styles.swatchFill, { backgroundColor: c.primary }]} />
+                  </View>
+                  <View style={[styles.swatchBtn, { backgroundColor: c.primary }]}>
+                    <Text variant="caption" style={{ color: c.onPrimary, fontFamily: Fonts.bold }}>
+                      djym
+                    </Text>
+                  </View>
+                  <View style={styles.themeFoot}>
+                    <Text variant="label" style={{ color: c.ink, fontFamily: Fonts.semibold }}>
+                      {t(`profile.themes.${name}`)}
+                    </Text>
+                    {on ? <Ionicons name="checkmark-circle" size={20} color={c.primary} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Row
+            icon="language-outline"
+            label={t('profile.language')}
+            value={t(`profile.languages.${currentLang}`)}
+            onPress={() => setSheet('language')}
+          />
+          <Row
+            icon="flag-outline"
+            label={t('profile.weeklyGoal')}
+            value={t('home.goalOption', { count: goal })}
+            onPress={() => setSheet('goal')}
+          />
+        </Section>
+
+        {/* Données */}
+        <Section title={t('profile.data')}>
+          <Row
+            icon="download-outline"
+            label={t('profile.export')}
+            hint={t('profile.exportHint')}
+            onPress={runExport}
+            busy={exporting}
+          />
+          {notice ? (
+            <Text variant="caption" tone={notice.error ? 'danger' : 'okText'} accessibilityLiveRegion="polite">
+              {notice.text}
+            </Text>
+          ) : null}
+          <Row icon="shield-checkmark-outline" label={t('profile.privacy')} onPress={() => router.push('/privacy')} />
+        </Section>
+
+        {/* Compte */}
+        <Section title={t('profile.account')}>
+          <Row icon="log-out-outline" label={t('auth.signOut')} onPress={() => supabase.auth.signOut()} />
+          <Row icon="trash-outline" label={t('profile.deleteAccount')} danger onPress={() => setSheet('delete')} />
+        </Section>
+
+        <GlassCard>
+          <Text variant="heading" accessibilityRole="header">
+            {t('credits.title')}
+          </Text>
+          {CREDITS.map((c) => (
+            <Pressable key={c.key} onPress={() => Linking.openURL(c.url)} accessibilityRole="link">
+              <Text variant="caption" tone="ink2">
+                {t(`credits.${c.key}`)}{' '}
+                <Text variant="caption" tone="accentText">
+                  {c.url.replace('https://', '')}
+                </Text>
+              </Text>
+            </Pressable>
+          ))}
+        </GlassCard>
+
+        <Sheet visible={sheet === 'photo'} onClose={() => setSheet(null)} title={t('profile.photo.title')}>
+          <SheetAction label={t('profile.photo.choose')} icon="images-outline" onPress={() => changePhoto('choose')} />
+          {avatarUrl ? (
+            <SheetAction label={t('profile.photo.remove')} icon="trash-outline" danger onPress={() => changePhoto('remove')} />
+          ) : null}
+        </Sheet>
+
+        {sheet === 'name' && userId ? (
+          <NameSheet userId={userId} initial={displayName} onClose={() => setSheet(null)} />
+        ) : null}
+
+        <Sheet visible={sheet === 'language'} onClose={() => setSheet(null)} title={t('profile.language')}>
+          {supportedLanguages.map((l) => (
+            <SheetAction
+              key={l}
+              label={t(`profile.languages.${l}`)}
+              selected={currentLang === l}
+              onPress={() => {
+                setSheet(null);
+                void setLanguage(userId, l);
+              }}
+            />
+          ))}
+        </Sheet>
+
+        <Sheet visible={sheet === 'goal'} onClose={() => setSheet(null)} title={t('home.goalSheet')}>
+          {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+            <SheetAction
+              key={n}
+              label={t('home.goalOption', { count: n })}
+              selected={goal === n}
+              onPress={() => {
+                usePrefs.getState().setWeeklyGoal(n);
+                setSheet(null);
+              }}
+            />
+          ))}
+        </Sheet>
+
+        {sheet === 'delete' ? <DeleteSheet onClose={() => setSheet(null)} /> : null}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+        {unit ? <Text style={[styles.unit, { color: theme.ink2 }]}> {unit}</Text> : null}
+      </Text>
+      <Text variant="caption" tone="ink2">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text variant="label" tone="ink2" style={styles.upper} accessibilityRole="header">
+        {title}
+      </Text>
+      <GlassCard style={styles.sectionCard}>{children}</GlassCard>
+    </View>
+  );
+}
+
+function Row({
+  icon,
+  label,
+  value,
+  hint,
+  danger,
+  busy,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string;
+  hint?: string;
+  danger?: boolean;
+  busy?: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={busy}
+      accessibilityRole="button"
+      accessibilityState={{ busy }}
+      style={({ pressed }) => [styles.row, { opacity: pressed || busy ? 0.6 : 1 }]}>
+      <Ionicons name={icon} size={20} color={danger ? theme.danger : theme.ink2} />
+      <View style={styles.flex}>
+        <Text variant="bodyStrong" style={{ color: danger ? theme.danger : theme.ink }}>
+          {label}
+        </Text>
+        {hint ? (
+          <Text variant="caption" tone="ink2">
+            {hint}
+          </Text>
+        ) : null}
       </View>
-    </PlaceholderScreen>
+      {value ? (
+        <Text variant="label" tone="ink2">
+          {value}
+        </Text>
+      ) : null}
+      {!danger ? <Ionicons name="chevron-forward" size={18} color={theme.ink2} /> : null}
+    </Pressable>
+  );
+}
+
+function NameSheet({ userId, initial, onClose }: { userId: string; initial: string; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    setSaving(true);
+    const ok = await useProfile.getState().setDisplayName(userId, name);
+    setSaving(false);
+    if (ok) onClose();
+    else setError(t('profile.errorSave'));
+  };
+  return (
+    <Sheet visible onClose={onClose} title={t('profile.editName')}>
+      <View style={styles.form}>
+        <TextField
+          label={t('profile.nameLabel')}
+          value={name}
+          onChangeText={setName}
+          placeholder={t('profile.namePlaceholder')}
+          maxLength={50}
+          autoFocus
+          autoCapitalize="words"
+          autoComplete="given-name"
+          returnKeyType="done"
+          onSubmitEditing={save}
+          hint={t('profile.nameHint')}
+          error={error}
+        />
+        <Button label={t('profile.save')} onPress={save} loading={saving} />
+      </View>
+    </Sheet>
+  );
+}
+
+function DeleteSheet({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const word = t('profile.deleteWord');
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ok = typed.trim().toUpperCase() === word;
+  const confirm = async () => {
+    if (!ok) return;
+    setBusy(true);
+    setError(null);
+    // en cas de succès, la déconnexion renvoie vers l'écran de connexion
+    const done = await deleteAccount();
+    if (!done) {
+      setBusy(false);
+      setError(t('profile.deleteError'));
+    }
+  };
+  return (
+    <Sheet visible onClose={busy ? () => {} : onClose} title={t('profile.deleteTitle')}>
+      <View style={styles.form}>
+        <Text tone="ink2">{t('profile.deleteBody')}</Text>
+        <TextField
+          label={t('profile.deleteConfirmLabel', { word })}
+          value={typed}
+          onChangeText={setTyped}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          placeholder={word}
+          error={error}
+        />
+        <Button variant="danger" label={t('profile.deleteConfirm')} onPress={confirm} loading={busy} disabled={!ok} />
+      </View>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  account: { gap: Spacing.three, marginTop: Spacing.four },
-  section: { gap: Spacing.two, marginTop: Spacing.five },
+  flex: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  upper: { textTransform: 'uppercase', letterSpacing: 0.6 },
+  content: {
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.six,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+  },
+  center: { textAlign: 'center' },
+  idCard: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
+  avatarWrap: { width: 104, height: 104, marginBottom: Spacing.one },
+  avatarBusy: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 52, alignItems: 'center', justifyContent: 'center' },
+  camera: {
+    position: 'absolute',
+    right: 0,
+    bottom: 2,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: TouchTarget - 8, maxWidth: '100%' },
+  idMeta: { alignItems: 'center', gap: Spacing.two },
+  sincePill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.pill },
+  sectionCard: { paddingVertical: Spacing.two, gap: Spacing.two },
+  statsRow: { flexDirection: 'row', gap: Spacing.two },
+  stat: { flex: 1, gap: 2 },
+  statValue: { fontFamily: Fonts.display, fontSize: 24, lineHeight: 28 },
+  unit: { fontFamily: Fonts.medium, fontSize: 13 },
+  rowCard: { flexDirection: 'row', alignItems: 'center' },
+  iconBox: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  section: { gap: Spacing.two, marginTop: Spacing.two },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: TouchTarget },
   themes: { flexDirection: 'row', gap: Spacing.three },
   themeCard: { flex: 1, borderWidth: 2, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.two },
   swatchBar: { height: 8, borderRadius: 4, overflow: 'hidden' },
   swatchFill: { width: '65%', height: '100%', borderRadius: 4 },
   swatchBtn: { height: 30, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   themeFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 22 },
-  credits: { gap: Spacing.three, marginTop: Spacing.five, padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1 },
+  form: { paddingHorizontal: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.two },
 });

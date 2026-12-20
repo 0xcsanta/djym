@@ -5,6 +5,8 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, TextInp
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { ScreenGlow } from '@/components/ui/glass';
+import { useTabBarSpace } from '@/components/ui/tab-bar-space';
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
@@ -26,6 +28,7 @@ export default function ExercisesScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const router = useRouter();
   const { exercises, status, load } = useExerciseLibrary();
   const [query, setQuery] = useState('');
@@ -123,13 +126,14 @@ export default function ExercisesScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <ScreenGlow />
       <FlatList
         data={status === 'loading' && !exercises.length ? [] : results}
         keyExtractor={(ex) => ex.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         initialNumToRender={20}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four, paddingBottom: tabSpace }]}
         ListHeaderComponent={header}
         ListEmptyComponent={
           status === 'loading' ? (

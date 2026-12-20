@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { glassBlur } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
-import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
 import { formatMinutes, workoutMinutes, workoutSets, workoutVolume, type LoggedWorkout } from '@/lib/feed';
@@ -28,7 +29,11 @@ export function WorkoutSummaryCard({ workout, onPress }: { workout: LoggedWorkou
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.card, { backgroundColor: theme.surface, borderColor: theme.line, opacity: pressed ? 0.85 : 1 }]}>
+      style={({ pressed }) => [
+        styles.card,
+        glassBlur,
+        { backgroundColor: theme.glass, borderColor: theme.glassLine, borderTopColor: theme.glassEdge, opacity: pressed ? 0.85 : 1 },
+      ]}>
       <View style={styles.top}>
         <View style={styles.flex}>
           <Text variant="heading" numberOfLines={1}>
@@ -79,7 +84,7 @@ function Metric({ icon, value }: { icon: React.ComponentProps<typeof Ionicons>['
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.two },
+  card: { borderWidth: 1, borderRadius: 22, padding: Spacing.three, gap: Spacing.two },
   top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1 },
   date: { textTransform: 'capitalize' },

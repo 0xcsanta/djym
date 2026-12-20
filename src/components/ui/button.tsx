@@ -5,7 +5,7 @@ import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 type Props = {
   label: string;
@@ -21,8 +21,8 @@ type Props = {
 export function Button({ label, onPress, variant = 'primary', loading, disabled, icon, badge }: Props) {
   const theme = useTheme();
   const inactive = disabled || loading;
-  const bg = variant === 'primary' ? theme.primary : variant === 'secondary' ? theme.surface2 : 'transparent';
-  const fg = variant === 'primary' ? theme.onPrimary : variant === 'ghost' ? theme.accentText : theme.ink;
+  const bg = { primary: theme.primary, secondary: theme.surface2, ghost: 'transparent', danger: theme.danger }[variant];
+  const fg = { primary: theme.onPrimary, secondary: theme.ink, ghost: theme.accentText, danger: theme.bg }[variant];
 
   return (
     <Pressable

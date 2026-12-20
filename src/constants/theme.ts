@@ -46,6 +46,15 @@ export const Themes = {
     /** bandeau du minuteur de repos */
     restBg: '#1A202A',
     restInk: '#EEF2F7',
+    /** cartes en verre : fond translucide flouté, liseré clair, bord haut plus lumineux */
+    glass: 'rgba(20, 27, 39, 0.58)',
+    glassLine: 'rgba(255, 255, 255, 0.07)',
+    glassEdge: 'rgba(255, 255, 255, 0.16)',
+    /** halo lumineux autour des éléments en couleur d'accent */
+    glow: 'rgba(61, 123, 255, 0.55)',
+    /** barre d'onglets flottante */
+    tabBar: 'rgba(14, 18, 26, 0.72)',
+    tabActive: 'rgba(61, 123, 255, 0.2)',
   },
   /** Citron : noir, vert citron (texte noir sur les boutons citron) */
   citron: {
@@ -69,6 +78,12 @@ export const Themes = {
     recordSurface: 'rgba(214, 40, 57, 0.2)',
     restBg: '#1C1F18',
     restInk: '#F2F5EA',
+    glass: 'rgba(24, 28, 20, 0.58)',
+    glassLine: 'rgba(255, 255, 255, 0.07)',
+    glassEdge: 'rgba(255, 255, 255, 0.16)',
+    glow: 'rgba(212, 255, 58, 0.45)',
+    tabBar: 'rgba(16, 18, 13, 0.72)',
+    tabActive: 'rgba(212, 255, 58, 0.14)',
   },
 } as const;
 

@@ -8,10 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { AreaChart } from '@/components/home/area-chart';
 import { GoalRing } from '@/components/home/goal-ring';
 import { WorkoutSummaryCard } from '@/components/home/workout-summary-card';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { GlassCard, ScreenGlow, useGlow } from '@/components/ui/glass';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { useTabBarSpace } from '@/components/ui/tab-bar-space';
 import { Text } from '@/components/ui/text';
-import { Fonts, MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 import { useExerciseLibrary } from '@/lib/exercises';
@@ -26,6 +29,7 @@ import {
   type LoggedWorkout,
 } from '@/lib/feed';
 import { usePrefs } from '@/lib/prefs';
+import { useProfile } from '@/lib/profile';
 import { formatNumber } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
@@ -44,6 +48,10 @@ export default function HomeScreen() {
   const hasActive = useWorkout((s) => !!s.active && s.active.userId === userId);
   const library = useExerciseLibrary((s) => s.exercises);
   const goal = usePrefs((s) => s.weeklyGoal);
+  const firstName = useProfile((s) => (s.userId === userId ? s.displayName : ''));
+  const avatarUrl = useProfile((s) => (s.userId === userId ? s.avatarUrl : null));
+  const email = useAuth().session?.user.email ?? '';
+  const tabSpace = useTabBarSpace();
   const lang = i18n.language;
 
   const [period, setPeriod] = useState<LoggedWorkout[] | null>(null);
@@ -69,8 +77,9 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       void useExerciseLibrary.getState().load();
+      if (userId) void useProfile.getState().load(userId);
       void load(limit);
-    }, [load, limit]),
+    }, [load, limit, userId]),
   );
 
   const summary = useMemo(() => {
@@ -106,222 +115,224 @@ export default function HomeScreen() {
   const pct = (cur: number, prev: number) => (prev > 0 ? Math.round((cur / prev - 1) * 100) : null);
 
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.bg }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.three }]}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.ink2} />}>
-      {/* En-tête : date, salutation, accès au profil */}
-      <View style={styles.header}>
-        <View style={styles.flex}>
-          <Text variant="caption" tone="ink2" style={styles.upper}>
-            {new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
-          </Text>
-          <Text variant="display" accessibilityRole="header">
-            {greeting}
-          </Text>
-          <Text tone="ink2">{t('home.ready')}</Text>
-        </View>
-        <Pressable
-          onPress={() => router.navigate('/profile')}
-          accessibilityRole="button"
-          accessibilityLabel={t('tabs.profile')}
-          style={[styles.avatar, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-          <Ionicons name="person" size={20} color={theme.ink} />
-        </Pressable>
-      </View>
-
-      {pending > 0 ? (
-        <View style={[styles.banner, { backgroundColor: theme.surface2 }]}>
-          <Ionicons name="cloud-upload-outline" size={20} color={theme.ink2} />
-          <Text variant="label" style={styles.flex}>
-            {t('home.pending', { count: pending })}
-          </Text>
-        </View>
-      ) : null}
-
-      {failed && !recent ? (
-        <View style={styles.state}>
-          <Text tone="ink2">{t('home.loadError')}</Text>
-          <Button variant="secondary" label={t('home.retry')} onPress={() => load(limit)} />
-        </View>
-      ) : !recent || !summary ? (
-        <ActivityIndicator color={theme.ink2} style={styles.loader} />
-      ) : empty ? (
-        <Card>
-          <View style={[styles.iconBadge, { backgroundColor: theme.surface2 }]}>
-            <Ionicons name="barbell-outline" size={22} color={theme.primary} />
+    <View style={[styles.flex, { backgroundColor: theme.bg }]}>
+      <ScreenGlow />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.three, paddingBottom: tabSpace }]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.ink2} />}>
+        {/* En-tête : date, salutation, accès au profil */}
+        <View style={styles.header}>
+          <View style={styles.flex}>
+            <Text variant="caption" tone="ink2" style={styles.upper}>
+              {new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
+            </Text>
+            <Text variant="display" accessibilityRole="header" numberOfLines={2}>
+              {firstName ? `${greeting} ${firstName}` : greeting}
+            </Text>
+            <Text tone="ink2">{t('home.ready')}</Text>
           </View>
-          <Text variant="heading">{t('home.welcomeTitle')}</Text>
-          <Text tone="ink2">{t('home.welcomeBody')}</Text>
-          <CtaButton label={t('home.startWorkout')} onPress={() => router.navigate('/workout')} />
-          <Button variant="secondary" label={t('home.createRoutine')} onPress={() => router.push('/routine/new')} />
-        </Card>
-      ) : (
-        <>
-          {/* Objectif de la semaine : anneau + jours */}
-          <Card style={styles.hero}>
-            <View style={styles.heroTop}>
-              <Pressable
-                onPress={() => setGoalOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel={`${t('home.goalTitle')} : ${summary.cur.workouts}/${goal}`}
-                accessibilityHint={t('home.goalHint')}>
-                <GoalRing done={summary.cur.workouts} goal={goal} caption={t('home.goalCaption')} />
-              </Pressable>
-              <View style={styles.heroSide}>
-                <Text variant="label" tone="ink2" style={styles.upper}>
-                  {t('home.goalTitle')}
-                </Text>
-                <MiniStat
-                  icon="layers-outline"
-                  label={t('home.stats.sets')}
-                  value={String(summary.cur.sets)}
-                />
-                <MiniStat
-                  icon="time-outline"
-                  label={t('home.stats.duration')}
-                  value={duration(summary.cur.minutes).value}
-                  unit={duration(summary.cur.minutes).unit}
-                />
-              </View>
-            </View>
-            <WeekStrip days={summary.days} lang={lang} />
-          </Card>
+          <Pressable
+            onPress={() => router.navigate('/profile')}
+            accessibilityRole="button"
+            accessibilityLabel={t('tabs.profile')}
+            hitSlop={6}>
+            <Avatar url={avatarUrl} name={firstName || email} size={46} />
+          </Pressable>
+        </View>
 
-          <CtaButton
-            label={hasActive ? t('routines.resume') : t('home.startWorkout')}
-            onPress={() => router.navigate('/workout')}
-          />
-
-          {/* Tuiles */}
-          <View style={styles.tiles}>
-            <Tile
-              icon="barbell-outline"
-              label={t('home.stats.volume')}
-              value={summary.cur.volume >= 10000 ? formatNumber(Math.round(summary.cur.volume / 100) / 10, lang) : fmtInt(summary.cur.volume)}
-              unit={summary.cur.volume >= 10000 ? t('home.units.t') : t('home.units.kg')}
-              change={pct(summary.cur.volume, summary.prev.volume)}
-            />
-            <Tile
-              icon="calendar-outline"
-              label={t('home.stats.workouts')}
-              value={String(summary.cur.workouts)}
-              change={pct(summary.cur.workouts, summary.prev.workouts)}
-            />
+        {pending > 0 ? (
+          <View style={[styles.banner, { backgroundColor: theme.surface2 }]}>
+            <Ionicons name="cloud-upload-outline" size={20} color={theme.ink2} />
+            <Text variant="label" style={styles.flex}>
+              {t('home.pending', { count: pending })}
+            </Text>
           </View>
+        ) : null}
 
-          {/* Progression sur 8 semaines */}
+        {failed && !recent ? (
+          <View style={styles.state}>
+            <Text tone="ink2">{t('home.loadError')}</Text>
+            <Button variant="secondary" label={t('home.retry')} onPress={() => load(limit)} />
+          </View>
+        ) : !recent || !summary ? (
+          <ActivityIndicator color={theme.ink2} style={styles.loader} />
+        ) : empty ? (
           <Card>
-            <View style={styles.cardHead}>
-              <Text variant="heading" style={styles.flex}>
-                {t('home.weeks')}
-              </Text>
+            <View style={[styles.iconBadge, { backgroundColor: theme.glassLine }]}>
+              <Ionicons name="barbell-outline" size={22} color={theme.primary} />
             </View>
-            <View style={styles.chips}>
-              {(['volume', 'workouts', 'minutes'] as WeekMetric[]).map((m) => {
-                const on = m === metric;
-                return (
-                  <Pressable
-                    key={m}
-                    onPress={() => setMetric(m)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    style={[styles.chip, { backgroundColor: on ? theme.ink : theme.surface2 }]}>
-                    <Text variant="label" style={{ color: on ? theme.bg : theme.ink2, fontFamily: Fonts.semibold }}>
-                      {t(`home.weekMetrics.${m}`)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <AreaChart
-              values={summary.weeks.map((w) => w.stats[metric])}
-              labels={summary.weeks.map((w, i) =>
-                i % 2 === summary.weeks.length % 2 ? '' : new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(w.start),
-              )}
-              lastLabel={metricText(metric, summary.cur[metric], lang)}
-              label={t('home.weekChartLabel', { metric: t(`home.weekMetrics.${metric}`) })}
-            />
+            <Text variant="heading">{t('home.welcomeTitle')}</Text>
+            <Text tone="ink2">{t('home.welcomeBody')}</Text>
+            <CtaButton label={t('home.startWorkout')} onPress={() => router.navigate('/workout')} />
+            <Button variant="secondary" label={t('home.createRoutine')} onPress={() => router.push('/routine/new')} />
           </Card>
-
-          {/* À retenir */}
-          {tip ? (
-            <Card style={styles.insight}>
-              <View style={[styles.iconBadge, { backgroundColor: theme.surface2 }]}>
-                <Ionicons name="bulb-outline" size={20} color={theme.primary} />
-              </View>
-              <View style={styles.flex}>
-                <Text variant="bodyStrong">{t('home.insightTitle')}</Text>
-                <Text tone="ink2">
-                  {t(`home.insights.${tip.key}`, {
-                    ...tip.params,
-                    muscle: summary.muscles[0] ? t(`muscles.${summary.muscles[0].muscle}`) : '',
-                  })}
-                </Text>
-              </View>
-            </Card>
-          ) : null}
-
-          {/* Muscles */}
-          <Card>
-            <View>
-              <Text variant="heading">{t('home.muscles')}</Text>
-              <Text variant="caption" tone="ink2">
-                {t('home.musclesHint')}
-              </Text>
-            </View>
-            {summary.muscles.length ? (
-              summary.muscles.slice(0, 8).map((m) => (
-                <View key={m.muscle} style={styles.muscleRow}>
-                  <Text variant="label" style={styles.muscleName} numberOfLines={1}>
-                    {t(`muscles.${m.muscle}`)}
+        ) : (
+          <>
+            {/* Objectif de la semaine : anneau + jours */}
+            <Card style={styles.hero}>
+              <View style={styles.heroTop}>
+                <Pressable
+                  onPress={() => setGoalOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t('home.goalTitle')} : ${summary.cur.workouts}/${goal}`}
+                  accessibilityHint={t('home.goalHint')}>
+                  <GoalRing done={summary.cur.workouts} goal={goal} caption={t('home.goalCaption')} />
+                </Pressable>
+                <View style={styles.heroSide}>
+                  <Text variant="label" tone="ink2" style={styles.upper}>
+                    {t('home.goalTitle')}
                   </Text>
-                  <View style={[styles.muscleTrack, { backgroundColor: theme.surface2 }]}>
-                    <View
-                      style={[styles.muscleBar, { backgroundColor: theme.primary, width: `${(m.sets / summary.muscles[0].sets) * 100}%` }]}
-                    />
-                  </View>
-                  <Text variant="label" style={styles.muscleCount}>
-                    {m.sets}
+                  <MiniStat
+                    icon="layers-outline"
+                    label={t('home.stats.sets')}
+                    value={String(summary.cur.sets)}
+                  />
+                  <MiniStat
+                    icon="time-outline"
+                    label={t('home.stats.duration')}
+                    value={duration(summary.cur.minutes).value}
+                    unit={duration(summary.cur.minutes).unit}
+                  />
+                </View>
+              </View>
+              <WeekStrip days={summary.days} lang={lang} />
+            </Card>
+
+            <CtaButton
+              label={hasActive ? t('routines.resume') : t('home.startWorkout')}
+              onPress={() => router.navigate('/workout')}
+            />
+
+            {/* Tuiles */}
+            <View style={styles.tiles}>
+              <Tile
+                icon="barbell-outline"
+                label={t('home.stats.volume')}
+                value={summary.cur.volume >= 10000 ? formatNumber(Math.round(summary.cur.volume / 100) / 10, lang) : fmtInt(summary.cur.volume)}
+                unit={summary.cur.volume >= 10000 ? t('home.units.t') : t('home.units.kg')}
+                change={pct(summary.cur.volume, summary.prev.volume)}
+              />
+              <Tile
+                icon="calendar-outline"
+                label={t('home.stats.workouts')}
+                value={String(summary.cur.workouts)}
+                change={pct(summary.cur.workouts, summary.prev.workouts)}
+              />
+            </View>
+
+            {/* Progression sur 8 semaines */}
+            <Card>
+              <View style={styles.cardHead}>
+                <Text variant="heading" style={styles.flex}>
+                  {t('home.weeks')}
+                </Text>
+              </View>
+              <View style={styles.chips}>
+                {(['volume', 'workouts', 'minutes'] as WeekMetric[]).map((m) => {
+                  const on = m === metric;
+                  return (
+                    <Pressable
+                      key={m}
+                      onPress={() => setMetric(m)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.chip, { backgroundColor: on ? theme.ink : theme.surface2 }]}>
+                      <Text variant="label" style={{ color: on ? theme.bg : theme.ink2, fontFamily: Fonts.semibold }}>
+                        {t(`home.weekMetrics.${m}`)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <AreaChart
+                values={summary.weeks.map((w) => w.stats[metric])}
+                labels={summary.weeks.map((w, i) =>
+                  i % 2 === summary.weeks.length % 2 ? '' : new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(w.start),
+                )}
+                lastLabel={metricText(metric, summary.cur[metric], lang)}
+                label={t('home.weekChartLabel', { metric: t(`home.weekMetrics.${metric}`) })}
+              />
+            </Card>
+
+            {/* À retenir */}
+            {tip ? (
+              <Card style={styles.insight}>
+                <View style={[styles.iconBadge, { backgroundColor: theme.glassLine }]}>
+                  <Ionicons name="bulb-outline" size={20} color={theme.primary} />
+                </View>
+                <View style={styles.flex}>
+                  <Text variant="bodyStrong">{t('home.insightTitle')}</Text>
+                  <Text tone="ink2">
+                    {t(`home.insights.${tip.key}`, {
+                      ...tip.params,
+                      muscle: summary.muscles[0] ? t(`muscles.${summary.muscles[0].muscle}`) : '',
+                    })}
                   </Text>
                 </View>
-              ))
-            ) : (
-              <Text tone="ink2">{t('home.musclesEmpty')}</Text>
-            )}
-          </Card>
+              </Card>
+            ) : null}
 
-          {/* Dernières séances */}
-          <Text variant="heading" accessibilityRole="header" style={styles.sectionTitle}>
-            {t('home.recent')}
-          </Text>
-          {recent.map((w) => (
-            <WorkoutSummaryCard
-              key={w.id}
-              workout={w}
-              onPress={() => router.push({ pathname: '/workout-log/[id]', params: { id: w.id } })}
+            {/* Muscles */}
+            <Card>
+              <View>
+                <Text variant="heading">{t('home.muscles')}</Text>
+                <Text variant="caption" tone="ink2">
+                  {t('home.musclesHint')}
+                </Text>
+              </View>
+              {summary.muscles.length ? (
+                summary.muscles.slice(0, 8).map((m) => (
+                  <View key={m.muscle} style={styles.muscleRow}>
+                    <Text variant="label" style={styles.muscleName} numberOfLines={1}>
+                      {t(`muscles.${m.muscle}`)}
+                    </Text>
+                    <View style={[styles.muscleTrack, { backgroundColor: theme.surface2 }]}>
+                      <View
+                        style={[styles.muscleBar, { backgroundColor: theme.primary, width: `${(m.sets / summary.muscles[0].sets) * 100}%` }]}
+                      />
+                    </View>
+                    <Text variant="label" style={styles.muscleCount}>
+                      {m.sets}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text tone="ink2">{t('home.musclesEmpty')}</Text>
+              )}
+            </Card>
+
+            {/* Dernières séances */}
+            <Text variant="heading" accessibilityRole="header" style={styles.sectionTitle}>
+              {t('home.recent')}
+            </Text>
+            {recent.map((w) => (
+              <WorkoutSummaryCard
+                key={w.id}
+                workout={w}
+                onPress={() => router.push({ pathname: '/workout-log/[id]', params: { id: w.id } })}
+              />
+            ))}
+            {recent.length >= limit ? (
+              <Button variant="secondary" label={t('home.loadMore')} onPress={() => setLimit((l) => l + PAGE)} />
+            ) : null}
+          </>
+        )}
+
+        <Sheet visible={goalOpen} onClose={() => setGoalOpen(false)} title={t('home.goalSheet')}>
+          {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+            <SheetAction
+              key={n}
+              label={t('home.goalOption', { count: n })}
+              selected={goal === n}
+              onPress={() => {
+                usePrefs.getState().setWeeklyGoal(n);
+                setGoalOpen(false);
+              }}
             />
           ))}
-          {recent.length >= limit ? (
-            <Button variant="secondary" label={t('home.loadMore')} onPress={() => setLimit((l) => l + PAGE)} />
-          ) : null}
-        </>
-      )}
-
-      <Sheet visible={goalOpen} onClose={() => setGoalOpen(false)} title={t('home.goalSheet')}>
-        {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-          <SheetAction
-            key={n}
-            label={t('home.goalOption', { count: n })}
-            selected={goal === n}
-            onPress={() => {
-              usePrefs.getState().setWeeklyGoal(n);
-              setGoalOpen(false);
-            }}
-          />
-        ))}
-      </Sheet>
-    </ScrollView>
+        </Sheet>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -341,18 +352,22 @@ function metricText(metric: WeekMetric, v: number, lang: string): string {
 }
 
 function Card({ children, style }: { children: ReactNode; style?: object }) {
-  const theme = useTheme();
-  return <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }, style]}>{children}</View>;
+  return <GlassCard style={style}>{children}</GlassCard>;
 }
 
 function CtaButton({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
+  const glow = useGlow(30);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.cta, { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 }]}>
-      <Text variant="heading" style={{ color: theme.onPrimary, fontFamily: Fonts.bold }}>
+      style={({ pressed }) => [
+        styles.cta,
+        glow,
+        { backgroundColor: theme.primary, opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+      ]}>
+      <Text style={[styles.ctaText, { color: theme.onPrimary }]}>
         {label}
       </Text>
       <Ionicons name="arrow-forward" size={20} color={theme.onPrimary} />
@@ -364,7 +379,7 @@ function MiniStat({ icon, label, value, unit }: { icon: IconName; label: string;
   const theme = useTheme();
   return (
     <View style={styles.mini}>
-      <View style={[styles.miniIcon, { backgroundColor: theme.surface2 }]}>
+      <View style={[styles.miniIcon, { backgroundColor: theme.glassLine }]}>
         <Ionicons name={icon} size={16} color={theme.ink} />
       </View>
       <View>
@@ -386,15 +401,15 @@ function Tile({ icon, label, value, unit, change }: { icon: IconName; label: str
   const up = change !== null && change > 0;
   const down = change !== null && change < 0;
   return (
-    <View style={[styles.tile, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+    <GlassCard style={styles.tile}>
       <View style={styles.tileHead}>
-        <View style={[styles.iconBadge, { backgroundColor: theme.surface2 }]}>
+        <View style={[styles.iconBadge, { backgroundColor: theme.glassLine }]}>
           <Ionicons name={icon} size={18} color={theme.ink} />
         </View>
         {change !== null && change !== 0 ? (
-          <View style={[styles.delta, { backgroundColor: up ? theme.doneRow : theme.surface2 }]}>
-            <Ionicons name={up ? 'arrow-up' : 'arrow-down'} size={12} color={up ? theme.okText : theme.ink2} />
-            <Text variant="caption" style={{ color: up ? theme.okText : theme.ink2, fontFamily: Fonts.semibold }}>
+          <View style={[styles.delta, { backgroundColor: up ? theme.tabActive : theme.surface2 }]}>
+            <Ionicons name={up ? 'arrow-up' : 'arrow-down'} size={12} color={up ? theme.accentText : theme.ink2} />
+            <Text variant="caption" style={{ color: up ? theme.accentText : theme.ink2, fontFamily: Fonts.semibold }}>
               {Math.abs(change)} %
             </Text>
           </View>
@@ -410,13 +425,14 @@ function Tile({ icon, label, value, unit, change }: { icon: IconName; label: str
       <Text variant="caption" tone="ink2" numberOfLines={1} accessibilityElementsHidden={!down && !up}>
         {up || down ? t('home.vsLastWeek', { value: `${up ? '+' : '−'}${Math.abs(change ?? 0)} %` }) : t('home.sameAsLastWeek')}
       </Text>
-    </View>
+    </GlassCard>
   );
 }
 
 /** Lundi → dimanche : rond plein les jours avec une séance, entouré pour aujourd'hui. */
 function WeekStrip({ days, lang }: { days: Set<number>; lang: string }) {
   const theme = useTheme();
+  const glow = useGlow(22);
   const start = weekStart(new Date());
   const today = new Date().getDay();
   const short = new Intl.DateTimeFormat(lang, { weekday: 'narrow' });
@@ -432,6 +448,7 @@ function WeekStrip({ days, lang }: { days: Set<number>; lang: string }) {
             <View
               style={[
                 styles.dot,
+                done ? glow : null,
                 { backgroundColor: done ? theme.primary : theme.surface2, borderColor: isToday ? theme.ink : 'transparent' },
               ]}>
               {done ? <Ionicons name="checkmark" size={15} color={theme.onPrimary} /> : null}
@@ -458,18 +475,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three, marginBottom: Spacing.one },
-  avatar: {
-    width: TouchTarget,
-    height: TouchTarget,
-    borderRadius: TouchTarget / 2,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   banner: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: 12, borderRadius: Radius.md },
   state: { gap: Spacing.two, marginTop: Spacing.four },
   loader: { marginTop: Spacing.five },
-  card: { borderWidth: 1, borderRadius: 24, padding: Spacing.three + 2, gap: Spacing.three },
   hero: { gap: Spacing.four },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.four },
   heroSide: { flex: 1, gap: Spacing.three },
@@ -477,6 +485,7 @@ const styles = StyleSheet.create({
   miniIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   miniValue: { fontFamily: Fonts.display, fontSize: 22, lineHeight: 26 },
   unit: { fontFamily: Fonts.medium, fontSize: 13 },
+  ctaText: { fontFamily: Fonts.display, fontSize: 17, lineHeight: 22 },
   cta: {
     minHeight: 58,
     borderRadius: Radius.pill,
@@ -486,7 +495,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   tiles: { flexDirection: 'row', gap: Spacing.three },
-  tile: { flex: 1, borderWidth: 1, borderRadius: 24, padding: Spacing.three, gap: 4 },
+  tile: { flex: 1, padding: Spacing.three, gap: 4 },
   tileHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing.two },
   tileValue: { fontFamily: Fonts.display, fontSize: 30, lineHeight: 34 },
   delta: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 7, paddingVertical: 3, borderRadius: Radius.pill },

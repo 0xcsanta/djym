@@ -5,6 +5,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { ScreenGlow } from '@/components/ui/glass';
+import { useTabBarSpace } from '@/components/ui/tab-bar-space';
 import { RoutineCard } from '@/components/routine/routine-card';
 import { useStartRoutine } from '@/components/routine/use-start-routine';
 import { Button } from '@/components/ui/button';
@@ -28,6 +30,7 @@ function StartWorkout({ userId }: { userId?: string }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const flash = useWorkout((s) => s.flash);
   const pendingCount = useWorkout((s) => s.pending.filter((p) => p.userId === userId).length);
   const { start, sync, clearFlash } = useWorkout.getState();
@@ -58,60 +61,63 @@ function StartWorkout({ userId }: { userId?: string }) {
   };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.bg }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four }]}>
-      <Text variant="title" accessibilityRole="header">
-        {t('workout.title')}
-      </Text>
-      <Text tone="ink2">{t('workout.subtitle')}</Text>
+    <View style={[styles.screen, { backgroundColor: theme.bg }]}>
+      <ScreenGlow />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four, paddingBottom: tabSpace }]}>
+        <Text variant="title" accessibilityRole="header">
+          {t('workout.title')}
+        </Text>
+        <Text tone="ink2">{t('workout.subtitle')}</Text>
 
-      {flash ? (
-        <View
-          style={[styles.banner, { backgroundColor: flash === 'saved' ? theme.doneRow : theme.surface2 }]}
-          accessibilityLiveRegion="polite">
-          <Ionicons
-            name={flash === 'saved' ? 'checkmark-circle' : 'cloud-offline-outline'}
-            size={22}
-            color={flash === 'saved' ? theme.okText : theme.ink2}
+        {flash ? (
+          <View
+            style={[styles.banner, { backgroundColor: flash === 'saved' ? theme.doneRow : theme.surface2 }]}
+            accessibilityLiveRegion="polite">
+            <Ionicons
+              name={flash === 'saved' ? 'checkmark-circle' : 'cloud-offline-outline'}
+              size={22}
+              color={flash === 'saved' ? theme.okText : theme.ink2}
+            />
+            <Text variant="label" style={styles.flex}>
+              {t(`workout.${flash}`)}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.cta}>
+          <Button
+            label={t('workout.startEmpty')}
+            icon={<Ionicons name="add" size={22} color={theme.onPrimary} />}
+            onPress={begin}
           />
-          <Text variant="label" style={styles.flex}>
-            {t(`workout.${flash}`)}
-          </Text>
         </View>
-      ) : null}
 
-      <View style={styles.cta}>
-        <Button
-          label={t('workout.startEmpty')}
-          icon={<Ionicons name="add" size={22} color={theme.onPrimary} />}
-          onPress={begin}
-        />
-      </View>
+        {routines.length ? (
+          <View style={styles.routines}>
+            <Text variant="heading" accessibilityRole="header">
+              {t('workout.yourRoutines')}
+            </Text>
+            {routines.map((r) => (
+              <RoutineCard key={r.id} routine={r} onStart={() => startRoutine(r)} />
+            ))}
+          </View>
+        ) : null}
 
-      {routines.length ? (
-        <View style={styles.routines}>
-          <Text variant="heading" accessibilityRole="header">
-            {t('workout.yourRoutines')}
-          </Text>
-          {routines.map((r) => (
-            <RoutineCard key={r.id} routine={r} onStart={() => startRoutine(r)} />
-          ))}
-        </View>
-      ) : null}
-
-      {pendingCount > 0 && userId ? (
-        <View style={[styles.pending, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-          <Text variant="label">{t('workout.pending', { count: pendingCount })}</Text>
-          <Button variant="secondary" label={t('workout.retrySync')} onPress={() => sync(userId)} />
-        </View>
-      ) : null}
-      {startSheet}
-    </ScrollView>
+        {pendingCount > 0 && userId ? (
+          <View style={[styles.pending, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+            <Text variant="label">{t('workout.pending', { count: pendingCount })}</Text>
+            <Button variant="secondary" label={t('workout.retrySync')} onPress={() => sync(userId)} />
+          </View>
+        ) : null}
+        {startSheet}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   content: {
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,

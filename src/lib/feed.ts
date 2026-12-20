@@ -182,3 +182,19 @@ export function insights(opts: {
   if (cur.workouts < goal) out.push({ key: 'toGoal', params: { count: goal - cur.workouts } });
   return out;
 }
+
+/** Toutes les séances (export), par pages de 200. */
+export async function fetchAllWorkouts(): Promise<LoggedWorkout[] | null> {
+  const all: LoggedWorkout[] = [];
+  for (let from = 0; ; from += 200) {
+    const { data, error } = await supabase
+      .from('workouts')
+      .select(SELECT)
+      .order('started_at', { ascending: false })
+      .range(from, from + 199);
+    if (error || !data) return null;
+    all.push(...(data as unknown as LoggedWorkout[]).map(normalizeWorkout));
+    if (data.length < 200) break;
+  }
+  return all;
+}

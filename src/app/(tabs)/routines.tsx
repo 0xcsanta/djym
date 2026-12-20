@@ -5,6 +5,8 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { ScreenGlow } from '@/components/ui/glass';
+import { useTabBarSpace } from '@/components/ui/tab-bar-space';
 import { RoutineCard } from '@/components/routine/routine-card';
 import { useStartRoutine } from '@/components/routine/use-start-routine';
 import { Button } from '@/components/ui/button';
@@ -20,6 +22,7 @@ export default function RoutinesScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const router = useRouter();
   const userId = useAuth().session?.user.id;
   const routines = useUserRoutines(userId);
@@ -61,115 +64,118 @@ export default function RoutinesScreen() {
   };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.bg }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four }]}>
-      <View style={styles.header}>
-        <Text variant="title" accessibilityRole="header" style={styles.flex}>
-          {t('routines.title')}
-        </Text>
-        <View style={[styles.count, { backgroundColor: full ? theme.dangerSurface : theme.surface2 }]}>
-          <Text variant="label" style={full ? { color: theme.danger } : undefined}>
-            {t('routines.count', { count: routines.length })}
+    <View style={[styles.screen, { backgroundColor: theme.bg }]}>
+      <ScreenGlow />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four, paddingBottom: tabSpace }]}>
+        <View style={styles.header}>
+          <Text variant="title" accessibilityRole="header" style={styles.flex}>
+            {t('routines.title')}
           </Text>
+          <View style={[styles.count, { backgroundColor: full ? theme.dangerSurface : theme.surface2 }]}>
+            <Text variant="label" style={full ? { color: theme.danger } : undefined}>
+              {t('routines.count', { count: routines.length })}
+            </Text>
+          </View>
         </View>
-      </View>
-      <Text tone="ink2">{t('routines.subtitle')}</Text>
+        <Text tone="ink2">{t('routines.subtitle')}</Text>
 
-      <View style={styles.cta}>
-        <Button
-          label={t('routines.new')}
-          icon={<Ionicons name="add" size={22} color={theme.onPrimary} />}
-          disabled={full}
-          onPress={() => router.push('/routine/new')}
-        />
-        {full ? (
-          <Text variant="caption" tone="ink2">
-            {t('routines.limit')}
-          </Text>
-        ) : null}
-      </View>
-
-      {message ? (
-        <View style={[styles.banner, { backgroundColor: theme.dangerSurface }]} accessibilityLiveRegion="polite">
-          <Text variant="label" style={[styles.flex, { color: theme.danger }]}>
-            {message}
-          </Text>
-          <Button variant="ghost" label={t('common.close')} onPress={() => setMessage(null)} />
-        </View>
-      ) : null}
-
-      {busy || (status === 'loading' && !routines.length) ? (
-        <ActivityIndicator style={styles.loader} color={theme.ink2} />
-      ) : null}
-
-      {status === 'error' && !routines.length ? (
-        <View style={styles.empty}>
-          <Text tone="ink2">{t('routines.loadError')}</Text>
-          <Button variant="secondary" label={t('routines.retry')} onPress={() => userId && useRoutines.getState().load(userId)} />
-        </View>
-      ) : null}
-
-      {status === 'ready' && !routines.length ? (
-        <View style={[styles.emptyCard, { borderColor: theme.line }]}>
-          <Ionicons name="list-outline" size={28} color={theme.ink2} />
-          <Text tone="ink2" style={styles.center}>
-            {t('routines.empty')}
-          </Text>
-        </View>
-      ) : null}
-
-      <View style={styles.list}>
-        {routines.map((r) => (
-          <RoutineCard
-            key={r.id}
-            routine={r}
-            onStart={() => start(r)}
-            onMenu={() => setMenuFor(r)}
-            onPress={() => router.push({ pathname: '/routine/[id]', params: { id: r.id } })}
+        <View style={styles.cta}>
+          <Button
+            label={t('routines.new')}
+            icon={<Ionicons name="add" size={22} color={theme.onPrimary} />}
+            disabled={full}
+            onPress={() => router.push('/routine/new')}
           />
-        ))}
-      </View>
+          {full ? (
+            <Text variant="caption" tone="ink2">
+              {t('routines.limit')}
+            </Text>
+          ) : null}
+        </View>
 
-      <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor?.name}>
-        <SheetAction
-          label={t('routines.edit')}
-          icon="create-outline"
-          onPress={() => {
-            const r = menuFor;
-            setMenuFor(null);
-            if (r) router.push({ pathname: '/routine/[id]', params: { id: r.id } });
-          }}
-        />
-        <SheetAction label={t('routines.duplicate')} icon="copy-outline" onPress={() => menuFor && duplicate(menuFor)} />
-        <SheetAction
-          label={t('routines.delete')}
-          icon="trash-outline"
-          danger
-          onPress={() => {
-            setDeleteFor(menuFor);
-            setMenuFor(null);
-          }}
-        />
-      </Sheet>
+        {message ? (
+          <View style={[styles.banner, { backgroundColor: theme.dangerSurface }]} accessibilityLiveRegion="polite">
+            <Text variant="label" style={[styles.flex, { color: theme.danger }]}>
+              {message}
+            </Text>
+            <Button variant="ghost" label={t('common.close')} onPress={() => setMessage(null)} />
+          </View>
+        ) : null}
 
-      <Sheet
-        visible={!!deleteFor}
-        onClose={() => setDeleteFor(null)}
-        title={deleteFor ? t('routines.deleteTitle', { name: deleteFor.name }) : undefined}>
-        <Text tone="ink2" style={styles.sheetBody}>
-          {t('routines.deleteBody')}
-        </Text>
-        <SheetAction label={t('routines.delete')} icon="trash-outline" danger onPress={() => deleteFor && remove(deleteFor)} />
-        <SheetAction label={t('workout.cancel')} onPress={() => setDeleteFor(null)} />
-      </Sheet>
+        {busy || (status === 'loading' && !routines.length) ? (
+          <ActivityIndicator style={styles.loader} color={theme.ink2} />
+        ) : null}
 
-      {startSheet}
-    </ScrollView>
+        {status === 'error' && !routines.length ? (
+          <View style={styles.empty}>
+            <Text tone="ink2">{t('routines.loadError')}</Text>
+            <Button variant="secondary" label={t('routines.retry')} onPress={() => userId && useRoutines.getState().load(userId)} />
+          </View>
+        ) : null}
+
+        {status === 'ready' && !routines.length ? (
+          <View style={[styles.emptyCard, { borderColor: theme.line }]}>
+            <Ionicons name="list-outline" size={28} color={theme.ink2} />
+            <Text tone="ink2" style={styles.center}>
+              {t('routines.empty')}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.list}>
+          {routines.map((r) => (
+            <RoutineCard
+              key={r.id}
+              routine={r}
+              onStart={() => start(r)}
+              onMenu={() => setMenuFor(r)}
+              onPress={() => router.push({ pathname: '/routine/[id]', params: { id: r.id } })}
+            />
+          ))}
+        </View>
+
+        <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor?.name}>
+          <SheetAction
+            label={t('routines.edit')}
+            icon="create-outline"
+            onPress={() => {
+              const r = menuFor;
+              setMenuFor(null);
+              if (r) router.push({ pathname: '/routine/[id]', params: { id: r.id } });
+            }}
+          />
+          <SheetAction label={t('routines.duplicate')} icon="copy-outline" onPress={() => menuFor && duplicate(menuFor)} />
+          <SheetAction
+            label={t('routines.delete')}
+            icon="trash-outline"
+            danger
+            onPress={() => {
+              setDeleteFor(menuFor);
+              setMenuFor(null);
+            }}
+          />
+        </Sheet>
+
+        <Sheet
+          visible={!!deleteFor}
+          onClose={() => setDeleteFor(null)}
+          title={deleteFor ? t('routines.deleteTitle', { name: deleteFor.name }) : undefined}>
+          <Text tone="ink2" style={styles.sheetBody}>
+            {t('routines.deleteBody')}
+          </Text>
+          <SheetAction label={t('routines.delete')} icon="trash-outline" danger onPress={() => deleteFor && remove(deleteFor)} />
+          <SheetAction label={t('workout.cancel')} onPress={() => setDeleteFor(null)} />
+        </Sheet>
+
+        {startSheet}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   content: {
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,

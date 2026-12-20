@@ -1,4 +1,4 @@
-import '@/i18n';
+import i18n from '@/i18n';
 
 import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
@@ -32,6 +32,12 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
+  // langue choisie dans le profil (sinon celle du téléphone)
+  useEffect(() => {
+    const lang = usePrefs.getState().language;
+    if (prefsReady && lang && i18n.language !== lang) void i18n.changeLanguage(lang);
+  }, [prefsReady]);
+
   if (!ready) return null;
 
   // les deux thèmes sont sombres : barre d'état claire, fond de navigation aux couleurs du thème
@@ -51,11 +57,13 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
           <Stack.Screen name="exercise/[id]" />
           <Stack.Screen name="workout-log/[id]" />
           <Stack.Screen name="exercise/edit" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+          <Stack.Screen name="body" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
         <Stack.Screen name="auth-callback" />
+        <Stack.Screen name="privacy" />
       </Stack>
     </ThemeProvider>
   );
