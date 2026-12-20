@@ -2,10 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { ScreenGlow } from '@/components/ui/glass';
 import { useTabBarSpace } from '@/components/ui/tab-bar-space';
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { Button } from '@/components/ui/button';
@@ -24,10 +22,10 @@ import {
 
 const MINE = 'mine';
 
-export default function ExercisesScreen() {
+/** Onglet Entraînement > Exercices : bibliothèque, recherche, filtres et exercices perso. */
+export function ExercisesPanel() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const router = useRouter();
   const { exercises, status, load } = useExerciseLibrary();
@@ -56,8 +54,8 @@ export default function ExercisesScreen() {
   const header = (
     <View style={styles.headerBlock}>
       <View style={styles.titleRow}>
-        <Text variant="title" accessibilityRole="header" style={styles.flex}>
-          {t('exercises.title')}
+        <Text variant="label" tone="ink2" style={styles.flex}>
+          {t('exercises.count', { count: results.length })}
         </Text>
         <Pressable
           onPress={() => router.push('/exercise/edit')}
@@ -118,22 +116,18 @@ export default function ExercisesScreen() {
         })}
       </ScrollView>
 
-      <Text variant="caption" tone="ink2" style={styles.count}>
-        {t('exercises.count', { count: results.length })}
-      </Text>
     </View>
   );
 
   return (
-    <View style={[styles.flex, { backgroundColor: theme.bg }]}>
-      <ScreenGlow />
+    <View style={styles.flex}>
       <FlatList
         data={status === 'loading' && !exercises.length ? [] : results}
         keyExtractor={(ex) => ex.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         initialNumToRender={20}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four, paddingBottom: tabSpace }]}
+        contentContainerStyle={[styles.content, { paddingTop: Spacing.two, paddingBottom: tabSpace }]}
         ListHeaderComponent={header}
         ListEmptyComponent={
           status === 'loading' ? (

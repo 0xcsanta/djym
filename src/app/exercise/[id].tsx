@@ -159,7 +159,7 @@ export default function ExerciseScreen() {
     return (
       <View style={[styles.flex, styles.centered, { backgroundColor: theme.bg }]}>
         <Text tone="ink2">{t('exercises.detail.notFound')}</Text>
-        <Button variant="secondary" label={t('exercises.detail.back')} onPress={() => router.replace('/exercises')} />
+        <Button variant="secondary" label={t('exercises.detail.back')} onPress={() => router.replace({ pathname: '/train', params: { section: 'exercises' } })} />
       </View>
     );
   }
@@ -198,7 +198,7 @@ export default function ExerciseScreen() {
       <View style={[styles.header, { paddingTop: insets.top + Spacing.two, backgroundColor: theme.surface, borderBottomColor: theme.line }]}>
         <View style={styles.headerInner}>
           <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/exercises'))}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/train', params: { section: 'exercises' } }))}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={t('exercises.detail.back')}

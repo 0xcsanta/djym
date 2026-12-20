@@ -12,7 +12,7 @@ import type { Routine } from '@/lib/routines';
 import { useWorkout } from '@/lib/workout-store';
 
 /**
- * Lance une séance depuis une routine, puis ouvre l'onglet Séance.
+ * Lance une séance depuis une routine, puis ouvre la séance en plein écran.
  * Si une séance est déjà en cours, on demande quoi faire au lieu de l'écraser.
  */
 export function useStartRoutine() {
@@ -24,7 +24,7 @@ export function useStartRoutine() {
   const launch = (routine: Routine) => {
     if (!userId) return;
     useWorkout.getState().startFromRoutine(userId, routine, useExerciseLibrary.getState().exercises);
-    router.navigate('/workout');
+    router.push('/workout');
   };
 
   const start = (routine: Routine) => {
@@ -43,7 +43,7 @@ export function useStartRoutine() {
         icon="play-outline"
         onPress={() => {
           setPending(null);
-          router.navigate('/workout');
+          router.push('/workout');
         }}
       />
       <SheetAction

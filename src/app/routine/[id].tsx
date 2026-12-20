@@ -92,7 +92,7 @@ function Editor({ routine }: { routine?: Routine }) {
   const [saving, setSaving] = useState(false);
   const dirty = snapshot(draft) !== snapshot(initial);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/routines'));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/train', params: { section: 'routines' } }));
 
   const updateExercise = (exId: string, fn: (ex: DraftExercise) => DraftExercise) =>
     setDraft((d) => ({ ...d, exercises: d.exercises.map((e) => (e.id === exId ? fn(e) : e)) }));
@@ -279,7 +279,7 @@ function NotFound() {
   return (
     <View style={[styles.flex, styles.centered, { backgroundColor: theme.bg }]}>
       <Text tone="ink2">{t('routines.editor.notFound')}</Text>
-      <Button variant="secondary" label={t('routines.editor.back')} onPress={() => router.replace('/routines')} />
+      <Button variant="secondary" label={t('routines.editor.back')} onPress={() => router.replace({ pathname: '/train', params: { section: 'routines' } })} />
     </View>
   );
 }

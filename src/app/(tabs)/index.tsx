@@ -163,7 +163,7 @@ export default function HomeScreen() {
             </View>
             <Text variant="heading">{t('home.welcomeTitle')}</Text>
             <Text tone="ink2">{t('home.welcomeBody')}</Text>
-            <CtaButton label={t('home.startWorkout')} onPress={() => router.navigate('/workout')} />
+            <CtaButton label={t('home.startWorkout')} onPress={() => router.navigate({ pathname: '/train', params: { section: 'routines' } })} />
             <Button variant="secondary" label={t('home.createRoutine')} onPress={() => router.push('/routine/new')} />
           </Card>
         ) : (
@@ -200,7 +200,7 @@ export default function HomeScreen() {
 
             <CtaButton
               label={hasActive ? t('routines.resume') : t('home.startWorkout')}
-              onPress={() => router.navigate('/workout')}
+              onPress={() => (hasActive ? router.push('/workout') : router.navigate({ pathname: '/train', params: { section: 'routines' } }))}
             />
 
             {/* Tuiles */}

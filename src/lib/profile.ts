@@ -91,6 +91,8 @@ export const useProfile = create<ProfileState>()(
     {
       name: 'djym-profile',
       version: 2,
+      // v2 : ajout de la photo ; on garde le reste, la photo est rechargée depuis la base
+      migrate: (old) => ({ ...(old as object), avatarPath: null, avatarUrl: null, avatarExpires: 0 }) as ProfileState,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ userId, displayName, avatarPath, avatarUrl, avatarExpires }) => ({
         userId,

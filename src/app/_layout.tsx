@@ -58,6 +58,8 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
           <Stack.Screen name="workout-log/[id]" />
           <Stack.Screen name="exercise/edit" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
           <Stack.Screen name="body" />
+          <Stack.Screen name="program/[id]" />
+          <Stack.Screen name="workout" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
           <Stack.Screen name="(auth)" />

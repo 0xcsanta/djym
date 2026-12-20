@@ -50,7 +50,7 @@ function Form({ id }: { id?: string }) {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/exercises'));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/train', params: { section: 'exercises' } }));
 
   const save = async () => {
     if (!userId) return;
@@ -76,7 +76,7 @@ function Form({ id }: { id?: string }) {
     setSaving(true);
     const res = await deleteCustomExercise(id);
     setSaving(false);
-    if (res === 'ok') router.replace('/exercises');
+    if (res === 'ok') router.replace({ pathname: '/train', params: { section: 'exercises' } });
     else setError(t(res === 'used' ? 'exercises.form.used' : 'exercises.form.error'));
   };
 
@@ -233,7 +233,7 @@ function Gone() {
   return (
     <View style={[styles.flex, styles.centered, { backgroundColor: theme.bg }]}>
       <Text tone="ink2">{t('exercises.detail.notFound')}</Text>
-      <Button variant="secondary" label={t('exercises.detail.back')} onPress={() => router.replace('/exercises')} />
+      <Button variant="secondary" label={t('exercises.detail.back')} onPress={() => router.replace({ pathname: '/train', params: { section: 'exercises' } })} />
     </View>
   );
 }

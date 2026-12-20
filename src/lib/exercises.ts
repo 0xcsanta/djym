@@ -9,6 +9,8 @@ export type Tracking = 'weight_reps' | 'reps' | 'duration' | 'distance_duration'
 
 export type LibraryExercise = {
   id: string;
+  /** identifiant stable des exercices de la bibliothèque (null pour un exercice perso) */
+  slug: string | null;
   name_fr: string;
   name_en: string;
   primary_muscle: string;
@@ -53,7 +55,7 @@ export const useExerciseLibrary = create<LibraryState>()(
         for (let from = 0; ; from += PAGE) {
           const { data, error } = await supabase
             .from('exercises')
-            .select('id, name_fr, name_en, primary_muscle, secondary_muscles, equipment, tracking, owner_id, media_paths')
+            .select('id, slug, name_fr, name_en, primary_muscle, secondary_muscles, equipment, tracking, owner_id, media_paths')
             .order('id')
             .range(from, from + PAGE - 1);
           if (error) {
@@ -68,7 +70,7 @@ export const useExerciseLibrary = create<LibraryState>()(
     }),
     {
       name: 'djym-exercise-library',
-      version: 2, // v2 : ajout de media_paths, on recharge la bibliothèque
+      version: 3, // v2 : media_paths, v3 : slug ; on recharge la bibliothèque
       migrate: () => ({ exercises: [], loadedAt: null }),
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ exercises, loadedAt }) => ({ exercises, loadedAt }),

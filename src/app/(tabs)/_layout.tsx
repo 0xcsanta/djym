@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { glassBlur } from '@/components/ui/glass';
@@ -13,9 +14,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const TABS: { name: string; key: string; icon: IconName; active: IconName }[] = [
   { name: 'index', key: 'home', icon: 'home-outline', active: 'home' },
-  { name: 'workout', key: 'workout', icon: 'barbell-outline', active: 'barbell' },
-  { name: 'routines', key: 'routines', icon: 'list-outline', active: 'list' },
-  { name: 'exercises', key: 'exercises', icon: 'fitness-outline', active: 'fitness' },
+  { name: 'train', key: 'train', icon: 'barbell-outline', active: 'barbell' },
   { name: 'profile', key: 'profile', icon: 'person-outline', active: 'person' },
 ];
 
@@ -23,6 +22,9 @@ export default function TabLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
   const offset = useTabBarOffset();
+  // pilule centrée, pas plus large que 420 px (utile sur ordinateur)
+  const { width } = useWindowDimensions();
+  const barWidth = Math.min(width - 32, 420);
   useWorkoutSync();
 
   return (
@@ -36,8 +38,8 @@ export default function TabLayout() {
         tabBarStyle: [
           {
             position: 'absolute',
-            left: 16,
-            right: 16,
+            left: (width - barWidth) / 2,
+            width: barWidth,
             bottom: offset,
             height: TAB_BAR_HEIGHT,
             paddingTop: 0,
@@ -54,7 +56,7 @@ export default function TabLayout() {
           glassBlur,
         ],
         tabBarItemStyle: { marginVertical: 6, borderRadius: (TAB_BAR_HEIGHT - 12) / 2, overflow: 'hidden' },
-        tabBarLabelStyle: { fontFamily: Fonts.semibold, fontSize: 10.5 },
+        tabBarLabelStyle: { fontFamily: Fonts.semibold, fontSize: 11 },
       }}>
       {TABS.map((tab) => (
         <Tabs.Screen

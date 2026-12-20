@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,6 +42,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const now = useNow(1000);
   const { addExercises, discard, finish, loadHistory } = useWorkout.getState();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -77,6 +79,14 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.inner, { paddingTop: insets.top + Spacing.two }]}>
         <View style={styles.head}>
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('workout.minimize')}
+            style={[styles.minimize, { backgroundColor: theme.surface2 }]}>
+            <Ionicons name="chevron-down" size={22} color={theme.ink} />
+          </Pressable>
           <View style={styles.flex}>
             <Text variant="heading" numberOfLines={1}>
               {workout.name}
@@ -193,6 +203,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   inner: { flex: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   tabular: { fontVariant: ['tabular-nums'] },
+  minimize: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: Spacing.three, paddingBottom: 10 },
   stats: { flexDirection: 'row', paddingHorizontal: Spacing.three, paddingBottom: 12, borderBottomWidth: 1 },
   stat: { flex: 1 },

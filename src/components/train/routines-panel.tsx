@@ -2,11 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { ScreenGlow } from '@/components/ui/glass';
 import { useTabBarSpace } from '@/components/ui/tab-bar-space';
+import { ProgramList } from '@/components/routine/program-list';
 import { RoutineCard } from '@/components/routine/routine-card';
 import { useStartRoutine } from '@/components/routine/use-start-routine';
 import { Button } from '@/components/ui/button';
@@ -18,10 +17,10 @@ import { useAuth } from '@/lib/auth-context';
 import { useExerciseLibrary } from '@/lib/exercises';
 import { copyRoutine, MAX_ROUTINES, useRoutines, useUserRoutines, type Routine, type SaveError } from '@/lib/routines';
 
-export default function RoutinesScreen() {
+/** Onglet Entraînement > Routines : créer, modifier, dupliquer, supprimer et lancer ses routines. */
+export function RoutinesPanel() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const router = useRouter();
   const userId = useAuth().session?.user.id;
@@ -64,13 +63,11 @@ export default function RoutinesScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.bg }]}>
-      <ScreenGlow />
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four, paddingBottom: tabSpace }]}>
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabSpace }]}>
         <View style={styles.header}>
-          <Text variant="title" accessibilityRole="header" style={styles.flex}>
-            {t('routines.title')}
+          <Text tone="ink2" style={styles.flex}>
+            {t('routines.subtitle')}
           </Text>
           <View style={[styles.count, { backgroundColor: full ? theme.dangerSurface : theme.surface2 }]}>
             <Text variant="label" style={full ? { color: theme.danger } : undefined}>
@@ -78,7 +75,6 @@ export default function RoutinesScreen() {
             </Text>
           </View>
         </View>
-        <Text tone="ink2">{t('routines.subtitle')}</Text>
 
         <View style={styles.cta}>
           <Button
@@ -135,6 +131,8 @@ export default function RoutinesScreen() {
           ))}
         </View>
 
+        <ProgramList />
+
         <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor?.name}>
           <SheetAction
             label={t('routines.edit')}
@@ -178,6 +176,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: {
     gap: Spacing.two,
+    paddingTop: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.five,
     width: '100%',
