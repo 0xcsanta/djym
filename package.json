@@ -52,7 +52,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "build:web": "expo export -p web && workbox generateSW workbox-config.js"
+    "build:web": "expo export -p web && workbox generateSW workbox-config.js && cp dist/index.html dist/404.html && touch dist/.nojekyll"
   },
   "private": true,
   "description": "Open source workout tracker — log sets, routines, progress charts and weekly reports.",
