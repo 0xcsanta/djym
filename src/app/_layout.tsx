@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { WebSafeAreaFix } from '@/components/ui/web-safe-area';
 import { FontFiles } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
@@ -18,7 +19,9 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts(FontFiles);
   return (
     <AuthProvider>
-      <RootNavigator fontsLoaded={fontsLoaded} />
+      <WebSafeAreaFix>
+        <RootNavigator fontsLoaded={fontsLoaded} />
+      </WebSafeAreaFix>
     </AuthProvider>
   );
 }

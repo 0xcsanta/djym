@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -42,6 +42,10 @@ export default function HomeScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // petits écrans (iPhone SE, mini) : salutation et anneau plus petits
+  const compact = width < 390;
+  const greetingSize = Math.round(Math.min(34, Math.max(26, width * 0.075)));
   const router = useRouter();
   const userId = useAuth().session?.user.id;
   const pending = useWorkout((s) => s.pending.filter((p) => p.userId === userId).length);
@@ -126,7 +130,11 @@ export default function HomeScreen() {
             <Text variant="caption" tone="ink2" style={styles.upper}>
               {new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
             </Text>
-            <Text variant="display" accessibilityRole="header" numberOfLines={2}>
+            <Text
+              variant="display"
+              accessibilityRole="header"
+              numberOfLines={2}
+              style={{ fontSize: greetingSize, lineHeight: Math.round(greetingSize * 1.12) }}>
               {firstName ? `${greeting} ${firstName}` : greeting}
             </Text>
             <Text tone="ink2">{t('home.ready')}</Text>
@@ -176,7 +184,7 @@ export default function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${t('home.goalTitle')} : ${summary.cur.workouts}/${goal}`}
                   accessibilityHint={t('home.goalHint')}>
-                  <GoalRing done={summary.cur.workouts} goal={goal} caption={t('home.goalCaption')} />
+                  <GoalRing done={summary.cur.workouts} goal={goal} caption={t('home.goalCaption')} size={compact ? 118 : 140} />
                 </Pressable>
                 <View style={styles.heroSide}>
                   <Text variant="label" tone="ink2" style={styles.upper}>
@@ -479,7 +487,7 @@ const styles = StyleSheet.create({
   state: { gap: Spacing.two, marginTop: Spacing.four },
   loader: { marginTop: Spacing.five },
   hero: { gap: Spacing.four },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.four },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   heroSide: { flex: 1, gap: Spacing.three },
   mini: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   miniIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
