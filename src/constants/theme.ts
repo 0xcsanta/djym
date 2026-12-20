@@ -17,56 +17,64 @@ export const Plates = {
   steel: '#8C939B', // acier : barre, 2,5 kg et moins
 } as const;
 
-export const Colors = {
-  light: {
-    bg: '#EEF0ED',
-    surface: '#FFFFFF',
-    surface2: '#E3E6E2',
-    ink: '#1A1D21',
-    ink2: '#5B6168',
-    line: '#D3D7D2',
-    input: '#F4F5F3',
-    primary: '#2459C9',
+/**
+ * Deux thèmes sombres au choix (Profil > Thème). Mêmes clés partout : un composant ne connaît
+ * que le nom du jeton (theme.primary, theme.surface…), jamais la couleur elle-même.
+ */
+export const Themes = {
+  /** Nuit bleue : fond presque noir, bleu électrique */
+  nuit: {
+    bg: '#07090D',
+    surface: '#10141B',
+    surface2: '#1A202A',
+    ink: '#EEF2F7',
+    ink2: '#8C96A5',
+    line: '#1F2631',
+    input: '#161B24',
+    primary: '#3D7BFF',
     onPrimary: '#FFFFFF',
-    accentText: '#2459C9',
-    ok: '#23955B',
-    okText: '#1C7A4A',
-    danger: '#B81F2F',
-    dangerSurface: 'rgba(214, 40, 57, 0.12)',
-    warmup: '#B38600',
-    /** fond d'une série validée */
-    doneRow: 'rgba(35, 149, 91, 0.11)',
-    record: '#B81F2F',
-    recordSurface: 'rgba(214, 40, 57, 0.12)',
-    /** bandeau du minuteur de repos */
-    restBg: '#1A1D21',
-    restInk: '#EEF0ED',
-  },
-  dark: {
-    bg: '#111315',
-    surface: '#1A1D20',
-    surface2: '#25292D',
-    ink: '#ECEEEA',
-    ink2: '#9BA2A9',
-    line: '#2D3236',
-    input: '#24282C',
-    primary: '#3B6FE0',
-    onPrimary: '#FFFFFF',
-    accentText: '#7FA3F0',
+    accentText: '#7FA8FF',
     ok: '#2EAA6A',
-    okText: '#2EAA6A',
+    okText: '#4ADE80',
     danger: '#FF6B78',
-    dangerSurface: 'rgba(214, 40, 57, 0.2)',
+    dangerSurface: 'rgba(255, 107, 120, 0.16)',
     warmup: '#F0B400',
-    doneRow: 'rgba(46, 170, 106, 0.15)',
+    /** fond d'une série validée */
+    doneRow: 'rgba(46, 170, 106, 0.16)',
     record: '#FF6B78',
     recordSurface: 'rgba(214, 40, 57, 0.2)',
-    restBg: '#2A2F35',
-    restInk: '#ECEEEA',
+    /** bandeau du minuteur de repos */
+    restBg: '#1A202A',
+    restInk: '#EEF2F7',
+  },
+  /** Citron : noir, vert citron (texte noir sur les boutons citron) */
+  citron: {
+    bg: '#080907',
+    surface: '#121410',
+    surface2: '#1C1F18',
+    ink: '#F2F5EA',
+    ink2: '#8E9483',
+    line: '#23271C',
+    input: '#181B14',
+    primary: '#D4FF3A',
+    onPrimary: '#0A0B07',
+    accentText: '#D4FF3A',
+    ok: '#2EAA6A',
+    okText: '#4ADE80',
+    danger: '#FF6B78',
+    dangerSurface: 'rgba(255, 107, 120, 0.16)',
+    warmup: '#F0B400',
+    doneRow: 'rgba(46, 170, 106, 0.16)',
+    record: '#FF6B78',
+    recordSurface: 'rgba(214, 40, 57, 0.2)',
+    restBg: '#1C1F18',
+    restInk: '#F2F5EA',
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light;
+export type ThemeName = keyof typeof Themes;
+export const THEME_NAMES = Object.keys(Themes) as ThemeName[];
+export type ThemeColor = keyof typeof Themes.nuit;
 
 /** Familles de police chargées dans src/app/_layout.tsx (fichiers dans assets/fonts). */
 export const Fonts = {

@@ -1,14 +1,8 @@
-/**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
- */
+import { Themes } from '@/constants/theme';
+import { usePrefs } from '@/lib/prefs';
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
+/** Couleurs du thème choisi dans Profil > Thème (Nuit bleue par défaut). */
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return Colors[theme];
+  const name = usePrefs((s) => s.theme);
+  return Themes[name] ?? Themes.nuit;
 }

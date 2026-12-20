@@ -14,7 +14,7 @@ import {
   exerciseName,
   mediaUrls,
   MUSCLE_FILTERS,
-  normalize,
+  searchExercises,
   useExerciseLibrary,
   type LibraryExercise,
 } from '@/lib/exercises';
@@ -47,18 +47,7 @@ export function ExercisePicker({ visible, onClose, onAdd }: Props) {
     onClose();
   };
 
-  const results = useMemo(() => {
-    const q = normalize(query.trim());
-    const words = q.split(/\s+/).filter(Boolean);
-    return exercises
-      .filter((ex) => !muscle || ex.primary_muscle === muscle)
-      .filter((ex) => {
-        if (!words.length) return true;
-        const hay = normalize(`${ex.name_fr} ${ex.name_en}`);
-        return words.every((w) => hay.includes(w));
-      })
-      .sort((a, b) => exerciseName(a, lang).localeCompare(exerciseName(b, lang), lang));
-  }, [exercises, muscle, query, lang]);
+  const results = useMemo(() => searchExercises(exercises, { query, muscle }, lang), [exercises, muscle, query, lang]);
 
   const toggle = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));

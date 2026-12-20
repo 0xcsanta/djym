@@ -1,13 +1,15 @@
 import '@/i18n';
 
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useSyncExternalStore } from 'react';
 
-import { Colors, FontFiles } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { FontFiles } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
+import { usePrefs } from '@/lib/prefs';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,9 +23,10 @@ export default function RootLayout() {
 }
 
 function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const theme = useTheme();
   const { session, isLoading, isRecovering } = useAuth();
-  const ready = fontsLoaded && !isLoading;
+  const prefsReady = usePrefsHydrated();
+  const ready = fontsLoaded && !isLoading && prefsReady;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -31,19 +34,23 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   if (!ready) return null;
 
-  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  // les deux thèmes sont sombres : barre d'état claire, fond de navigation aux couleurs du thème
   const navTheme = {
-    ...base,
-    colors: { ...base.colors, background: Colors[scheme].bg, card: Colors[scheme].surface, text: Colors[scheme].ink },
+    ...DarkTheme,
+    colors: { ...DarkTheme.colors, background: theme.bg, card: theme.surface, text: theme.ink, border: theme.line },
   };
   const signedIn = !!session && !isRecovering;
 
   return (
     <ThemeProvider value={navTheme}>
+      <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={signedIn} redirectTo="(auth)">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="routine/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+          <Stack.Screen name="exercise/[id]" />
+          <Stack.Screen name="workout-log/[id]" />
+          <Stack.Screen name="exercise/edit" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
           <Stack.Screen name="(auth)" />
@@ -51,5 +58,14 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="auth-callback" />
       </Stack>
     </ThemeProvider>
+  );
+}
+
+/** Attend la lecture des réglages (thème) pour ne pas afficher un thème puis l'autre. */
+function usePrefsHydrated() {
+  return useSyncExternalStore(
+    (cb) => usePrefs.persist.onFinishHydration(cb),
+    () => usePrefs.persist.hasHydrated(),
+    () => true,
   );
 }

@@ -97,3 +97,68 @@ export function mediaUrls(ex: { media_paths?: string[] | null } | undefined): st
 export function useLibraryExercise(id: string | undefined): LibraryExercise | undefined {
   return useExerciseLibrary((s) => (id ? s.exercises.find((e) => e.id === id) : undefined));
 }
+
+export const EQUIPMENT_LIST = ['barbell', 'dumbbell', 'machine', 'cable', 'kettlebell', 'bodyweight', 'band', 'other'] as const;
+export const TRACKINGS: Tracking[] = ['weight_reps', 'reps', 'duration', 'distance_duration'];
+
+export type ExerciseFilter = { query: string; muscle: string | null; equipment?: string | null; mineOnly?: boolean };
+
+/** Recherche sans accents (tous les mots doivent apparaître) + filtres, triée par nom. */
+export function searchExercises(list: LibraryExercise[], f: ExerciseFilter, lang: string): LibraryExercise[] {
+  const words = normalize(f.query.trim()).split(/\s+/).filter(Boolean);
+  return list
+    .filter((ex) => !f.muscle || ex.primary_muscle === f.muscle)
+    .filter((ex) => !f.equipment || ex.equipment === f.equipment)
+    .filter((ex) => !f.mineOnly || ex.owner_id !== null)
+    .filter((ex) => {
+      if (!words.length) return true;
+      const hay = normalize(`${ex.name_fr} ${ex.name_en}`);
+      return words.every((w) => hay.includes(w));
+    })
+    .sort((a, b) => exerciseName(a, lang).localeCompare(exerciseName(b, lang), lang));
+}
+
+export type CustomExerciseInput = {
+  name: string;
+  primary_muscle: string;
+  secondary_muscles: string[];
+  equipment: string;
+  tracking: Tracking;
+};
+
+const COLUMNS = 'id, name_fr, name_en, primary_muscle, secondary_muscles, equipment, tracking, owner_id, media_paths';
+
+/** Crée ou modifie un exercice perso. Le même nom sert en français et en anglais. */
+export async function saveCustomExercise(
+  userId: string,
+  input: CustomExerciseInput,
+  id?: string,
+): Promise<{ ok: true; exercise: LibraryExercise } | { ok: false; offline: boolean }> {
+  const name = input.name.trim().slice(0, 80);
+  const row = {
+    name_fr: name,
+    name_en: name,
+    primary_muscle: input.primary_muscle,
+    secondary_muscles: input.secondary_muscles.filter((m) => m !== input.primary_muscle),
+    equipment: input.equipment,
+    tracking: input.tracking,
+  };
+  const query = id
+    ? supabase.from('exercises').update(row).eq('id', id).select(COLUMNS).single()
+    : supabase.from('exercises').insert({ ...row, owner_id: userId }).select(COLUMNS).single();
+  const { data, error } = await query;
+  if (error || !data) return { ok: false, offline: !error || /fetch|network/i.test(error.message) };
+  const exercise = data as LibraryExercise;
+  useExerciseLibrary.setState((s) => ({
+    exercises: id ? s.exercises.map((e) => (e.id === id ? exercise : e)) : [...s.exercises, exercise],
+  }));
+  return { ok: true, exercise };
+}
+
+/** Supprime un exercice perso. Refusé par la base s'il sert déjà dans une séance ou une routine. */
+export async function deleteCustomExercise(id: string): Promise<'ok' | 'used' | 'error'> {
+  const { error } = await supabase.from('exercises').delete().eq('id', id);
+  if (error) return error.code === '23503' ? 'used' : 'error';
+  useExerciseLibrary.setState((s) => ({ exercises: s.exercises.filter((e) => e.id !== id) }));
+  return 'ok';
+}
