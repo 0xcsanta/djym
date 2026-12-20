@@ -7,7 +7,9 @@
     <meta name="theme-color" content="#07090D" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- « black » et pas « black-translucent » : avec la barre transparente, iOS 26 décale l'app sous l'heure
+         et laisse une bande vide en bas (bug WebKit 313800). -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="djym" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
