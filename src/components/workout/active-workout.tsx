@@ -12,10 +12,13 @@ import { TextField } from '@/components/ui/text-field';
 import { ExerciseCard } from '@/components/workout/exercise-card';
 import { ExercisePicker } from '@/components/workout/exercise-picker';
 import { RestBar } from '@/components/workout/rest-bar';
+import { SupersetFrame } from '@/components/workout/superset-frame';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
+import { cycleStatus, useUserCycle } from '@/lib/cycle';
 import { useExerciseLibrary } from '@/lib/exercises';
+import { supersetInfo } from '@/lib/superset';
 import { formatElapsed, formatNumber, parseNumber } from '@/lib/workout-math';
 import { useWorkout, type ActiveWorkout as Workout } from '@/lib/workout-store';
 
@@ -51,6 +54,8 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const [name, setName] = useState(workout.name);
   const [finishError, setFinishError] = useState<string | null>(null);
   const stats = useMemo(() => summary(workout), [workout]);
+  const supersets = supersetInfo(workout.exercises, theme.primary);
+  const cycle = cycleStatus(useUserCycle(workout.userId));
   const lang = i18n.language;
   const [recordToast, setRecordToast] = useState<string | null>(null);
   const recordCounts = useRef<Record<string, number> | null>(null);
@@ -136,6 +141,15 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
           ))}
         </View>
 
+        {cycle?.deload ? (
+          <View style={[styles.deload, { backgroundColor: theme.surface2 }]}>
+            <Ionicons name="leaf-outline" size={18} color={theme.accentText} />
+            <Text variant="caption" tone="ink2" style={styles.flexShrink}>
+              {t('cycle.deloadBanner')}
+            </Text>
+          </View>
+        ) : null}
+
         <ScrollView
           style={styles.flex}
           contentContainerStyle={styles.scroll}
@@ -146,11 +160,27 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
               {t('workout.emptyExercises')}
             </Text>
           ) : null}
-          {workout.exercises.map((ex, i) => (
-            <View key={ex.id} style={i > 0 && { borderTopWidth: 6, borderTopColor: theme.surface2 }}>
-              <ExerciseCard exercise={ex} />
-            </View>
-          ))}
+          {workout.exercises.map((ex, i) => {
+            const info = supersets[i];
+            // dans un même groupe, un simple trait : les exercices vont ensemble
+            const sameGroup = !!info && !info.first;
+            return (
+              <View
+                key={ex.id}
+                style={i > 0 && { borderTopWidth: sameGroup ? 1 : 6, borderTopColor: sameGroup ? theme.line : theme.surface2 }}>
+                <SupersetFrame info={info}>
+                  <ExerciseCard
+                    exercise={ex}
+                    isFirst={i === 0}
+                    isLast={i === workout.exercises.length - 1}
+                    inSuperset={!!info}
+                    linkedToNext={!!info && !info.last}
+                    deload={!!cycle?.deload}
+                  />
+                </SupersetFrame>
+              </View>
+            );
+          })}
 
           <View style={styles.actions}>
             <Button
@@ -240,6 +270,16 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   flexShrink: { flexShrink: 1 },
+  deload: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: Spacing.three,
+    marginTop: Spacing.two,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: Radius.md,
+  },
   toast: {
     position: 'absolute',
     alignSelf: 'center',

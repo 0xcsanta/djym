@@ -16,7 +16,14 @@ import { formatRest } from '@/lib/workout-math';
 import { REST_OPTIONS, type Field, type SetType, type Values } from '@/lib/workout-store';
 
 export type DraftSet = { key: string; type: SetType; values: Values };
-export type DraftExercise = { id: string; exerciseId: string; restSeconds: number; notes: string; sets: DraftSet[] };
+export type DraftExercise = {
+  id: string;
+  exerciseId: string;
+  restSeconds: number;
+  notes: string;
+  sets: DraftSet[];
+  superset?: number | null;
+};
 
 export const newDraftSet = (type: SetType = 'normal', values: Values = {}): DraftSet => ({
   key: randomUUID(),
@@ -34,10 +41,26 @@ type Props = {
   onMove: (delta: -1 | 1) => void;
   isFirst: boolean;
   isLast: boolean;
+  inSuperset: boolean;
+  /** déjà relié à l'exercice suivant */
+  linkedToNext: boolean;
+  onLinkNext: () => void;
+  onUnlink: () => void;
 };
 
 /** Un exercice dans l'éditeur de routine : repos, note et séries cibles. */
-export function RoutineExerciseEditor({ exercise, onChange, onRemove, onMove, isFirst, isLast }: Props) {
+export function RoutineExerciseEditor({
+  exercise,
+  onChange,
+  onRemove,
+  onMove,
+  isFirst,
+  isLast,
+  inSuperset,
+  linkedToNext,
+  onLinkNext,
+  onUnlink,
+}: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const lib = useLibraryExercise(exercise.exerciseId);
@@ -253,6 +276,26 @@ export function RoutineExerciseEditor({ exercise, onChange, onRemove, onMove, is
             onPress={() => {
               setMenuOpen(false);
               onMove(1);
+            }}
+          />
+        ) : null}
+        {!isLast && !linkedToNext ? (
+          <SheetAction
+            label={t('superset.linkNext')}
+            icon="link-outline"
+            onPress={() => {
+              setMenuOpen(false);
+              onLinkNext();
+            }}
+          />
+        ) : null}
+        {inSuperset ? (
+          <SheetAction
+            label={t('superset.unlink')}
+            icon="unlink-outline"
+            onPress={() => {
+              setMenuOpen(false);
+              onUnlink();
             }}
           />
         ) : null}

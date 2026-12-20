@@ -16,6 +16,7 @@ import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { ExercisePicker } from '@/components/workout/exercise-picker';
+import { SupersetFrame } from '@/components/workout/superset-frame';
 import { Fonts, MaxContentWidth, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
@@ -28,6 +29,7 @@ import {
   valuesToRoutineSet,
   type Routine,
 } from '@/lib/routines';
+import { linkWithNext, normalizeSupersets, supersetInfo, unlinkSuperset } from '@/lib/superset';
 import { useWorkout } from '@/lib/workout-store';
 
 type Draft = { id: string; name: string; notes: string; exercises: DraftExercise[] };
@@ -42,6 +44,7 @@ function toDraft(r: Routine, tracking: (exerciseId: string) => LibraryExercise['
       exerciseId: ex.exerciseId,
       restSeconds: ex.restSeconds,
       notes: ex.notes,
+      superset: ex.superset ?? null,
       sets: ex.sets.map((s) => newDraftSet(s.type, clean(routineSetValues(s, tracking(ex.exerciseId))))),
     })),
   };
@@ -103,8 +106,10 @@ function Editor({ routine }: { routine?: Routine }) {
       const j = index + delta;
       if (j < 0 || j >= list.length) return d;
       [list[index], list[j]] = [list[j], list[index]];
-      return { ...d, exercises: list };
+      return { ...d, exercises: normalizeSupersets(list) };
     });
+
+  const supersets = supersetInfo(draft.exercises, theme.primary);
 
   const addExercises = (list: LibraryExercise[]) => {
     const restPrefs = useWorkout.getState().restPrefs;
@@ -148,6 +153,7 @@ function Editor({ routine }: { routine?: Routine }) {
         exerciseId: ex.exerciseId,
         restSeconds: ex.restSeconds,
         notes: ex.notes,
+        superset: ex.superset ?? null,
         sets: ex.sets.map((s) => valuesToRoutineSet(s.type, s.values, trackingOf(ex.exerciseId))),
       })),
     };
@@ -220,15 +226,22 @@ function Editor({ routine }: { routine?: Routine }) {
         {draft.exercises.length ? (
           <View style={[styles.list, { borderTopColor: theme.line }]}>
             {draft.exercises.map((ex, i) => (
-              <RoutineExerciseEditor
-                key={ex.id}
-                exercise={ex}
-                onChange={(fn) => updateExercise(ex.id, fn)}
-                onRemove={() => setDraft((d) => ({ ...d, exercises: d.exercises.filter((e) => e.id !== ex.id) }))}
-                onMove={(delta) => move(i, delta)}
-                isFirst={i === 0}
-                isLast={i === draft.exercises.length - 1}
-              />
+              <SupersetFrame key={ex.id} info={supersets[i]}>
+                <RoutineExerciseEditor
+                  exercise={ex}
+                  onChange={(fn) => updateExercise(ex.id, fn)}
+                  onRemove={() =>
+                    setDraft((d) => ({ ...d, exercises: normalizeSupersets(d.exercises.filter((e) => e.id !== ex.id)) }))
+                  }
+                  onMove={(delta) => move(i, delta)}
+                  isFirst={i === 0}
+                  isLast={i === draft.exercises.length - 1}
+                  inSuperset={!!supersets[i]}
+                  linkedToNext={!!supersets[i] && !supersets[i]?.last}
+                  onLinkNext={() => setDraft((d) => ({ ...d, exercises: linkWithNext(d.exercises, i) }))}
+                  onUnlink={() => setDraft((d) => ({ ...d, exercises: unlinkSuperset(d.exercises, i) }))}
+                />
+              </SupersetFrame>
             ))}
           </View>
         ) : (

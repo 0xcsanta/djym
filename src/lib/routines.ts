@@ -31,6 +31,8 @@ export type RoutineExercise = {
   restSeconds: number;
   notes: string;
   sets: RoutineSet[];
+  /** groupe de superset ou de circuit */
+  superset?: number | null;
 };
 
 export type Routine = {
@@ -110,6 +112,7 @@ type Row = {
     position: number;
     rest_seconds: number | null;
     notes: string | null;
+    superset_group: number | null;
     routine_sets: {
       position: number;
       set_type: SetType;
@@ -133,6 +136,7 @@ function fromRow(r: Row): Routine {
       exerciseId: ex.exercise_id,
       restSeconds: ex.rest_seconds ?? 0,
       notes: ex.notes ?? '',
+      superset: ex.superset_group,
       sets: [...ex.routine_sets].sort(byPosition).map((s) => ({
         type: s.set_type,
         weight: num(s.target_weight_kg),
@@ -153,6 +157,7 @@ function toPayload(r: Routine) {
       exercise_id: ex.exerciseId,
       rest_seconds: ex.restSeconds,
       notes: ex.notes.trim().slice(0, 500) || null,
+      superset_group: ex.superset ?? null,
       sets: ex.sets.map((s) => ({
         set_type: s.type,
         target_weight_kg: s.weight,
@@ -179,7 +184,7 @@ type State = {
 };
 
 const SELECT =
-  'id, name, notes, routine_exercises (id, exercise_id, position, rest_seconds, notes, ' +
+  'id, name, notes, routine_exercises (id, exercise_id, position, rest_seconds, notes, superset_group, ' +
   'routine_sets (position, set_type, target_weight_kg, target_reps, target_duration_seconds))';
 
 export const useRoutines = create<State>()(

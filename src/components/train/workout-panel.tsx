@@ -4,6 +4,7 @@ import { useCallback, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { CycleCard } from '@/components/train/cycle-card';
 import { GlassCard, useGlow } from '@/components/ui/glass';
 import { useTabBarSpace } from '@/components/ui/tab-bar-space';
 import { RoutineCard } from '@/components/routine/routine-card';
@@ -103,6 +104,8 @@ export function WorkoutPanel() {
             onPress={begin}
           />
         </View>
+
+        {userId ? <CycleCard userId={userId} /> : null}
 
         {routines.length ? (
           <View style={styles.routines}>

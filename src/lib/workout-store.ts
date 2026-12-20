@@ -9,8 +9,10 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { LibraryExercise, Tracking } from '@/lib/exercises';
+import { useCycle } from '@/lib/cycle';
 import { routineSetValues, type Routine } from '@/lib/routines';
 import { supabase } from '@/lib/supabase';
+import { chainsToNext, linkWithNext, normalizeSupersets, unlinkSuperset } from '@/lib/superset';
 import { estimated1RM, parseNumber } from '@/lib/workout-math';
 
 export type SetType = 'normal' | 'warmup' | 'drop' | 'failure';
@@ -48,6 +50,8 @@ export type WorkoutExercise = {
   sets: WorkoutSet[];
   /** répétitions cibles de la routine d'origine (pour la charge suggérée) */
   targetReps?: number;
+  /** groupe de superset ou de circuit (exercices qui se suivent avec le même numéro) */
+  superset?: number | null;
 };
 
 export type ActiveWorkout = {
@@ -113,6 +117,10 @@ type WorkoutState = {
   rename: (name: string) => void;
   addExercises: (list: LibraryExercise[]) => void;
   removeExercise: (weId: string) => void;
+  moveExercise: (weId: string, delta: -1 | 1) => void;
+  /** Superset avec l'exercice suivant. */
+  linkNext: (weId: string) => void;
+  unlink: (weId: string) => void;
   setNotes: (weId: string, notes: string) => void;
   toggleNotes: (weId: string) => void;
   setRestSeconds: (weId: string, seconds: number) => void;
@@ -215,6 +223,7 @@ function toPayload(w: ActiveWorkout, name: string, endedAt: string) {
       exercise_id: ex.exerciseId,
       position: i,
       rest_seconds: ex.restSeconds,
+      superset_group: ex.superset ?? null,
       notes: ex.notes.trim() || null,
       sets: ex.sets
         .filter((s) => s.done && isComplete(s.values, ex.tracking))
@@ -329,6 +338,7 @@ export const useWorkout = create<WorkoutState>()(
               notes: rex.notes,
               showNotes: false,
               targetReps: rex.sets.find((s) => s.type !== 'warmup' && s.reps)?.reps ?? undefined,
+              superset: rex.superset ?? null,
               sets: (rex.sets.length ? rex.sets : [null]).map((s) =>
                 s ? newSet(s.type, stripEmpty(routineSetValues(s, ex.tracking))) : newSet(),
               ),
@@ -340,7 +350,8 @@ export const useWorkout = create<WorkoutState>()(
               userId,
               name: routine.name,
               startedAt: new Date().toISOString(),
-              exercises,
+              // un exercice perso supprimé peut casser un superset : on remet les groupes au propre
+              exercises: normalizeSupersets(exercises),
               routineId: routine.id,
             },
             rest: null,
@@ -374,8 +385,35 @@ export const useWorkout = create<WorkoutState>()(
 
         removeExercise: (weId) =>
           set((s) =>
-            s.active ? { active: { ...s.active, exercises: s.active.exercises.filter((ex) => ex.id !== weId) } } : {},
+            s.active
+              ? { active: { ...s.active, exercises: normalizeSupersets(s.active.exercises.filter((ex) => ex.id !== weId)) } }
+              : {},
           ),
+
+        moveExercise: (weId, delta) =>
+          set((s) => {
+            if (!s.active) return {};
+            const list = [...s.active.exercises];
+            const i = list.findIndex((ex) => ex.id === weId);
+            const j = i + delta;
+            if (i < 0 || j < 0 || j >= list.length) return {};
+            [list[i], list[j]] = [list[j], list[i]];
+            return { active: { ...s.active, exercises: normalizeSupersets(list) } };
+          }),
+
+        linkNext: (weId) =>
+          set((s) => {
+            if (!s.active) return {};
+            const i = s.active.exercises.findIndex((ex) => ex.id === weId);
+            return { active: { ...s.active, exercises: linkWithNext(s.active.exercises, i) } };
+          }),
+
+        unlink: (weId) =>
+          set((s) => {
+            if (!s.active) return {};
+            const i = s.active.exercises.findIndex((ex) => ex.id === weId);
+            return { active: { ...s.active, exercises: unlinkSuperset(s.active.exercises, i) } };
+          }),
 
         setNotes: (weId, notes) => updateExercise(weId, (ex) => ({ ...ex, notes: notes.slice(0, 500) })),
         toggleNotes: (weId) => updateExercise(weId, (ex) => ({ ...ex, showNotes: !ex.showNotes })),
@@ -441,7 +479,10 @@ export const useWorkout = create<WorkoutState>()(
           if (!isComplete(values, ex.tracking)) return false;
 
           updateSet(weId, setId, (s) => ({ ...s, values, done: true, completedAt: new Date().toISOString() }));
-          if (ex.restSeconds > 0) {
+          // superset : on enchaîne avec l'exercice suivant du groupe, le repos vient après le dernier
+          if (active && chainsToNext(active.exercises, active.exercises.indexOf(ex))) {
+            set({ rest: null });
+          } else if (ex.restSeconds > 0) {
             set({ rest: { endsAt: Date.now() + ex.restSeconds * 1000, total: ex.restSeconds } });
           }
           return true;
@@ -488,6 +529,15 @@ export const useWorkout = create<WorkoutState>()(
           if (!active) return { ok: false, reason: 'nothing' };
           const payload = toPayload(active, name, new Date().toISOString());
           if (!payload.exercises.length) return { ok: false, reason: 'nothing' };
+          // cycle : garde les séries d'avant la décharge pour reprendre ensuite au bon niveau
+          const history = get().history;
+          const before: Record<string, HistorySet[]> = {};
+          for (const ex of active.exercises) before[ex.exerciseId] = history[ex.exerciseId]?.lastSets ?? [];
+          useCycle.getState().noteWorkout(
+            active.userId,
+            payload.exercises.map((e) => e.exercise_id),
+            before,
+          );
           set((s) => ({
             active: null,
             rest: null,

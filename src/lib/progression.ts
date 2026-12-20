@@ -39,8 +39,11 @@ export function rangeFromNotes(notes: string): [number, number] | null {
 export type Suggestion = {
   weight: number;
   reps: number;
-  /** increase : on monte la charge ; reps : même charge, une répétition de plus ; hold : on consolide */
-  kind: 'increase' | 'reps' | 'hold';
+  /**
+   * increase : on monte la charge ; reps : même charge, une répétition de plus ; hold : on consolide ;
+   * deload : semaine de décharge, charge allégée
+   */
+  kind: 'increase' | 'reps' | 'hold' | 'deload';
   /** écart avec la dernière charge de travail, en kg */
   delta: number;
 };
@@ -65,6 +68,26 @@ export function suggestNext(lastSets: HistorySet[], range: [number, number], equ
   const worst = Math.min(...atTop);
   if (worst < low) return { weight: top, reps: low, kind: 'hold', delta: 0 };
   return { weight: top, reps: Math.min(high, worst + 1), kind: 'reps', delta: 0 };
+}
+
+/** Part de la charge gardée pendant la semaine de décharge. */
+export const DELOAD_FACTOR = 0.85;
+
+/**
+ * Cible de la semaine de décharge : environ 85 % de la dernière charge de travail, mêmes répétitions,
+ * arrondie au matériel. Le delta (négatif) indique la baisse en kg.
+ */
+export function deloadTarget(lastSets: HistorySet[], equipment: string): Suggestion | null {
+  const working = lastSets.filter(
+    (s) => s.set_type !== 'warmup' && s.weight_kg !== null && s.reps !== null && Number(s.reps) > 0,
+  );
+  if (!working.length) return null;
+  const top = Math.max(...working.map((s) => Number(s.weight_kg)));
+  const reps = Math.max(...working.filter((s) => Number(s.weight_kg) === top).map((s) => Number(s.reps)));
+  if (top <= 0) return { weight: 0, reps, kind: 'deload', delta: 0 };
+  const step = weightStep(equipment);
+  const weight = Math.max(step, Math.round((top * DELOAD_FACTOR) / step) * step);
+  return { weight: round(Math.min(weight, top)), reps, kind: 'deload', delta: round(Math.min(weight, top) - top) };
 }
 
 export type WarmupSet = { weight: number; reps: number };

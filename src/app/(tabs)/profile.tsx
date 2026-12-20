@@ -17,6 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { supportedLanguages, type Language } from '@/i18n';
 import { useAuth } from '@/lib/auth-context';
 import { fetchMeasurements, type Measurement } from '@/lib/body';
+import { CYCLE_LENGTHS, cycleStatus, useCycle, useUserCycle } from '@/lib/cycle';
 import { formatMinutes } from '@/lib/feed';
 import { usePrefs } from '@/lib/prefs';
 import { TRAINING_GOALS } from '@/lib/progression';
@@ -62,7 +63,11 @@ export default function ProfileScreen() {
   const [stats, setStats] = useState<ProfileStats | null>(null);
   // undefined = pas encore chargé, null = aucune pesée
   const [lastWeight, setLastWeight] = useState<Measurement | null | undefined>(undefined);
-  const [sheet, setSheet] = useState<'name' | 'photo' | 'language' | 'goal' | 'training' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<
+    'name' | 'photo' | 'language' | 'goal' | 'training' | 'cycle' | 'delete' | null
+  >(null);
+  const cycle = useUserCycle(userId);
+  const cycleNow = cycleStatus(cycle);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -259,6 +264,18 @@ export default function ProfileScreen() {
             value={t(`profile.trainingGoalShort.${trainingGoal}`)}
             onPress={() => setSheet('training')}
           />
+          <Row
+            icon="calendar-outline"
+            label={t('cycle.title')}
+            value={
+              cycleNow
+                ? cycleNow.done
+                  ? t('cycle.doneShort')
+                  : t('cycle.weekOf', { week: cycleNow.week, weeks: cycleNow.weeks })
+                : t('cycle.none')
+            }
+            onPress={() => setSheet('cycle')}
+          />
         </Section>
 
         {/* Données */}
@@ -354,6 +371,33 @@ export default function ProfileScreen() {
               }}
             />
           ))}
+        </Sheet>
+
+        <Sheet visible={sheet === 'cycle'} onClose={() => setSheet(null)} title={t('cycle.title')}>
+          <Text tone="ink2" style={styles.sheetHint}>
+            {t('cycle.hint')}
+          </Text>
+          {CYCLE_LENGTHS.map((w) => (
+            <SheetAction
+              key={w}
+              label={t('cycle.option', { weeks: w, work: w - 1 })}
+              selected={cycle?.weeks === w && !cycleNow?.done}
+              onPress={() => {
+                if (userId) useCycle.getState().start(userId, w);
+                setSheet(null);
+              }}
+            />
+          ))}
+          {cycle ? (
+            <SheetAction
+              label={t('cycle.stop')}
+              icon="close-circle-outline"
+              onPress={() => {
+                useCycle.getState().stop();
+                setSheet(null);
+              }}
+            />
+          ) : null}
         </Sheet>
 
         {sheet === 'delete' ? <DeleteSheet onClose={() => setSheet(null)} /> : null}

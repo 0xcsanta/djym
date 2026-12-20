@@ -14,7 +14,14 @@ export type LoggedSet = {
   distance_m: number | null;
 };
 
-export type LoggedExercise = { id: string; exercise_id: string; position: number; notes: string | null; sets: LoggedSet[] };
+export type LoggedExercise = {
+  id: string;
+  exercise_id: string;
+  position: number;
+  notes: string | null;
+  superset_group: number | null;
+  sets: LoggedSet[];
+};
 
 export type LoggedWorkout = {
   id: string;
@@ -26,7 +33,7 @@ export type LoggedWorkout = {
 };
 
 const SELECT =
-  'id, name, notes, started_at, ended_at, workout_exercises (id, exercise_id, position, notes, ' +
+  'id, name, notes, started_at, ended_at, workout_exercises (id, exercise_id, position, notes, superset_group, ' +
   'sets (position, set_type, weight_kg, reps, duration_seconds, distance_m))';
 
 const num = (v: number | string | null) => (v === null ? null : Number(v));

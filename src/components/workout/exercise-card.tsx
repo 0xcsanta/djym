@@ -10,9 +10,10 @@ import { Text } from '@/components/ui/text';
 import { COLUMNS, SetRow } from '@/components/workout/set-row';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useCycle } from '@/lib/cycle';
 import { mediaUrls, useLibraryExercise } from '@/lib/exercises';
 import { usePrefs } from '@/lib/prefs';
-import { GOAL_RANGES, rangeFromNotes, suggestNext, warmupSets } from '@/lib/progression';
+import { deloadTarget, GOAL_RANGES, rangeFromNotes, suggestNext, warmupSets } from '@/lib/progression';
 import { formatNumber, formatRest, parseNumber } from '@/lib/workout-math';
 import {
   FIELDS,
@@ -25,12 +26,37 @@ import {
 
 const SET_TYPES: SetType[] = ['normal', 'warmup', 'drop', 'failure'];
 
-export function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
+type Props = {
+  exercise: WorkoutExercise;
+  isFirst: boolean;
+  isLast: boolean;
+  inSuperset: boolean;
+  /** déjà relié à l'exercice suivant */
+  linkedToNext: boolean;
+  /** semaine de décharge du cycle */
+  deload: boolean;
+};
+
+export function ExerciseCard({ exercise, isFirst, isLast, inSuperset, linkedToNext, deload }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const history = useWorkout((s) => s.history[exercise.exerciseId]);
-  const { addSet, removeSet, setType, setRestSeconds, setNotes, toggleNotes, removeExercise, applyTarget, addWarmup } =
-    useWorkout.getState();
+  // séries d'avant la décharge, si elle vient d'avoir lieu : la progression repart de là
+  const resume = useCycle((s) => s.resume[exercise.exerciseId]);
+  const {
+    addSet,
+    removeSet,
+    setType,
+    setRestSeconds,
+    setNotes,
+    toggleNotes,
+    removeExercise,
+    moveExercise,
+    linkNext,
+    unlink,
+    applyTarget,
+    addWarmup,
+  } = useWorkout.getState();
   const trainingGoal = usePrefs((s) => s.trainingGoal);
   const [targetApplied, setTargetApplied] = useState(false);
   const [typeFor, setTypeFor] = useState<string | null>(null);
@@ -71,8 +97,13 @@ export function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
   const range: [number, number] =
     rangeFromNotes(exercise.notes) ??
     (exercise.targetReps ? [exercise.targetReps, exercise.targetReps] : GOAL_RANGES[trainingGoal]);
+  const basis = resume ?? history?.lastSets;
   const suggestion =
-    exercise.tracking === 'weight_reps' && history ? suggestNext(history.lastSets, range, exercise.equipment) : null;
+    exercise.tracking === 'weight_reps' && basis
+      ? deload
+        ? deloadTarget(basis, exercise.equipment)
+        : suggestNext(basis, range, exercise.equipment)
+      : null;
   const started = exercise.sets.some((s) => s.done && s.type !== 'warmup');
   const showTarget = !!suggestion && !started && !targetApplied;
   const fmtKg = (n: number) => formatNumber(n, lang);
@@ -143,7 +174,11 @@ export function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
 
       {showTarget && suggestion ? (
         <View style={[styles.target, { backgroundColor: theme.tabActive, borderColor: theme.glassLine }]}>
-          <Ionicons name={suggestion.kind === 'increase' ? 'trending-up' : 'bulb-outline'} size={20} color={theme.accentText} />
+          <Ionicons
+            name={suggestion.kind === 'increase' ? 'trending-up' : suggestion.kind === 'deload' ? 'leaf-outline' : 'bulb-outline'}
+            size={20}
+            color={theme.accentText}
+          />
           <View style={styles.flex}>
             <Text variant="label" style={{ color: theme.accentText, fontFamily: Fonts.bold }}>
               {t('workout.target', { weight: fmtKg(suggestion.weight), reps: suggestion.reps })}
@@ -151,9 +186,11 @@ export function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
             <Text variant="caption" tone="ink2">
               {suggestion.kind === 'increase'
                 ? t('workout.targetIncrease', { delta: fmtKg(suggestion.delta) })
-                : suggestion.kind === 'reps'
+                : suggestion.kind === 'deload'
+                  ? t('workout.targetDeload')
+                  : suggestion.kind === 'reps'
                   ? t('workout.targetReps')
-                  : t('workout.targetHold')}
+                    : t('workout.targetHold')}
             </Text>
           </View>
           <Pressable
@@ -277,6 +314,46 @@ export function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
             setMenuOpen(false);
           }}
         />
+        {!isFirst ? (
+          <SheetAction
+            label={t('routines.editor.moveUp')}
+            icon="arrow-up"
+            onPress={() => {
+              setMenuOpen(false);
+              moveExercise(exercise.id, -1);
+            }}
+          />
+        ) : null}
+        {!isLast ? (
+          <SheetAction
+            label={t('routines.editor.moveDown')}
+            icon="arrow-down"
+            onPress={() => {
+              setMenuOpen(false);
+              moveExercise(exercise.id, 1);
+            }}
+          />
+        ) : null}
+        {!isLast && !linkedToNext ? (
+          <SheetAction
+            label={t('superset.linkNext')}
+            icon="link-outline"
+            onPress={() => {
+              setMenuOpen(false);
+              linkNext(exercise.id);
+            }}
+          />
+        ) : null}
+        {inSuperset ? (
+          <SheetAction
+            label={t('superset.unlink')}
+            icon="unlink-outline"
+            onPress={() => {
+              setMenuOpen(false);
+              unlink(exercise.id);
+            }}
+          />
+        ) : null}
         <SheetAction
           label={t('workout.removeExercise')}
           icon="trash-outline"

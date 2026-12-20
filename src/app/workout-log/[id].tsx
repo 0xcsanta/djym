@@ -22,6 +22,7 @@ import {
   type LoggedSet,
   type LoggedWorkout,
 } from '@/lib/feed';
+import { supersetInfo } from '@/lib/superset';
 import { formatNumber } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
@@ -129,6 +130,11 @@ export default function WorkoutLogScreen() {
     );
   }
 
+  const groups = supersetInfo(
+    workout.workout_exercises.map((e) => ({ superset: e.superset_group })),
+    theme.primary,
+  );
+
   const volume = workoutVolume(workout);
   const date = new Intl.DateTimeFormat(lang, {
     weekday: 'long',
@@ -162,12 +168,24 @@ export default function WorkoutLogScreen() {
           </Text>
         ) : null}
 
-        {workout.workout_exercises.map((ex) => {
+        {workout.workout_exercises.map((ex, exIndex) => {
+          const group = groups[exIndex];
           const lib = byId.get(ex.exercise_id);
           const tracking: Tracking = lib?.tracking ?? 'weight_reps';
           const media = mediaUrls(lib);
           return (
-            <View key={ex.id} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+            <View
+              key={ex.id}
+              style={[
+                styles.card,
+                { backgroundColor: theme.surface, borderColor: theme.line },
+                group ? { borderLeftWidth: 4, borderLeftColor: group.color } : null,
+              ]}>
+              {group ? (
+                <Text variant="caption" style={{ color: group.color, fontFamily: Fonts.bold }}>
+                  {t(group.size >= 3 ? 'superset.circuit' : 'superset.superset', { letter: group.letter, count: group.size })}
+                </Text>
+              ) : null}
               <Pressable
                 onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: ex.exercise_id } })}
                 disabled={!lib}
