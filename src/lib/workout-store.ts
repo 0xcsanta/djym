@@ -76,6 +76,20 @@ export type ExerciseHistory = {
 
 type Pending = { userId: string; payload: Record<string, unknown>; lastError?: string };
 
+/** Bilan de la séance qu'on vient de terminer (écran de fin et carte à partager). */
+export type FinishedSummary = {
+  id: string;
+  userId: string;
+  name: string;
+  startedAt: string;
+  endedAt: string;
+  volume: number;
+  sets: number;
+  exercises: number;
+  /** meilleur record de chaque exercice battu pendant la séance (1RM estimé, kg) */
+  records: { names: { fr: string; en: string }; e1rm: number }[];
+};
+
 type Rest = { endsAt: number; total: number };
 
 type FinishResult = { ok: true } | { ok: false; reason: 'nothing' };
@@ -88,6 +102,9 @@ type WorkoutState = {
   pending: Pending[];
   /** message à afficher après l'enregistrement (non conservé) */
   flash: 'saved' | 'savedOffline' | null;
+  /** bilan de la dernière séance terminée, affiché une fois */
+  lastFinished: FinishedSummary | null;
+  clearLastFinished: () => void;
 
   start: (userId: string, name: string) => void;
   /** Séance pré-remplie avec les exercices et les séries cibles d'une routine. */
@@ -232,6 +249,27 @@ function toPayload(w: ActiveWorkout, name: string, endedAt: string) {
   };
 }
 
+function summarize(w: ActiveWorkout, name: string, endedAt: string): FinishedSummary {
+  let volume = 0;
+  let sets = 0;
+  let exercises = 0;
+  const records: FinishedSummary['records'] = [];
+  for (const ex of w.exercises) {
+    const done = ex.sets.filter((s) => s.done && isComplete(s.values, ex.tracking));
+    if (!done.length) continue;
+    exercises += 1;
+    sets += done.length;
+    let best: number | null = null;
+    for (const s of done) {
+      if (ex.tracking === 'weight_reps') volume += (parseNumber(s.values.weight) ?? 0) * (parseNumber(s.values.reps) ?? 0);
+      const e = s.record ? setE1rm(s) : null;
+      if (e !== null && (best === null || e > best)) best = e;
+    }
+    if (best !== null) records.push({ names: ex.names, e1rm: round(best, 1) });
+  }
+  return { id: w.id, userId: w.userId, name, startedAt: w.startedAt, endedAt, volume, sets, exercises, records };
+}
+
 let syncing = false;
 
 // ---------------------------------------------------------------------------
@@ -264,12 +302,15 @@ export const useWorkout = create<WorkoutState>()(
         restPrefs: {},
         pending: [],
         flash: null,
+        lastFinished: null,
+        clearLastFinished: () => set({ lastFinished: null }),
 
         start: (userId, name) =>
           set({
             active: { id: randomUUID(), userId, name, startedAt: new Date().toISOString(), exercises: [] },
             rest: null,
             flash: null,
+            lastFinished: null,
           }),
 
         startFromRoutine: (userId, routine, library) => {
@@ -304,6 +345,7 @@ export const useWorkout = create<WorkoutState>()(
             },
             rest: null,
             flash: null,
+            lastFinished: null,
           });
           void get().loadHistory(exercises.map((e) => e.exerciseId));
         },
@@ -451,6 +493,7 @@ export const useWorkout = create<WorkoutState>()(
             rest: null,
             pending: [...s.pending, { userId: active.userId, payload }],
             flash: null,
+            lastFinished: summarize(active, payload.name, payload.ended_at),
           }));
           void get()
             .sync(active.userId)
@@ -491,7 +534,14 @@ export const useWorkout = create<WorkoutState>()(
       name: 'djym-workout',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ active, rest, history, restPrefs, pending }) => ({ active, rest, history, restPrefs, pending }),
+      partialize: ({ active, rest, history, restPrefs, pending, lastFinished }) => ({
+        active,
+        rest,
+        history,
+        restPrefs,
+        pending,
+        lastFinished,
+      }),
     },
   ),
 );

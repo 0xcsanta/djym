@@ -59,3 +59,17 @@ export async function deleteMeasurement(id: string): Promise<boolean> {
   const { error } = await supabase.from('body_measurements').delete().eq('id', id);
   return !error;
 }
+
+/** Dernier poids noté (kg), ou null s'il n'y en a pas ou hors ligne. */
+export async function fetchLatestWeight(): Promise<number | null> {
+  const { data, error } = await supabase
+    .from('body_measurements')
+    .select('weight_kg')
+    .not('weight_kg', 'is', null)
+    .order('measured_on', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return num(data.weight_kg as number | string | null);
+}

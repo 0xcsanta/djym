@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -52,6 +52,27 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const [finishError, setFinishError] = useState<string | null>(null);
   const stats = useMemo(() => summary(workout), [workout]);
   const lang = i18n.language;
+  const [recordToast, setRecordToast] = useState<string | null>(null);
+  const recordCounts = useRef<Record<string, number> | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
+
+  // nouveau record validé : bandeau quelques secondes + vibration
+  useEffect(() => {
+    const counts: Record<string, number> = {};
+    for (const ex of workout.exercises) counts[ex.id] = ex.sets.filter((s) => s.done && s.record).length;
+    const prev = recordCounts.current;
+    recordCounts.current = counts;
+    if (!prev) return;
+    const ex = workout.exercises.find((e) => counts[e.id] > (prev[e.id] ?? 0));
+    if (!ex) return;
+    setRecordToast(lang.startsWith('fr') ? ex.names.fr : ex.names.en);
+    Vibration.vibrate([0, 80, 60, 80]);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setRecordToast(null), 3500);
+  }, [workout.exercises, lang]);
   const elapsed = formatElapsed(now - new Date(workout.startedAt).getTime());
 
   // au retour dans l'app : « Dernière fois » et records à jour si le réseau est là
@@ -142,6 +163,23 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
         </ScrollView>
 
         <RestBar />
+
+        {recordToast ? (
+          <View
+            pointerEvents="none"
+            accessibilityLiveRegion="polite"
+            style={[styles.toast, { top: insets.top + 64, backgroundColor: theme.warmup }]}>
+            <Ionicons name="trophy" size={20} color="#1A1400" />
+            <View style={styles.flexShrink}>
+              <Text variant="bodyStrong" style={styles.toastText}>
+                {t('workout.recordToast')}
+              </Text>
+              <Text variant="caption" style={styles.toastText} numberOfLines={1}>
+                {recordToast}
+              </Text>
+            </View>
+          </View>
+        ) : null}
       </View>
 
       <ExercisePicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onAdd={addExercises} />
@@ -201,6 +239,21 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  flexShrink: { flexShrink: 1 },
+  toast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    zIndex: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    maxWidth: '90%',
+    boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+  },
+  toastText: { color: '#1A1400' },
   inner: { flex: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   tabular: { fontVariant: ['tabular-nums'] },
   minimize: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
