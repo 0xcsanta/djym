@@ -7,9 +7,7 @@
     <meta name="theme-color" content="#07090D" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <!-- « black » et pas « black-translucent » : avec la barre transparente, iOS 26 décale l'app sous l'heure
-         et laisse une bande vide en bas (bug WebKit 313800). -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="djym" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
@@ -24,12 +22,6 @@
            sous l'app et colore la barre d'état d'après ce fond. Sans ça, elles sont blanches. */
         background-color: #07090d;
       }
-      @media (display-mode: standalone) {
-        html,
-        body {
-          min-height: 100vh;
-        }
-      }
       /* These styles disable body scrolling if you are using <ScrollView> */
       body {
         overflow: hidden;
@@ -42,6 +34,13 @@
       }
     </style>
     <script>
+      // PWA installée sur iPhone : iOS 26 donne à la page une hauteur plus petite que l'écran
+      // (bug WebKit 313800), ce qui laisse une bande vide en bas. On lui donne la hauteur de l'écran ;
+      // l'app gère elle-même les marges sous l'heure et au-dessus de la barre d'accueil.
+      if (navigator.standalone === true) {
+        document.documentElement.style.height = screen.height + 'px';
+      }
+
       // Le service worker (cache hors ligne) n'existe qu'après `npm run build:web`.
       if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
         window.addEventListener('load', function () {

@@ -5,7 +5,9 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WebSafeAreaFix } from '@/components/ui/web-safe-area';
 import { FontFiles } from '@/constants/theme';
@@ -79,9 +81,41 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="auth-callback" />
         <Stack.Screen name="privacy" />
       </Stack>
+      <StatusBarShield color={theme.bg} />
     </ThemeProvider>
   );
 }
+
+/**
+ * Bandeau plein derrière l'heure et la batterie : ce qui défile passe dessous au lieu d'apparaître
+ * sous les icônes de l'iPhone. Tout l'écran commence donc sous la barre d'état.
+ */
+function StatusBarShield({ color }: { color: string }) {
+  const { top } = useSafeAreaInsets();
+  if (!top) return null;
+  const height = top + SHIELD_FADE;
+  return (
+    <View pointerEvents="none" style={[styles.shield, { height }]}>
+      {/* plein sous l'heure, puis un fondu court : pas de cassure nette quand le contenu passe dessous */}
+      <Svg width="100%" height={height}>
+        <Defs>
+          <LinearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color} stopOpacity={1} />
+            <Stop offset={top / height} stopColor={color} stopOpacity={1} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height={height} fill="url(#shield)" />
+      </Svg>
+    </View>
+  );
+}
+
+const SHIELD_FADE = 14;
+
+const styles = StyleSheet.create({
+  shield: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1000 },
+});
 
 /** Attend la lecture des réglages (thème) pour ne pas afficher un thème puis l'autre. */
 function usePrefsHydrated() {

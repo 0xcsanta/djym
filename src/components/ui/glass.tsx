@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/hooks/use-theme';
@@ -20,12 +21,14 @@ export function useGlow(radius = 28): ViewStyle {
 /** Halo fixe en haut de l'écran, à placer en premier enfant d'un conteneur plein écran. */
 export function ScreenGlow() {
   const theme = useTheme();
+  // le halo part du bas de la barre d'état : sous l'heure, il serait caché par le bandeau plein
+  const { top } = useSafeAreaInsets();
   return (
-    <View style={styles.glow} pointerEvents="none">
+    <View style={[styles.glow, { top }]} pointerEvents="none">
       <Svg width="100%" height="100%">
         <Defs>
           <RadialGradient id="halo" cx="28%" cy="0%" rx="85%" ry="75%" fx="28%" fy="0%">
-            <Stop offset="0" stopColor={theme.primary} stopOpacity={0.26} />
+            <Stop offset="0" stopColor={theme.primary} stopOpacity={0.2} />
             <Stop offset="0.55" stopColor={theme.primary} stopOpacity={0.06} />
             <Stop offset="1" stopColor={theme.primary} stopOpacity={0} />
           </RadialGradient>
@@ -75,6 +78,6 @@ export const glassBlur = BLUR;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 560 },
+  glow: { position: 'absolute', left: 0, right: 0, height: 560 },
   card: { borderWidth: 1, borderRadius: 26, padding: 18, gap: 16 },
 });
