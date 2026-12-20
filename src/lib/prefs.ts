@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { ThemeName } from '@/constants/theme';
 import type { Language } from '@/i18n';
+import type { TrainingGoal } from '@/lib/progression';
 
 type Prefs = {
   /** objectif de séances par semaine (anneau de l'accueil) */
@@ -15,6 +16,9 @@ type Prefs = {
   /** langue choisie dans le profil ; null = langue du téléphone */
   language: Language | null;
   setLanguage: (l: Language) => void;
+  /** objectif d'entraînement : règle la fourchette de répétitions des charges suggérées */
+  trainingGoal: TrainingGoal;
+  setTrainingGoal: (g: TrainingGoal) => void;
 };
 
 export const usePrefs = create<Prefs>()(
@@ -26,12 +30,14 @@ export const usePrefs = create<Prefs>()(
       setTheme: (theme) => set({ theme }),
       language: null,
       setLanguage: (language) => set({ language }),
+      trainingGoal: 'hypertrophy',
+      setTrainingGoal: (trainingGoal) => set({ trainingGoal }),
     }),
     {
       name: 'djym-prefs',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ weeklyGoal, theme, language }) => ({ weeklyGoal, theme, language }),
+      partialize: ({ weeklyGoal, theme, language, trainingGoal }) => ({ weeklyGoal, theme, language, trainingGoal }),
     },
   ),
 );

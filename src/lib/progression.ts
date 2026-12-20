@@ -1,0 +1,97 @@
+/**
+ * Progression automatique (« double progression ») et échauffement.
+ * On reste dans une fourchette de répétitions ; quand toutes les séries de travail atteignent
+ * le haut de la fourchette, on ajoute un petit poids et on repart du bas de la fourchette.
+ */
+import type { HistorySet } from '@/lib/workout-store';
+
+export type TrainingGoal = 'strength' | 'hypertrophy' | 'endurance';
+export const TRAINING_GOALS: TrainingGoal[] = ['strength', 'hypertrophy', 'endurance'];
+
+/** Fourchettes de répétitions courantes pour chaque objectif. */
+export const GOAL_RANGES: Record<TrainingGoal, [number, number]> = {
+  strength: [3, 6],
+  hypertrophy: [8, 12],
+  endurance: [15, 20],
+};
+
+/** Plus petit écart de charge disponible selon le matériel, en kg. */
+export function weightStep(equipment: string): number {
+  switch (equipment) {
+    case 'dumbbell':
+      return 2;
+    case 'kettlebell':
+      return 4;
+    default:
+      return 2.5;
+  }
+}
+
+/** Fourchette écrite dans la note de l'exercice (« Objectif : 8–10 répétitions »). */
+export function rangeFromNotes(notes: string): [number, number] | null {
+  const m = /(\d{1,2})\s*[–-]\s*(\d{1,2})/.exec(notes);
+  if (!m) return null;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  return a >= 1 && b >= a && b <= 50 ? [a, b] : null;
+}
+
+export type Suggestion = {
+  weight: number;
+  reps: number;
+  /** increase : on monte la charge ; reps : même charge, une répétition de plus ; hold : on consolide */
+  kind: 'increase' | 'reps' | 'hold';
+  /** écart avec la dernière charge de travail, en kg */
+  delta: number;
+};
+
+/**
+ * Prochaine cible d'après la dernière séance de l'exercice.
+ * Renvoie null s'il n'y a pas de séance précédente avec charge et répétitions.
+ */
+export function suggestNext(lastSets: HistorySet[], range: [number, number], equipment: string): Suggestion | null {
+  const working = lastSets.filter(
+    (s) => s.set_type !== 'warmup' && s.weight_kg !== null && s.reps !== null && Number(s.reps) > 0,
+  );
+  if (!working.length) return null;
+  const top = Math.max(...working.map((s) => Number(s.weight_kg)));
+  const atTop = working.filter((s) => Number(s.weight_kg) === top).map((s) => Number(s.reps));
+  const [low, high] = range;
+
+  if (atTop.every((r) => r >= high)) {
+    const step = top === 0 ? 0 : weightStep(equipment);
+    return { weight: round(top + step), reps: low, kind: step ? 'increase' : 'reps', delta: step };
+  }
+  const worst = Math.min(...atTop);
+  if (worst < low) return { weight: top, reps: low, kind: 'hold', delta: 0 };
+  return { weight: top, reps: Math.min(high, worst + 1), kind: 'reps', delta: 0 };
+}
+
+export type WarmupSet = { weight: number; reps: number };
+
+/**
+ * Séries d'échauffement avant une charge de travail : 40 % × 8, 60 % × 5, 80 % × 3,
+ * arrondies au matériel. À la barre, on commence par la barre seule (20 kg).
+ */
+export function warmupSets(workWeight: number, equipment: string): WarmupSet[] {
+  if (workWeight <= 0) return [];
+  const step = weightStep(equipment);
+  const bar = equipment === 'barbell' ? 20 : 0;
+  const steps: [number, number][] = [
+    [0.4, 8],
+    [0.6, 5],
+    [0.8, 3],
+  ];
+  const out: WarmupSet[] = [];
+  if (bar && workWeight > bar + step) out.push({ weight: bar, reps: 10 });
+  for (const [pct, reps] of steps) {
+    const w = Math.max(bar, Math.round((workWeight * pct) / step) * step);
+    const last = out[out.length - 1]?.weight ?? 0;
+    if (w > last && w < workWeight) out.push({ weight: round(w), reps });
+  }
+  return out;
+}
+
+function round(n: number) {
+  return Math.round(n * 100) / 100;
+}

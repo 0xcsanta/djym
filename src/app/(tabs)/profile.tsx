@@ -19,6 +19,7 @@ import { useAuth } from '@/lib/auth-context';
 import { fetchMeasurements, type Measurement } from '@/lib/body';
 import { formatMinutes } from '@/lib/feed';
 import { usePrefs } from '@/lib/prefs';
+import { TRAINING_GOALS } from '@/lib/progression';
 import {
   deleteAccount,
   exportData,
@@ -55,12 +56,13 @@ export default function ProfileScreen() {
   const cameraGlow = useGlow(16);
   const currentTheme = usePrefs((s) => s.theme);
   const goal = usePrefs((s) => s.weeklyGoal);
+  const trainingGoal = usePrefs((s) => s.trainingGoal);
   const currentLang: Language = lang.startsWith('fr') ? 'fr' : 'en';
 
   const [stats, setStats] = useState<ProfileStats | null>(null);
   // undefined = pas encore chargé, null = aucune pesée
   const [lastWeight, setLastWeight] = useState<Measurement | null | undefined>(undefined);
-  const [sheet, setSheet] = useState<'name' | 'photo' | 'language' | 'goal' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'name' | 'photo' | 'language' | 'goal' | 'training' | 'delete' | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -251,6 +253,12 @@ export default function ProfileScreen() {
             value={t('home.goalOption', { count: goal })}
             onPress={() => setSheet('goal')}
           />
+          <Row
+            icon="barbell-outline"
+            label={t('profile.trainingGoal')}
+            value={t(`profile.trainingGoalShort.${trainingGoal}`)}
+            onPress={() => setSheet('training')}
+          />
         </Section>
 
         {/* Données */}
@@ -325,6 +333,23 @@ export default function ProfileScreen() {
               selected={goal === n}
               onPress={() => {
                 usePrefs.getState().setWeeklyGoal(n);
+                setSheet(null);
+              }}
+            />
+          ))}
+        </Sheet>
+
+        <Sheet visible={sheet === 'training'} onClose={() => setSheet(null)} title={t('profile.trainingGoal')}>
+          <Text tone="ink2" style={styles.sheetHint}>
+            {t('profile.trainingGoalHint')}
+          </Text>
+          {TRAINING_GOALS.map((g) => (
+            <SheetAction
+              key={g}
+              label={t(`profile.trainingGoals.${g}`)}
+              selected={trainingGoal === g}
+              onPress={() => {
+                usePrefs.getState().setTrainingGoal(g);
                 setSheet(null);
               }}
             />
@@ -482,6 +507,7 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  sheetHint: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
   upper: { textTransform: 'uppercase', letterSpacing: 0.6 },

@@ -28,6 +28,7 @@ import {
   weekStart,
   type LoggedWorkout,
 } from '@/lib/feed';
+import { useHomeCache } from '@/lib/home-cache';
 import { usePrefs } from '@/lib/prefs';
 import { useProfile } from '@/lib/profile';
 import { formatNumber } from '@/lib/workout-math';
@@ -58,8 +59,13 @@ export default function HomeScreen() {
   const tabSpace = useTabBarSpace();
   const lang = i18n.language;
 
-  const [period, setPeriod] = useState<LoggedWorkout[] | null>(null);
-  const [recent, setRecent] = useState<LoggedWorkout[] | null>(null);
+  const [freshPeriod, setPeriod] = useState<LoggedWorkout[] | null>(null);
+  const [freshRecent, setRecent] = useState<LoggedWorkout[] | null>(null);
+  // en attendant la réponse de Supabase : derniers chiffres gardés sur l'appareil
+  const cachedPeriod = useHomeCache((s) => (s.userId === userId ? s.period : null));
+  const cachedRecent = useHomeCache((s) => (s.userId === userId ? s.recent : null));
+  const period = freshPeriod ?? cachedPeriod;
+  const recent = freshRecent ?? cachedRecent;
   const [limit, setLimit] = useState(PAGE);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -76,7 +82,8 @@ export default function HomeScreen() {
     setFailed(false);
     setPeriod(p);
     setRecent(r);
-  }, []);
+    if (userId) useHomeCache.getState().save(userId, p, r.slice(0, PAGE));
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {

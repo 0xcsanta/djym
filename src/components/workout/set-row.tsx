@@ -7,6 +7,7 @@ import { Text } from '@/components/ui/text';
 import { PlateStrip } from '@/components/workout/plate-strip';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { primeBeep } from '@/lib/beep';
 import { formatNumber, parseNumber } from '@/lib/workout-math';
 import {
   FIELDS,
@@ -43,6 +44,7 @@ export function SetRow({ exercise, set, label, previous, previousText, onPressLa
   const labelColor = set.type === 'warmup' ? theme.warmup : set.type === 'normal' ? theme.ink : theme.danger;
 
   const onCheck = () => {
+    primeBeep(); // le son de fin de repos doit être autorisé par un geste (iOS)
     const ok = toggleDone(exercise.id, set.id);
     if (!ok) {
       setShake(true);

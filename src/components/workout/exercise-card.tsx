@@ -11,7 +11,9 @@ import { COLUMNS, SetRow } from '@/components/workout/set-row';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { mediaUrls, useLibraryExercise } from '@/lib/exercises';
-import { formatNumber, formatRest } from '@/lib/workout-math';
+import { usePrefs } from '@/lib/prefs';
+import { GOAL_RANGES, rangeFromNotes, suggestNext, warmupSets } from '@/lib/progression';
+import { formatNumber, formatRest, parseNumber } from '@/lib/workout-math';
 import {
   FIELDS,
   previousValues,
@@ -27,7 +29,10 @@ export function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const history = useWorkout((s) => s.history[exercise.exerciseId]);
-  const { addSet, removeSet, setType, setRestSeconds, setNotes, toggleNotes, removeExercise } = useWorkout.getState();
+  const { addSet, removeSet, setType, setRestSeconds, setNotes, toggleNotes, removeExercise, applyTarget, addWarmup } =
+    useWorkout.getState();
+  const trainingGoal = usePrefs((s) => s.trainingGoal);
+  const [targetApplied, setTargetApplied] = useState(false);
   const [typeFor, setTypeFor] = useState<string | null>(null);
   const [restOpen, setRestOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -61,6 +66,24 @@ export function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
   };
 
   const selectedSet = exercise.sets.find((s) => s.id === typeFor);
+
+  // charge suggérée : fourchette de la note (programmes), sinon reps cibles de la routine, sinon objectif choisi
+  const range: [number, number] =
+    rangeFromNotes(exercise.notes) ??
+    (exercise.targetReps ? [exercise.targetReps, exercise.targetReps] : GOAL_RANGES[trainingGoal]);
+  const suggestion =
+    exercise.tracking === 'weight_reps' && history ? suggestNext(history.lastSets, range, exercise.equipment) : null;
+  const started = exercise.sets.some((s) => s.done && s.type !== 'warmup');
+  const showTarget = !!suggestion && !started && !targetApplied;
+  const fmtKg = (n: number) => formatNumber(n, lang);
+
+  // échauffement : à partir de la charge de travail prévue
+  const firstWork = exercise.sets.find((s) => s.type !== 'warmup');
+  const workWeight = parseNumber(firstWork?.values.weight) ?? suggestion?.weight ?? null;
+  const warmups =
+    exercise.tracking === 'weight_reps' && exercise.equipment !== 'bodyweight' && workWeight
+      ? warmupSets(workWeight, exercise.equipment)
+      : [];
 
   return (
     <View style={styles.card}>
@@ -106,7 +129,47 @@ export function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
           <Ionicons name="create-outline" size={16} color={theme.ink} />
           <Text variant="label">{t('workout.note')}</Text>
         </Pressable>
+        {warmups.length && !started ? (
+          <Pressable
+            onPress={() => addWarmup(exercise.id, warmups)}
+            accessibilityRole="button"
+            accessibilityHint={t('workout.warmupHint', { count: warmups.length })}
+            style={[styles.chip, { backgroundColor: theme.surface2 }]}>
+            <Ionicons name="flame-outline" size={16} color={theme.warmup} />
+            <Text variant="label">{t('workout.warmupAdd')}</Text>
+          </Pressable>
+        ) : null}
       </View>
+
+      {showTarget && suggestion ? (
+        <View style={[styles.target, { backgroundColor: theme.tabActive, borderColor: theme.glassLine }]}>
+          <Ionicons name={suggestion.kind === 'increase' ? 'trending-up' : 'bulb-outline'} size={20} color={theme.accentText} />
+          <View style={styles.flex}>
+            <Text variant="label" style={{ color: theme.accentText, fontFamily: Fonts.bold }}>
+              {t('workout.target', { weight: fmtKg(suggestion.weight), reps: suggestion.reps })}
+            </Text>
+            <Text variant="caption" tone="ink2">
+              {suggestion.kind === 'increase'
+                ? t('workout.targetIncrease', { delta: fmtKg(suggestion.delta) })
+                : suggestion.kind === 'reps'
+                  ? t('workout.targetReps')
+                  : t('workout.targetHold')}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              applyTarget(exercise.id, suggestion.weight, suggestion.reps);
+              setTargetApplied(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('workout.targetApplyLabel', { weight: fmtKg(suggestion.weight), reps: suggestion.reps })}
+            style={({ pressed }) => [styles.targetBtn, { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 }]}>
+            <Text variant="label" style={{ color: theme.onPrimary, fontFamily: Fonts.bold }}>
+              {t('workout.targetApply')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {exercise.showNotes || exercise.notes ? (
         <TextInput
@@ -244,6 +307,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: Radius.sm,
   },
+  flex: { flex: 1 },
+  target: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: Spacing.three,
+    marginTop: Spacing.two,
+    paddingVertical: 10,
+    paddingLeft: 12,
+    paddingRight: 8,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+  },
+  targetBtn: { minHeight: 38, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   note: {
     marginHorizontal: Spacing.three,
     marginTop: Spacing.two,

@@ -46,6 +46,8 @@ export type WorkoutExercise = {
   notes: string;
   showNotes: boolean;
   sets: WorkoutSet[];
+  /** répétitions cibles de la routine d'origine (pour la charge suggérée) */
+  targetReps?: number;
 };
 
 export type ActiveWorkout = {
@@ -101,6 +103,10 @@ type WorkoutState = {
   removeSet: (weId: string, setId: string) => void;
   setType: (weId: string, setId: string, type: SetType) => void;
   setValue: (weId: string, setId: string, field: Field, value: string) => void;
+  /** Met la charge et les répétitions suggérées dans les séries de travail pas encore validées. */
+  applyTarget: (weId: string, weight: number, reps: number) => void;
+  /** Remplace les échauffements non validés par ceux donnés, en tête d'exercice. */
+  addWarmup: (weId: string, sets: { weight: number; reps: number }[]) => void;
   /** Valide ou dévalide une série. Renvoie false si une valeur manque. */
   toggleDone: (weId: string, setId: string) => boolean;
   adjustRest: (deltaSeconds: number) => void;
@@ -281,6 +287,7 @@ export const useWorkout = create<WorkoutState>()(
               restSeconds: rex.restSeconds,
               notes: rex.notes,
               showNotes: false,
+              targetReps: rex.sets.find((s) => s.type !== 'warmup' && s.reps)?.reps ?? undefined,
               sets: (rex.sets.length ? rex.sets : [null]).map((s) =>
                 s ? newSet(s.type, stripEmpty(routineSetValues(s, ex.tracking))) : newSet(),
               ),
@@ -352,6 +359,26 @@ export const useWorkout = create<WorkoutState>()(
 
         setValue: (weId, setId, field, value) =>
           updateSet(weId, setId, (s) => ({ ...s, values: { ...s.values, [field]: value.slice(0, 7) } })),
+
+        applyTarget: (weId, weight, reps) =>
+          updateExercise(weId, (ex) => ({
+            ...ex,
+            sets: ex.sets.map((s) =>
+              s.done || s.type === 'warmup'
+                ? s
+                : { ...s, values: { ...s.values, weight: String(weight), reps: String(reps) } },
+            ),
+          })),
+
+        addWarmup: (weId, warmups) =>
+          updateExercise(weId, (ex) => {
+            const kept = ex.sets.filter((s) => s.done || s.type !== 'warmup');
+            const fresh = warmups.map((w) => newSet('warmup', { weight: String(w.weight), reps: String(w.reps) }));
+            // après les échauffements déjà validés, avant tout le reste
+            const firstOther = kept.findIndex((s) => s.type !== 'warmup');
+            const at = firstOther === -1 ? kept.length : firstOther;
+            return { ...ex, sets: [...kept.slice(0, at), ...fresh, ...kept.slice(at)] };
+          }),
 
         toggleDone: (weId, setId) => {
           const { active, history } = get();
