@@ -90,6 +90,9 @@ Deno.serve(async (req) => {
   if (authError || !auth?.user) return json({ error: 'auth' }, 401);
   const userId = auth.user.id;
 
+  // requête trop grosse : refusée avant de la lire en mémoire
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_B64 + 10_000) return json({ error: 'bad_image' }, 413);
+
   let body: { image?: unknown; lang?: unknown };
   try {
     body = await req.json();

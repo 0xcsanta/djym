@@ -1,0 +1,35 @@
+// Lancé avant l'app (fichier séparé plutôt que dans index.html : la politique de sécurité
+// du site, la « CSP », interdit tout script écrit directement dans la page).
+
+// Anti-clickjacking : djym ne s'affiche jamais à l'intérieur d'un autre site (iframe).
+// GitHub Pages ne permet pas d'envoyer l'en-tête qui fait ça, d'où cette version en JavaScript.
+if (window.top !== window.self) {
+  window.top.location.replace(window.location.href);
+}
+
+// PWA installée sur iPhone : iOS 26 donne à la page une hauteur plus petite que l'écran
+// (bug WebKit 313800), ce qui laisse une bande vide en bas. On lui donne la hauteur de l'écran ;
+// l'app gère elle-même les marges sous l'heure et au-dessus de la barre d'accueil.
+if (navigator.standalone === true) {
+  document.documentElement.style.height = screen.height + 'px';
+}
+
+// Le service worker (cache hors ligne) n'existe qu'après `npm run build:web`.
+if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js');
+  });
+}
+
+// Statistiques de visite Simple Analytics : sans cookie, sans donnée personnelle, seulement sur djym.app.
+// Les identifiants dans les adresses (/routine/<uuid>) sont remplacés par :id avant l'envoi.
+window.djymAnalyticsPath = function (args) {
+  return args.path.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ':id');
+};
+if (location.hostname === 'djym.app') {
+  var sa = document.createElement('script');
+  sa.async = true;
+  sa.src = 'https://scripts.simpleanalyticscdn.com/latest.js';
+  sa.setAttribute('data-path-overwriter', 'djymAnalyticsPath');
+  document.head.appendChild(sa);
+}
