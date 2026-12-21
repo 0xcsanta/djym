@@ -7,6 +7,8 @@ import { useTranslation } from 'react-i18next';
 
 import { AreaChart } from '@/components/home/area-chart';
 import { GoalRing } from '@/components/home/goal-ring';
+import { NutritionCard } from '@/components/home/nutrition-card';
+import { SupplementsCard } from '@/components/home/supplements-card';
 import { WorkoutSummaryCard } from '@/components/home/workout-summary-card';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -234,6 +236,9 @@ export default function HomeScreen() {
                 change={pct(summary.cur.workouts, summary.prev.workouts)}
               />
             </View>
+
+            {userId ? <NutritionCard userId={userId} /> : null}
+            {userId ? <SupplementsCard userId={userId} /> : null}
 
             {/* Progression sur 8 semaines */}
             <Card>

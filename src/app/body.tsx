@@ -6,11 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ProgressChart } from '@/components/exercise/progress-chart';
+import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { Fonts, MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import {
   addMeasurement,
@@ -42,6 +44,9 @@ export default function BodyScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const userId = useAuth().session?.user.id;
+  const account = useUserAccount(userId);
+  // mensurations = données de santé : il faut l'accord explicite pour en ajouter
+  const consented = !!account?.healthConsentAt;
   const lang = i18n.language;
   const [items, setItems] = useState<Measurement[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -95,7 +100,7 @@ export default function BodyScreen() {
             {t('body.title')}
           </Text>
           <Pressable
-            onPress={() => setAddOpen(true)}
+            onPress={() => setAddOpen(true)} disabled={!consented}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={t('body.add')}
@@ -106,6 +111,7 @@ export default function BodyScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.six }]}>
+        {account?.loaded && !consented ? <HealthConsentCard userId={userId} /> : null}
         {items === null ? (
           failed ? (
             <Text tone="ink2">{t('body.loadError')}</Text>
@@ -118,7 +124,7 @@ export default function BodyScreen() {
             <Text tone="ink2" style={styles.center}>
               {t('body.empty')}
             </Text>
-            <Button label={t('body.add')} onPress={() => setAddOpen(true)} />
+            <Button label={t('body.add')} onPress={() => setAddOpen(true)} disabled={!consented} />
           </View>
         ) : (
           <>

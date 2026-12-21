@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AuthScreen, FormError } from '@/components/auth/auth-screen';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
@@ -19,6 +20,8 @@ export default function SignUpScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<{ email?: string; password?: string }>({});
+  const [accepted, setAccepted] = useState(false);
+  const [acceptError, setAcceptError] = useState(false);
 
   const signUp = async () => {
     setError(null);
@@ -26,14 +29,17 @@ export default function SignUpScreen() {
     if (!isValidEmail(email)) next.email = t('auth.errors.emailInvalid');
     if (password.length < PASSWORD_MIN_LENGTH) next.password = t('auth.errors.passwordTooShort');
     setFieldError(next);
-    if (next.email || next.password) return;
+    setAcceptError(!accepted);
+    if (next.email || next.password || !accepted) return;
 
     setLoading(true);
     const { error: err } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       // la langue choisit la version de l'email (français ou anglais) et celle du profil
-      options: { data: { language: i18n.language === 'fr' ? 'fr' : 'en' } },
+      options: {
+        data: { language: i18n.language === 'fr' ? 'fr' : 'en', terms_accepted_at: new Date().toISOString() },
+      },
     });
     setLoading(false);
     if (err) return setError(t(authErrorKey(err)));
@@ -66,6 +72,26 @@ export default function SignUpScreen() {
           textContentType="newPassword"
           onSubmitEditing={signUp}
         />
+        <Checkbox
+          checked={accepted}
+          onChange={(v) => {
+            setAccepted(v);
+            if (v) setAcceptError(false);
+          }}
+          error={acceptError}
+          accessibilityLabel={t('legal.acceptLabel')}>
+          <Text variant="label" tone={acceptError ? 'danger' : 'ink2'}>
+            {t('legal.acceptStart')}
+            <Text variant="label" tone="accentText" onPress={() => router.push('/terms')} accessibilityRole="link">
+              {t('legal.terms')}
+            </Text>
+            {t('legal.acceptAnd')}
+            <Text variant="label" tone="accentText" onPress={() => router.push('/privacy')} accessibilityRole="link">
+              {t('legal.privacy')}
+            </Text>
+            .
+          </Text>
+        </Checkbox>
         <FormError message={error} />
         <Button label={t('auth.signUp')} onPress={signUp} loading={loading} />
       </View>

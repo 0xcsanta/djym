@@ -253,5 +253,50 @@ export async function exportData(): Promise<boolean> {
     ];
     await deliver(`djym-body-${day}.csv`, csv(body));
   }
+
+  // profil de départ et compléments (avec l'historique des cases cochées)
+  const [profile, supplements, logs] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select(
+        'display_name, language, training_goal, experience, days_per_week, equipment, sex, birth_year, height_cm, ' +
+          'health_consent_at, terms_accepted_at, reminders_enabled, reminder_time',
+      )
+      .maybeSingle(),
+    supabase.from('supplements').select('id, kind, name, dose, time_of_day'),
+    supabase.from('supplement_logs').select('supplement_id, taken_on').order('taken_on'),
+  ]);
+  if (profile.data) {
+    const p = profile.data as unknown as Record<string, string | number | boolean | null>;
+    const keys = Object.keys(p);
+    await deliver(`djym-profile-${day}.csv`, csv([keys, keys.map((k) => (p[k] === null ? null : String(p[k])))]));
+  }
+  if (supplements.data?.length) {
+    const byId = new Map(supplements.data.map((x) => [x.id, x]));
+    const rows: (string | number | null)[][] = [['supplement', 'dose', 'time_of_day', 'taken_on']];
+    for (const x of supplements.data) rows.push([x.name ?? x.kind, x.dose, x.time_of_day, null]);
+    for (const l of logs.data ?? []) {
+      const x = byId.get(l.supplement_id);
+      rows.push([x ? (x.name ?? x.kind) : l.supplement_id, x?.dose ?? null, x?.time_of_day ?? null, l.taken_on]);
+    }
+    await deliver(`djym-supplements-${day}.csv`, csv(rows));
+  }
+
+  // journal alimentaire (par pages de 1000 lignes, la limite d'une requête)
+  const meals: (string | number | null)[][] = [
+    ['eaten_on', 'meal', 'name', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'source', 'ciqual_code', 'barcode'],
+  ];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from('meal_entries')
+      .select('eaten_on, meal, name, grams, kcal, protein, carbs, fat, source, food_code, barcode')
+      .order('eaten_on')
+      .order('created_at')
+      .range(from, from + 999);
+    if (error || !data?.length) break;
+    for (const m of data) meals.push([m.eaten_on, m.meal, m.name, m.grams, m.kcal, m.protein, m.carbs, m.fat, m.source, m.food_code, m.barcode]);
+    if (data.length < 1000) break;
+  }
+  if (meals.length > 1) await deliver(`djym-nutrition-${day}.csv`, csv(meals));
   return true;
 }

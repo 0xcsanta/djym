@@ -75,12 +75,16 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
           <Stack.Screen name="program/[id]" />
           <Stack.Screen name="workout" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
           <Stack.Screen name="workout-summary" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="supplements" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
         <Stack.Screen name="auth-callback" />
         <Stack.Screen name="privacy" />
+        <Stack.Screen name="legal" />
+        <Stack.Screen name="terms" />
       </Stack>
       <StatusBarShield color={theme.bg} />
     </ThemeProvider>

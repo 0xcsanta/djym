@@ -5,6 +5,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { GlassCard, ScreenGlow, useGlow } from '@/components/ui/glass';
@@ -15,12 +16,15 @@ import { TextField } from '@/components/ui/text-field';
 import { Fonts, MaxContentWidth, Radius, Spacing, THEME_NAMES, Themes, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supportedLanguages, type Language } from '@/i18n';
+import { useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { fetchMeasurements, type Measurement } from '@/lib/body';
 import { CYCLE_LENGTHS, cycleStatus, useCycle, useUserCycle } from '@/lib/cycle';
 import { formatMinutes } from '@/lib/feed';
+import { useNutrition } from '@/lib/nutrition';
 import { usePrefs } from '@/lib/prefs';
 import { TRAINING_GOALS } from '@/lib/progression';
+import { disablePush } from '@/lib/push';
 import {
   deleteAccount,
   exportData,
@@ -32,6 +36,7 @@ import {
   type ProfileStats,
 } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
+import { useSupplements } from '@/lib/supplements';
 import { formatNumber } from '@/lib/workout-math';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -41,6 +46,8 @@ const CREDITS = [
   { key: 'illustrations', url: 'https://github.com/everkinetic/data' },
   { key: 'fonts', url: 'https://github.com/Omnibus-Type/Archivo' },
   { key: 'code', url: 'https://github.com/0xcsanta/djym' },
+  { key: 'ciqual', url: 'https://ciqual.anses.fr' },
+  { key: 'off', url: 'https://world.openfoodfacts.org' },
 ] as const;
 
 export default function ProfileScreen() {
@@ -64,8 +71,12 @@ export default function ProfileScreen() {
   // undefined = pas encore chargé, null = aucune pesée
   const [lastWeight, setLastWeight] = useState<Measurement | null | undefined>(undefined);
   const [sheet, setSheet] = useState<
-    'name' | 'photo' | 'language' | 'goal' | 'training' | 'cycle' | 'delete' | null
+    'name' | 'photo' | 'language' | 'goal' | 'training' | 'cycle' | 'health' | 'delete' | null
   >(null);
+  const account = useUserAccount(userId);
+  const consented = !!account?.healthConsentAt;
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const cycle = useUserCycle(userId);
   const cycleNow = cycleStatus(cycle);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -278,6 +289,26 @@ export default function ProfileScreen() {
           />
         </Section>
 
+        {/* Santé */}
+        <Section title={t('profile.health')}>
+          <Row
+            icon="person-circle-outline"
+            label={t('profile.myProfile')}
+            hint={t('profile.myProfileHint')}
+            onPress={() => router.push({ pathname: '/onboarding', params: { edit: '1' } })}
+          />
+          <Row
+            icon="shield-checkmark-outline"
+            label={t('consent.title')}
+            value={consented ? t('consent.given') : t('consent.notGiven')}
+            onPress={() => {
+              setConfirmWithdraw(false);
+              setSheet('health');
+            }}
+          />
+          <Row icon="medkit-outline" label={t('supplements.title')} onPress={() => router.push('/supplements')} />
+        </Section>
+
         {/* Données */}
         <Section title={t('profile.data')}>
           <Row
@@ -292,12 +323,22 @@ export default function ProfileScreen() {
               {notice.text}
             </Text>
           ) : null}
-          <Row icon="shield-checkmark-outline" label={t('profile.privacy')} onPress={() => router.push('/privacy')} />
+          <Row icon="lock-closed-outline" label={t('profile.privacy')} onPress={() => router.push('/privacy')} />
+          <Row icon="document-text-outline" label={t('legal.terms')} onPress={() => router.push('/terms')} />
+          <Row icon="information-circle-outline" label={t('legal.mentions')} onPress={() => router.push('/legal')} />
         </Section>
 
         {/* Compte */}
         <Section title={t('profile.account')}>
-          <Row icon="log-out-outline" label={t('auth.signOut')} onPress={() => supabase.auth.signOut()} />
+          <Row
+            icon="log-out-outline"
+            label={t('auth.signOut')}
+            onPress={async () => {
+              // téléphone partagé : plus de rappels pour ce compte sur cet appareil
+              await disablePush().catch(() => undefined);
+              await supabase.auth.signOut();
+            }}
+          />
           <Row icon="trash-outline" label={t('profile.deleteAccount')} danger onPress={() => setSheet('delete')} />
         </Section>
 
@@ -398,6 +439,45 @@ export default function ProfileScreen() {
               }}
             />
           ) : null}
+        </Sheet>
+
+        <Sheet visible={sheet === 'health'} onClose={() => setSheet(null)} title={t('consent.title')}>
+          {consented ? (
+            <View style={styles.sheetPad}>
+              {account?.healthConsentAt ? (
+                <Text tone="ink2">
+                  {t('consent.givenOn', { date: new Date(account.healthConsentAt).toLocaleDateString(lang) })}
+                </Text>
+              ) : null}
+              <Text tone="ink2">{t('consent.withdrawHint')}</Text>
+              {confirmWithdraw ? (
+                <Button
+                  variant="danger"
+                  label={t('consent.withdrawConfirm')}
+                  loading={withdrawing}
+                  onPress={async () => {
+                    if (!userId) return;
+                    setWithdrawing(true);
+                    const ok = await useAccount.getState().withdrawConsent(userId);
+                    if (ok) {
+                      await disablePush().catch(() => undefined);
+                      useSupplements.getState().clear();
+                      useNutrition.getState().clear();
+                    }
+                    setWithdrawing(false);
+                    setSheet(null);
+                    setNotice({ text: t(ok ? 'consent.withdrawn' : 'consent.error'), error: !ok });
+                  }}
+                />
+              ) : (
+                <Button variant="secondary" label={t('consent.withdraw')} onPress={() => setConfirmWithdraw(true)} />
+              )}
+            </View>
+          ) : (
+            <View style={styles.sheetPad}>
+              <HealthConsentCard userId={userId} compact />
+            </View>
+          )}
         </Sheet>
 
         {sheet === 'delete' ? <DeleteSheet onClose={() => setSheet(null)} /> : null}
@@ -552,6 +632,7 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
 
 const styles = StyleSheet.create({
   sheetHint: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
+  sheetPad: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
   upper: { textTransform: 'uppercase', letterSpacing: 0.6 },

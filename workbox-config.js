@@ -9,6 +9,8 @@ module.exports = {
   // L'app est une page unique : toute URL inconnue renvoie index.html.
   navigateFallback: '/index.html',
   navigateFallbackDenylist: [/^\/exercise-media\//],
+  // notifications (rappel des compléments) : gérées dans public/push-sw.js
+  importScripts: ['push-sw.js'],
   skipWaiting: true,
   clientsClaim: true,
   maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,

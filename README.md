@@ -33,20 +33,22 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 ## Structure
 ```
-src/app/          écrans (Expo Router) — (tabs)/ = les 5 onglets
+src/app/          écrans (Expo Router) — (tabs)/ = les 4 onglets
 src/components/   composants réutilisables
 src/i18n/         traductions fr / en
 src/lib/          client Supabase, utilitaires
 public/           manifest PWA, icônes, index.html
-supabase/         migrations SQL (schéma, sécurité, bibliothèque d'exercices)
+supabase/         migrations SQL (schéma, sécurité, exercices, aliments) et fonctions serveur
 ```
 
 ## Crédits
 - Liste des exercices : [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (données dans le domaine public ; ses images ne sont pas utilisées). Noms français et anglais retravaillés par djym.
 - Illustrations : [Everkinetic](https://github.com/everkinetic/data), par Greg Priday, sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Fichiers non modifiés dans `public/exercise-media/everkinetic/`.
 - Police : [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License.
+- Valeurs nutritionnelles : [table Ciqual 2020](https://ciqual.anses.fr) de l'ANSES, licence ouverte Etalab (`supabase/migrations/20261220221000_seed_foods.sql`).
+- Produits emballés : [Open Food Facts](https://world.openfoodfacts.org), base sous licence ODbL, interrogée en direct par code-barres.
 
-Exercise list: free-exercise-db (public domain data). Illustrations: Everkinetic by Greg Priday, CC BY-SA 4.0 (this licence covers those files only; the code is MIT).
+Exercise list: free-exercise-db (public domain data). Illustrations: Everkinetic by Greg Priday, CC BY-SA 4.0 (this licence covers those files only; the code is MIT). Nutrition values: ANSES Ciqual 2020 (Etalab open licence). Packaged products: Open Food Facts (ODbL).
 
 ## Licence
 [MIT](LICENSE)
