@@ -29,7 +29,7 @@ export const morphoEn: MorphoTexts = {
       place: 'Set your phone at hip height, upright, about 3 metres away. Use the timer or ask someone.',
       stand: 'Stand tall, facing the camera, feet under your hips, arms straight and slightly away from your body.',
       frame: 'Your whole body must be visible, head to feet, with a little margin.',
-      clothes: 'Fitted sportswear is enough. No need to be shirtless.',
+      clothes: 'Shirtless or in a sports bra is more accurate. If you prefer, keep a fitted t-shirt on.',
     },
     alone: 'Only photograph yourself.',
     camera: 'Take the photo',

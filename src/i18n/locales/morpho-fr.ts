@@ -30,7 +30,7 @@ export const morphoFr = {
       place: 'Pose le téléphone à hauteur de hanche, bien vertical, à environ 3 mètres. Utilise le retardateur ou demande à quelqu’un.',
       stand: 'Tiens-toi droit, de face, pieds sous les hanches, bras tendus légèrement écartés du corps.',
       frame: 'On doit te voir en entier, des pieds à la tête, avec un peu de marge.',
-      clothes: 'Une tenue de sport près du corps suffit. Pas besoin d’être torse nu.',
+      clothes: 'Torse nu ou en brassière de sport, c’est plus précis. Si tu préfères, garde un t-shirt près du corps.',
     },
     alone: 'Ne prends que toi en photo.',
     camera: 'Prendre la photo',
