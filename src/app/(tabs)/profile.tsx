@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -355,6 +355,15 @@ export default function ProfileScreen() {
 
         {/* Données */}
         <Section title={t('profile.data')}>
+          {/* lecture de fichier : web seulement pour l'instant (l'app mobile demandera expo-document-picker) */}
+          {Platform.OS === 'web' ? (
+            <Row
+              icon="cloud-upload-outline"
+              label={t('imports.entry')}
+              hint={t('imports.entryHint')}
+              onPress={() => router.push('/import-history')}
+            />
+          ) : null}
           <Row
             icon="download-outline"
             label={t('profile.export')}

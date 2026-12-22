@@ -26,10 +26,12 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   onAdd: (list: LibraryExercise[]) => void;
+  /** un seul exercice : le choisir ferme la liste */
+  single?: boolean;
 };
 
 /** Choix d'un ou plusieurs exercices dans la bibliothèque : recherche + filtre par muscle. */
-export function ExercisePicker({ visible, onClose, onAdd }: Props) {
+export function ExercisePicker({ visible, onClose, onAdd, single }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -62,13 +64,15 @@ export function ExercisePicker({ visible, onClose, onAdd }: Props) {
     [exercises, active, query, lang, recommended],
   );
 
-  const toggle = (id: string) =>
-    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-
-  const confirm = () => {
+  const add = (ids: string[]) => {
     const byId = new Map(exercises.map((e) => [e.id, e]));
-    onAdd(selected.map((id) => byId.get(id)).filter((e): e is LibraryExercise => !!e));
+    onAdd(ids.map((id) => byId.get(id)).filter((e): e is LibraryExercise => !!e));
     close();
+  };
+
+  const toggle = (id: string) => {
+    if (single) add([id]);
+    else setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   };
 
   return (
@@ -82,7 +86,7 @@ export function ExercisePicker({ visible, onClose, onAdd }: Props) {
               </Text>
             </Pressable>
             <Text variant="heading" style={styles.headerTitle} accessibilityRole="header">
-              {t('workout.picker.title')}
+              {t(single ? 'imports.pick' : 'workout.picker.title')}
             </Text>
             <View style={styles.headerBtn} />
           </View>
@@ -226,7 +230,7 @@ export function ExercisePicker({ visible, onClose, onAdd }: Props) {
 
           {selected.length ? (
             <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.three, borderTopColor: theme.line }]}>
-              <Button label={t('workout.picker.add', { count: selected.length })} onPress={confirm} />
+              <Button label={t('workout.picker.add', { count: selected.length })} onPress={() => add(selected)} />
             </View>
           ) : null}
         </View>

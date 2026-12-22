@@ -84,6 +84,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
           <Stack.Screen name="recipe" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="meal-plan" />
           <Stack.Screen name="shopping-list" />
+          <Stack.Screen name="import-history" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
           <Stack.Screen name="(auth)" />
