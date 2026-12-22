@@ -28,6 +28,7 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 |---|---|
 | `npm run web` | Lance l'app dans le navigateur |
 | `npm run build:web` | Construit la PWA dans `dist/` (avec le service worker hors ligne) |
+| `npm run pose` | Prépare le détecteur de posture dans `public/pose/` (inclus dans `build:web`) |
 | `npm run typecheck` | Vérifie les types TypeScript |
 | `npm run lint` | Lint |
 
@@ -47,8 +48,10 @@ supabase/         migrations SQL (schéma, sécurité, exercices, aliments) et f
 - Police : [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License.
 - Valeurs nutritionnelles : [table Ciqual 2020](https://ciqual.anses.fr) de l'ANSES, licence ouverte Etalab (`supabase/migrations/20261220221000_seed_foods.sql`).
 - Produits emballés : [Open Food Facts](https://world.openfoodfacts.org), base sous licence ODbL, interrogée en direct par code-barres.
+- Détection de posture : [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0), version 0.10.21 figée, exécutée dans le navigateur et servie par djym (`tools/pose-assets.mjs`).
+- Proportions moyennes : enquête [ANSUR II](https://www.openlab.psu.edu/ansur2/) (données publiques) ; repères du détecteur calculés sur des photos du jeu [COCO](https://cocodataset.org) (aucune photo dans ce dépôt).
 
-Exercise list: free-exercise-db (public domain data). Illustrations: Everkinetic by Greg Priday, CC BY-SA 4.0 (this licence covers those files only; the code is MIT). Nutrition values: ANSES Ciqual 2020 (Etalab open licence). Packaged products: Open Food Facts (ODbL).
+Exercise list: free-exercise-db (public domain data). Illustrations: Everkinetic by Greg Priday, CC BY-SA 4.0 (this licence covers those files only; the code is MIT). Nutrition values: ANSES Ciqual 2020 (Etalab open licence). Packaged products: Open Food Facts (ODbL). Pose detection: MediaPipe (Apache 2.0), running in the browser. Average proportions: ANSUR II survey (public data).
 
 ## Licence
 [MIT](LICENSE)

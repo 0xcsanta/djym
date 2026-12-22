@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { ProgressChart, type ChartPoint } from '@/components/exercise/progress-chart';
+import { ExerciseMorphoCard } from '@/components/morphology/exercise-morpho-card';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Fonts, MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
@@ -240,6 +241,8 @@ export default function ExerciseScreen() {
           ) : null}
           <Fact label={t('exercise.equipment')} value={t(`equipment.${exercise.equipment}`)} />
         </View>
+
+        <ExerciseMorphoCard slug={exercise.slug} />
 
         {sessions === null && !failed ? (
           <ActivityIndicator color={theme.ink2} style={styles.loader} />

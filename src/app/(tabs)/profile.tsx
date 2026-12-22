@@ -21,6 +21,8 @@ import { useAuth } from '@/lib/auth-context';
 import { fetchMeasurements, type Measurement } from '@/lib/body';
 import { CYCLE_LENGTHS, cycleStatus, useCycle, useUserCycle } from '@/lib/cycle';
 import { formatMinutes } from '@/lib/feed';
+import { clearLocalData } from '@/lib/local-data';
+import { useMorphology, useUserMorphology } from '@/lib/morphology';
 import { useNutrition } from '@/lib/nutrition';
 import { usePrefs } from '@/lib/prefs';
 import { TRAINING_GOALS } from '@/lib/progression';
@@ -48,6 +50,8 @@ const CREDITS = [
   { key: 'code', url: 'https://github.com/0xcsanta/djym' },
   { key: 'ciqual', url: 'https://ciqual.anses.fr' },
   { key: 'off', url: 'https://world.openfoodfacts.org' },
+  { key: 'mediapipe', url: 'https://github.com/google-ai-edge/mediapipe' },
+  { key: 'ansur', url: 'https://www.openlab.psu.edu/ansur2/' },
 ] as const;
 
 export default function ProfileScreen() {
@@ -75,6 +79,7 @@ export default function ProfileScreen() {
   >(null);
   const account = useUserAccount(userId);
   const consented = !!account?.healthConsentAt;
+  const morphoReady = Object.keys(useUserMorphology(userId).profile).length > 0;
   const [withdrawing, setWithdrawing] = useState(false);
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const cycle = useUserCycle(userId);
@@ -222,6 +227,27 @@ export default function ProfileScreen() {
           </GlassCard>
         </Pressable>
 
+        {/* Morphologie */}
+        <Pressable onPress={() => router.push('/morphology')} accessibilityRole="button">
+          <GlassCard style={styles.rowCard}>
+            <View style={[styles.iconBox, { backgroundColor: theme.tabActive }]}>
+              <Ionicons name="accessibility-outline" size={22} color={theme.accentText} />
+            </View>
+            <View style={styles.flex}>
+              <Text variant="heading">{t('morpho.entry')}</Text>
+              <Text variant="caption" tone="ink2">
+                {t('morpho.entryHint')}
+              </Text>
+            </View>
+            {morphoReady ? (
+              <Text variant="label" tone="accentText">
+                {t('morpho.entryDone')}
+              </Text>
+            ) : null}
+            <Ionicons name="chevron-forward" size={20} color={theme.ink2} />
+          </GlassCard>
+        </Pressable>
+
         {/* Réglages */}
         <Section title={t('profile.settings')}>
           <Text variant="label" tone="ink2">
@@ -337,6 +363,7 @@ export default function ProfileScreen() {
               // téléphone partagé : plus de rappels pour ce compte sur cet appareil
               await disablePush().catch(() => undefined);
               await supabase.auth.signOut();
+              clearLocalData();
             }}
           />
           <Row icon="trash-outline" label={t('profile.deleteAccount')} danger onPress={() => setSheet('delete')} />
@@ -463,6 +490,7 @@ export default function ProfileScreen() {
                       await disablePush().catch(() => undefined);
                       useSupplements.getState().clear();
                       useNutrition.getState().clear();
+                      useMorphology.getState().clear();
                     }
                     setWithdrawing(false);
                     setSheet(null);
@@ -606,7 +634,8 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
     setError(null);
     // en cas de succès, la déconnexion renvoie vers l'écran de connexion
     const done = await deleteAccount();
-    if (!done) {
+    if (done) clearLocalData({ everything: true });
+    else {
       setBusy(false);
       setError(t('profile.deleteError'));
     }

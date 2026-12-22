@@ -1,4 +1,7 @@
+import { morphoFr } from './morpho-fr';
+
 export const fr = {
+  morpho: morphoFr,
   tabs: {
     train: 'Entraînement',
     home: 'Accueil',
@@ -266,7 +269,7 @@ export const fr = {
     given: 'Accord donné',
     notGiven: 'Pas d’accord',
     givenOn: 'Accord donné le {{date}}.',
-    withdrawHint: 'Si tu retires ton accord, tes mensurations, ton sexe, ton année de naissance, ta taille, tes compléments et ton journal alimentaire sont effacés tout de suite, et les rappels s’arrêtent.',
+    withdrawHint: 'Si tu retires ton accord, tes mensurations, ton sexe, ton année de naissance, ta taille, tes compléments, ton journal alimentaire et ton analyse de morphologie sont effacés tout de suite, et les rappels s’arrêtent.',
     withdraw: 'Retirer mon accord',
     withdrawConfirm: 'Retirer et tout effacer',
     withdrawn: 'Accord retiré, tes données de santé sont effacées.',
@@ -360,6 +363,8 @@ export const fr = {
     code: 'Code de djym : licence MIT, open source sur GitHub.',
     ciqual: 'Valeurs nutritionnelles : table Ciqual 2020 de l’ANSES, licence ouverte Etalab.',
     off: 'Produits emballés : Open Food Facts, base collaborative sous licence ODbL.',
+    mediapipe: 'Détection de posture : MediaPipe, licence Apache 2.0, exécutée sur ton appareil.',
+    ansur: 'Proportions moyennes : enquête ANSUR II, données publiques.',
   },
   muscles: {
     chest: 'Pectoraux',
@@ -655,6 +660,7 @@ export const fr = {
       emailNotAuthorized: 'Les emails ne sont pas encore ouverts à toutes les adresses. Réessaie bientôt.',
       samePassword: 'Choisis un mot de passe différent de l’ancien.',
       passwordTooShort: 'Au moins 8 caractères.',
+      passwordLeaked: 'Ce mot de passe a déjà fuité sur Internet. Choisis-en un autre, unique à djym.',
       emailRequired: 'Entre ton adresse email.',
       generic: 'Ça n’a pas marché. Vérifie ta connexion et réessaie.',
     },

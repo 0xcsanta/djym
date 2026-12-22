@@ -48,3 +48,6 @@ example
 # livres et sources privées : jamais dans le repo public
 assets/*.pdf
 *.pdf
+
+# détecteur de posture, recopié par tools/pose-assets.mjs
+public/pose/

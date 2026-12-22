@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <!-- Politique de sécurité (CSP) : liste des seules sources autorisées. Bloque un script injecté
          ou une fuite de données vers un autre site. A mettre à jour si on ajoute un service externe. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://scripts.simpleanalyticscdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vwthcdkxqaqjgxjlbzyl.supabase.co https://queue.simpleanalyticscdn.com; font-src 'self' data:; connect-src 'self' blob: data: https://vwthcdkxqaqjgxjlbzyl.supabase.co wss://vwthcdkxqaqjgxjlbzyl.supabase.co https://world.openfoodfacts.org https://queue.simpleanalyticscdn.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://scripts.simpleanalyticscdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vwthcdkxqaqjgxjlbzyl.supabase.co https://queue.simpleanalyticscdn.com; font-src 'self' data:; connect-src 'self' blob: data: https://vwthcdkxqaqjgxjlbzyl.supabase.co wss://vwthcdkxqaqjgxjlbzyl.supabase.co https://world.openfoodfacts.org https://api.pwnedpasswords.com https://queue.simpleanalyticscdn.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

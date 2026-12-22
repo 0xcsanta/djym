@@ -1,8 +1,7 @@
 /**
  * Politique de confidentialité de djym (texte original, FR et EN).
- * À relire avant la sortie publique : ajouter une adresse email de contact dédiée.
  */
-export const PRIVACY_UPDATED = '2026-12-21';
+export const PRIVACY_UPDATED = '2026-12-22';
 
 export type LegalSection = { title: string; body: string[] };
 export type LegalDoc = { title: string; intro: string; sections: LegalSection[] };
@@ -42,6 +41,15 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
         ],
       },
       {
+        title: 'Analyse de ta morphologie',
+        body: [
+          'Cette fonction est facultative et demande un accord à part. Elle estime tes proportions (longueur des bras, des cuisses, des clavicules…) pour te conseiller des exercices.',
+          'La photo est analysée directement sur ton téléphone par un outil open source (MediaPipe) hébergé par djym. Elle n’est envoyée à personne, ni à nous, ni à une intelligence artificielle en ligne, et elle n’est pas enregistrée.',
+          'Seul le résultat (des proportions et tes réponses aux petits tests) est gardé, uniquement sur ton appareil. Ce sont des données de santé : elles s’effacent avec le bouton « Effacer mon analyse », quand tu te déconnectes, quand tu retires ton accord pour les données de santé ou quand tu supprimes ton compte.',
+          'Les conseils viennent de règles écrites à l’avance, que tu peux lire dans le code. Aucune décision n’est prise à ta place, et ce n’est pas un avis médical.',
+        ],
+      },
+      {
         title: 'Pourquoi',
         body: [
           'Uniquement pour faire fonctionner l’app : afficher ton historique, tes records, tes graphiques et tes rapports, te proposer un programme et des charges adaptés, calculer tes objectifs nutritionnels, et te rappeler tes compléments si tu le demandes. Tes données ne servent pas à faire de la publicité, ne sont pas vendues et ne sont pas utilisées pour entraîner une intelligence artificielle.',
@@ -58,7 +66,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
         title: 'Où elles sont stockées',
         body: [
           'Sur les serveurs de Supabase, dans l’Union européenne (Irlande). Chaque compte ne peut lire que ses propres données : c’est vérifié par la base de données elle-même.',
-          'Une copie de travail est gardée sur ton téléphone pour que l’app marche sans réseau en salle. Elle s’efface quand tu te déconnectes ou désinstalles l’app.',
+          'Une copie de travail est gardée sur ton téléphone pour que l’app marche sans réseau en salle. Elle s’efface quand tu te déconnectes ou désinstalles l’app, sauf une séance pas encore envoyée, gardée pour ne pas la perdre.',
         ],
       },
       {
@@ -71,6 +79,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
           '• Google : seulement si tu choisis « Continuer avec Google ».',
           '• OpenRouter : analyse des photos de repas, seulement si tu utilises cette fonction (hors Union européenne, voir plus haut).',
           '• Open Food Facts : quand tu cherches un produit par code-barres, ton téléphone envoie seulement ce numéro à leur base publique (association française). Aucune donnée de compte.',
+          '• Have I Been Pwned : quand tu choisis un mot de passe, l’app vérifie qu’il n’a pas déjà fuité. Ton téléphone n’envoie que les 5 premiers caractères d’une empreinte calculée sur place, jamais le mot de passe ni ton email.',
           '• Apple, Google ou Mozilla (selon ton téléphone ou ton navigateur) : acheminement des notifications si tu les actives. La notification leur arrive vide, sans aucune information sur toi ni sur tes compléments ; le texte est écrit par l’app sur ton téléphone.',
           '• Simple Analytics : statistiques de visite du site djym.app (pages vues, pays, type d’appareil), sans cookie et sans aucune donnée personnelle (Union européenne). Tes séances et ton compte ne lui sont jamais envoyés.',
         ],
@@ -100,7 +109,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
       {
         title: 'Contact',
         body: [
-          'Pour toute question sur tes données, ouvre un ticket sur le dépôt du projet : github.com/0xcsanta/djym.',
+          'Pour toute question sur tes données ou pour exercer tes droits, écris à contact@djym.app.',
         ],
       },
     ],
@@ -139,6 +148,15 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
         ],
       },
       {
+        title: 'Analysis of your proportions',
+        body: [
+          'This feature is optional and needs its own consent. It estimates your proportions (arm, thigh, collarbone length…) to suggest exercises.',
+          'The photo is analysed directly on your phone by an open source tool (MediaPipe) hosted by djym. It is not sent to anyone, neither to us nor to an online artificial intelligence, and it is not saved.',
+          'Only the result (proportions and your answers to the quick tests) is kept, on your device only. This is health data: it is erased with the “Erase my analysis” button, when you sign out, when you withdraw your health data consent or when you delete your account.',
+          'The suggestions come from rules written in advance, which you can read in the code. No decision is made for you, and this is not medical advice.',
+        ],
+      },
+      {
         title: 'Why',
         body: [
           'Only to make the app work: showing your history, records, charts and reports, suggesting a program and loads that fit you, calculating your nutrition targets, and reminding you of your supplements if you ask. Your data is not used for advertising, is not sold, and is not used to train artificial intelligence.',
@@ -155,7 +173,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
         title: 'Where it is stored',
         body: [
           'On Supabase servers in the European Union (Ireland). Each account can only read its own data; the database itself enforces this.',
-          'A working copy is kept on your phone so the app works without a connection at the gym. It is cleared when you sign out or uninstall the app.',
+          'A working copy is kept on your phone so the app works without a connection at the gym. It is cleared when you sign out or uninstall the app, except a workout not uploaded yet, kept so you do not lose it.',
         ],
       },
       {
@@ -168,6 +186,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
           '• Google: only if you choose “Continue with Google”.',
           '• OpenRouter: meal photo analysis, only if you use that feature (outside the European Union, see above).',
           '• Open Food Facts: when you look up a product by barcode, your phone only sends that number to their public database (a French non-profit). No account data.',
+          '• Have I Been Pwned: when you choose a password, the app checks that it has not already leaked. Your phone only sends the first 5 characters of a fingerprint computed on the device, never the password or your email.',
           '• Apple, Google or Mozilla (depending on your phone or browser): delivering notifications if you turn them on. The notification reaches them empty, with no information about you or your supplements; the text is written by the app on your phone.',
           '• Simple Analytics: visit statistics for the djym.app website (page views, country, device type), with no cookies and no personal data (European Union). Your workouts and account are never sent to it.',
         ],
@@ -196,7 +215,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
       },
       {
         title: 'Contact',
-        body: ['For any question about your data, open an issue on the project repository: github.com/0xcsanta/djym.'],
+        body: ['For any question about your data, or to exercise your rights, write to contact@djym.app.'],
       },
     ],
   },

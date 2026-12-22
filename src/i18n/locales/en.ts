@@ -1,6 +1,8 @@
 import type { Translations } from './fr';
+import { morphoEn } from './morpho-en';
 
 export const en: Translations = {
+  morpho: morphoEn,
   tabs: {
     train: 'Training',
     home: 'Home',
@@ -268,7 +270,7 @@ export const en: Translations = {
     given: 'Consent given',
     notGiven: 'No consent',
     givenOn: 'Consent given on {{date}}.',
-    withdrawHint: 'If you withdraw consent, your measurements, sex, birth year, height, supplements and food diary are deleted immediately, and reminders stop.',
+    withdrawHint: 'If you withdraw consent, your measurements, sex, birth year, height, supplements, food diary and proportions analysis are deleted immediately, and reminders stop.',
     withdraw: 'Withdraw my consent',
     withdrawConfirm: 'Withdraw and delete everything',
     withdrawn: 'Consent withdrawn, your health data has been deleted.',
@@ -362,6 +364,8 @@ export const en: Translations = {
     code: 'djym source code: MIT licence, open source on GitHub.',
     ciqual: 'Nutrition values: ANSES Ciqual 2020 table, Etalab open licence.',
     off: 'Packaged products: Open Food Facts, collaborative database under the ODbL licence.',
+    mediapipe: 'Pose detection: MediaPipe, Apache 2.0 licence, running on your device.',
+    ansur: 'Average proportions: ANSUR II survey, public data.',
   },
   muscles: {
     chest: 'Chest',
@@ -657,6 +661,7 @@ export const en: Translations = {
       emailNotAuthorized: 'Email sign-up isn’t open to every address yet. Try again soon.',
       samePassword: 'Pick a password different from your old one.',
       passwordTooShort: 'At least 8 characters.',
+      passwordLeaked: 'This password has already leaked online. Pick another one, used only for djym.',
       emailRequired: 'Enter your email address.',
       generic: 'That didn’t work. Check your connection and try again.',
     },

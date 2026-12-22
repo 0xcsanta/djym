@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { authErrorKey, isValidEmail, PASSWORD_MIN_LENGTH } from '@/lib/auth-errors';
 import i18n from '@/i18n';
+import { isLeakedPassword } from '@/lib/leaked-password';
 import { supabase } from '@/lib/supabase';
 
 export default function SignUpScreen() {
@@ -33,6 +34,10 @@ export default function SignUpScreen() {
     if (next.email || next.password || !accepted) return;
 
     setLoading(true);
+    if (await isLeakedPassword(password)) {
+      setLoading(false);
+      return setFieldError({ password: t('auth.errors.passwordLeaked') });
+    }
     const { error: err } = await supabase.auth.signUp({
       email: email.trim(),
       password,

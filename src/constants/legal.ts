@@ -1,10 +1,10 @@
 /**
  * Mentions légales et conditions générales d'utilisation (CGU) de djym, en FR et EN.
- * Textes originaux. À relire avant la sortie publique (adresse email de contact dédiée).
+ * Textes originaux.
  */
 import type { LegalDoc } from '@/constants/privacy';
 
-export const LEGAL_UPDATED = '2026-12-21';
+export const LEGAL_UPDATED = '2026-12-22';
 
 export const MENTIONS: Record<'fr' | 'en', LegalDoc> = {
   fr: {
@@ -16,7 +16,7 @@ export const MENTIONS: Record<'fr' | 'en', LegalDoc> = {
         body: [
           'djym est un projet personnel, gratuit et open source, édité par un particulier à titre non professionnel.',
           'Conformément à l’article 6, III, 2 de la LCEN, l’éditeur a choisi de ne pas publier ses coordonnées personnelles : elles ont été communiquées à l’hébergeur.',
-          'Contact : github.com/0xcsanta/djym (onglet « Issues »).',
+          'Contact : contact@djym.app.',
         ],
       },
       {
@@ -49,7 +49,7 @@ export const MENTIONS: Record<'fr' | 'en', LegalDoc> = {
         body: [
           'djym is a free, open source personal project, published by a private individual on a non-professional basis.',
           'As allowed by article 6, III, 2 of the LCEN, the publisher has chosen not to publish personal contact details; they have been provided to the host.',
-          'Contact: github.com/0xcsanta/djym (“Issues” tab).',
+          'Contact: contact@djym.app.',
         ],
       },
       {
@@ -100,7 +100,7 @@ export const TERMS: Record<'fr' | 'en', LegalDoc> = {
         title: 'Santé et sécurité',
         body: [
           'djym n’est pas un dispositif médical et ne remplace pas l’avis d’un médecin, d’un kiné, d’un diététicien ou d’un coach diplômé.',
-          'Les charges suggérées, programmes, estimations de calories et repères de dose de compléments sont donnés à titre indicatif, à partir de règles générales. Ils ne tiennent pas compte de ton état de santé.',
+          'Les charges suggérées, programmes, conseils liés à ta morphologie, estimations de calories et repères de dose de compléments sont donnés à titre indicatif, à partir de règles générales. Ils ne tiennent pas compte de ton état de santé.',
           'Demande l’avis d’un professionnel de santé avant de commencer un programme ou un complément, en particulier si tu as un problème de santé, une blessure, un traitement, si tu es enceinte ou allaites, ou si tu es mineur.',
           'Échauffe-toi, utilise une technique et des charges adaptées à ton niveau, et arrête-toi en cas de douleur ou de malaise. Tu t’entraînes sous ta propre responsabilité.',
           'Les objectifs de calories et de macronutriments sont des estimations générales (formule de Mifflin-St Jeor). djym ne propose pas de régime : si tu as ou as eu un trouble du comportement alimentaire, n’utilise pas le suivi des calories sans l’accord d’un professionnel.',
@@ -165,7 +165,7 @@ export const TERMS: Record<'fr' | 'en', LegalDoc> = {
         title: 'Health and safety',
         body: [
           'djym is not a medical device and does not replace advice from a doctor, physiotherapist, dietitian or qualified coach.',
-          'Suggested loads, programs, calorie estimates and supplement dose guidelines are indicative only, based on general rules. They do not take your health into account.',
+          'Suggested loads, programs, tips based on your proportions, calorie estimates and supplement dose guidelines are indicative only, based on general rules. They do not take your health into account.',
           'Ask a health professional before starting a program or a supplement, especially if you have a health condition, an injury, a treatment, if you are pregnant or breastfeeding, or if you are a minor.',
           'Warm up, use technique and loads suited to your level, and stop if you feel pain or unwell. You train at your own risk.',
           'Calorie and macronutrient targets are general estimates (Mifflin-St Jeor equation). djym does not prescribe diets: if you have or have had an eating disorder, do not use calorie tracking without a professional’s approval.',

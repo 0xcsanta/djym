@@ -4,17 +4,26 @@ module.exports = {
   globPatterns: ['**/*.{js,html,css,ttf,ico,json,png,svg,woff2}'],
   // Les illustrations d'exercices (≈ 9 Mo) ne sont pas téléchargées d'avance :
   // chacune est gardée en cache la première fois qu'elle s'affiche (voir runtimeCaching).
-  globIgnores: ['exercise-media/**'],
+  // Le détecteur de posture (≈ 19 Mo) non plus : seulement si on lance l'analyse de morphologie.
+  globIgnores: ['exercise-media/**', 'pose/**'],
   swDest: 'dist/sw.js',
   // L'app est une page unique : toute URL inconnue renvoie index.html.
   navigateFallback: '/index.html',
-  navigateFallbackDenylist: [/^\/exercise-media\//],
+  navigateFallbackDenylist: [/^\/exercise-media\//, /^\/pose\//],
   // notifications (rappel des compléments) : gérées dans public/push-sw.js
   importScripts: ['push-sw.js'],
   skipWaiting: true,
   clientsClaim: true,
   maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
   runtimeCaching: [
+    {
+      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/pose/'),
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'pose',
+        expiration: { maxEntries: 10, maxAgeSeconds: 180 * 24 * 3600 },
+      },
+    },
     {
       urlPattern: ({ url }) => url.pathname.startsWith('/exercise-media/'),
       handler: 'CacheFirst',

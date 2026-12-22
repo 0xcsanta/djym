@@ -1,0 +1,205 @@
+/**
+ * Des 33 points du corps trouvés par MediaPipe aux proportions, puis à « court / moyen / long ».
+ * Calculs purs (ni réseau, ni affichage).
+ */
+import type { Sex } from '@/lib/account';
+import { PHOTO_TRAITS, type Level, type PhotoTrait } from '@/lib/morpho-rules';
+
+/** x, y, z entre 0 et 1 (z : profondeur, à l'échelle de x) ; visibility entre 0 et 1. */
+export type Landmark = { x: number; y: number; z: number; visibility?: number };
+
+/** Un essai de détection : la photo dessinée dans un cadre, avec marge et parfois en miroir. */
+export type Shot = { people: Landmark[][]; width: number; height: number; pad: number; flip: boolean };
+
+export type PoseError =
+  | 'nobody' | 'many' | 'cropped' | 'hidden' | 'turned' | 'posture' | 'armsClose' | 'tilted' | 'small' | 'unstable';
+
+export type Ratios = Record<PhotoTrait, number>;
+export type PoseMeasure = { ratios: Ratios };
+
+type Point = { x: number; y: number; z: number; v: number };
+type Side = { shoulder: Point; elbow: Point; wrist: Point; hip: Point; knee: Point; ankle: Point; heel: Point };
+type Body = { nose: Point; left: Side; right: Side };
+
+const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, v: Math.min(a.v, b.v) });
+const deg = (rad: number) => (rad * 180) / Math.PI;
+export const median = (values: number[]) => {
+  const s = [...values].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+/** Angle en b, en degrés (180 = membre tendu). */
+function angle(a: Point, b: Point, c: Point): number {
+  const d = Math.atan2(a.y - b.y, a.x - b.x) - Math.atan2(c.y - b.y, c.x - b.x);
+  const x = Math.abs(deg(d)) % 360;
+  return x > 180 ? 360 - x : x;
+}
+
+/** Points en pixels de la photo d'origine, marge et miroir annulés. */
+function toBody(points: Landmark[], shot: Shot): Body {
+  const w = shot.width / (1 + 2 * shot.pad);
+  const h = shot.height / (1 + 2 * shot.pad);
+  const at = (i: number): Point => {
+    const p = points[i];
+    const x = p.x * shot.width - w * shot.pad;
+    return { x: shot.flip ? w - x : x, y: p.y * shot.height - h * shot.pad, z: p.z * shot.width, v: p.visibility ?? 0 };
+  };
+  const side = (o: 0 | 1): Side => ({
+    shoulder: at(11 + o), elbow: at(13 + o), wrist: at(15 + o), hip: at(23 + o), knee: at(25 + o), ankle: at(27 + o), heel: at(29 + o),
+  });
+  // dans le miroir, la gauche et la droite sont échangées
+  return { nose: at(0), left: side(shot.flip ? 1 : 0), right: side(shot.flip ? 0 : 1) };
+}
+
+const bodyHeight = (b: Body) => mid(b.left.ankle, b.right.ankle).y - b.nose.y;
+
+function ratiosOf(b: Body): Ratios {
+  const both = (f: (s: Side) => number) => (f(b.left) + f(b.right)) / 2;
+  const trunk = dist(mid(b.left.shoulder, b.right.shoulder), mid(b.left.hip, b.right.hip));
+  const thigh = both((s) => dist(s.hip, s.knee));
+  const shank = both((s) => dist(s.knee, s.ankle));
+  const upper = both((s) => dist(s.shoulder, s.elbow));
+  const fore = both((s) => dist(s.elbow, s.wrist));
+  const total = trunk + thigh + shank;
+  return {
+    clavicles: dist(b.left.shoulder, b.right.shoulder) / total,
+    torso: trunk / total,
+    arms: (upper + fore) / total,
+    forearms: fore / upper,
+    femurs: thigh / trunk,
+    tibias: shank / thigh,
+  };
+}
+
+/** Vérifie que la photo permet une mesure honnête. Renvoie la première chose à corriger. */
+function check(b: Body, frame: { width: number; height: number }, scale: number): PoseError | null {
+  const sides = [b.left, b.right];
+  const head = b.nose.y - 0.5 * (mid(b.left.shoulder, b.right.shoulder).y - b.nose.y);
+  const lowest = Math.max(b.left.heel.y, b.right.heel.y, b.left.ankle.y, b.right.ankle.y);
+  const xs = sides.flatMap((s) => [s.wrist.x, s.elbow.x, s.ankle.x]);
+  if (head < 0 || lowest > frame.height * 0.995 || Math.min(...xs) < 0 || Math.max(...xs) > frame.width) return 'cropped';
+  if (bodyHeight(b) * scale < 380) return 'small';
+  if (sides.some((s) => [s.shoulder, s.elbow, s.wrist, s.hip, s.knee, s.ankle].some((p) => p.v < 0.6))) return 'hidden';
+
+  const width = b.left.shoulder.x - b.right.shoulder.x; // positif quand la personne est de face
+  const center = mid(b.left.shoulder, b.right.shoulder);
+  if (width <= 0) return 'turned';
+  if (Math.abs(b.left.shoulder.z - b.right.shoulder.z) > 0.45 * width || Math.abs(b.nose.x - center.x) > 0.3 * width) return 'turned';
+
+  const hips = mid(b.left.hip, b.right.hip);
+  const lean = deg(Math.atan2(Math.abs(center.x - hips.x), hips.y - center.y));
+  const roll = deg(Math.atan2(Math.abs(b.left.shoulder.y - b.right.shoulder.y), width));
+  if (lean > 7 || roll > 8) return 'tilted';
+
+  // penché vers l'avant ou l'arrière : le buste paraît plus court et les épaules plus larges
+  if (Math.abs(center.z - hips.z) > 0.4 * dist(center, hips)) return 'posture';
+
+  const uneven = (f: (s: Side) => number) => Math.abs(f(b.left) - f(b.right)) / ((f(b.left) + f(b.right)) / 2);
+  for (const s of sides) {
+    if (angle(s.hip, s.knee, s.ankle) < 166) return 'posture';
+    if (angle(s.shoulder, s.elbow, s.wrist) < 152) return 'posture';
+    // jambes écartées : au-delà de 14°, la cuisse paraît plus courte
+    if (deg(Math.atan2(Math.abs(s.hip.x - s.ankle.x), s.ankle.y - s.hip.y)) > 14) return 'posture';
+  }
+  if (sides.some((s) => { const a = deg(Math.atan2(Math.abs(s.wrist.x - s.shoulder.x), s.wrist.y - s.shoulder.y)); return a < 2 || a > 50; }))
+    return 'armsClose';
+  if (uneven((s) => dist(s.hip, s.knee)) > 0.12 || uneven((s) => dist(s.knee, s.ankle)) > 0.12) return 'posture';
+  if (uneven((s) => dist(s.shoulder, s.elbow)) > 0.15 || uneven((s) => dist(s.elbow, s.wrist)) > 0.15) return 'posture';
+  return null;
+}
+
+/** Une deuxième vraie personne, et pas la même détectée deux fois. */
+function hasCompany(a: Body, b: Body): boolean {
+  const size = bodyHeight(a);
+  const apart = Math.abs(mid(a.left.hip, a.right.hip).x - mid(b.left.hip, b.right.hip).x);
+  return bodyHeight(b) > 0.5 * size && apart > 0.15 * size;
+}
+
+/** Écart maximal entre les essais (écart-type relatif) pour s'y fier. */
+const MAX_SPREAD: Ratios = { clavicles: 0.045, torso: 0.035, arms: 0.03, forearms: 0.05, femurs: 0.06, tibias: 0.05 };
+
+export function measurePose(
+  shots: Shot[],
+  photo: { width: number; height: number },
+): { ok: true; measure: PoseMeasure } | { ok: false; error: PoseError } {
+  const seen = shots.filter((s) => s.people.length > 0);
+  if (seen.length < 4) return { ok: false, error: 'nobody' };
+
+  const bodies = seen.map((shot) => {
+    const all = shot.people.map((p) => toBody(p, shot)).sort((a, b) => bodyHeight(b) - bodyHeight(a));
+    const frame = { width: shot.width / (1 + 2 * shot.pad), height: shot.height / (1 + 2 * shot.pad) };
+    return { body: all[0], crowd: all.length > 1 && hasCompany(all[0], all[1]), frame, scale: photo.height / frame.height };
+  });
+  if (bodies.filter((b) => b.crowd).length >= 2) return { ok: false, error: 'many' };
+
+  // un défaut vu dans la majorité des essais est un vrai défaut de la photo
+  const problems = bodies.map((b) => check(b.body, b.frame, b.scale)).filter((e): e is PoseError => !!e);
+  if (problems.length * 2 > bodies.length) {
+    const count = (e: PoseError) => problems.filter((x) => x === e).length;
+    return { ok: false, error: [...problems].sort((a, b) => count(b) - count(a))[0] };
+  }
+
+  const all = bodies.map((b) => ratiosOf(b.body));
+  const ratios = {} as Ratios;
+  for (const trait of PHOTO_TRAITS) {
+    const values = all.map((r) => r[trait]);
+    const m = median(values);
+    const spread = Math.sqrt(values.reduce((s, v) => s + (v - m) ** 2, 0) / values.length) / m;
+    if (!Number.isFinite(m) || spread > MAX_SPREAD[trait]) return { ok: false, error: 'unstable' };
+    ratios[trait] = m;
+  }
+  return { ok: true, measure: { ratios } };
+}
+
+// ---------------------------------------------------------------------------
+// Classement
+// ---------------------------------------------------------------------------
+
+type Norm = { male: number; female: number; sd: number; trust: number };
+
+/**
+ * Moyenne et dispersion de chaque proportion, telles que MediaPipe les voit.
+ *
+ * Mesurées sur 99 adultes debout, droits et de face (photos publiques COCO, passées dans ce même
+ * détecteur ; 17 seulement pour les bras, souvent pliés ou cachés),
+ * car ses points ne sont pas ceux d'un mètre ruban. L'écart entre hommes et femmes vient de l'enquête
+ * ANSUR II (6 068 personnes mesurées à la main) ; pour les tibias, les photos ne le confirment pas, donc
+ * une seule valeur.
+ *
+ * `trust` (0 à 1) : part du signal qu'on croit. Une photo reste approximative, surtout pour les
+ * avant-bras : on ramène donc la mesure vers la moyenne, et on préfère dire « moyen » que se tromper.
+ * C'est une estimation prudente, pas une précision vérifiée sur des personnes mesurées.
+ */
+const NORMS: Record<PhotoTrait, Norm> = {
+  clavicles: { male: 0.279, female: 0.267, sd: 0.018, trust: 0.6 },
+  torso: { male: 0.413, female: 0.405, sd: 0.018, trust: 0.7 },
+  arms: { male: 0.4015, female: 0.395, sd: 0.025, trust: 0.5 },
+  forearms: { male: 0.877, female: 0.857, sd: 0.044, trust: 0.4 },
+  femurs: { male: 0.7525, female: 0.77, sd: 0.047, trust: 0.7 },
+  tibias: { male: 0.886, female: 0.886, sd: 0.077, trust: 0.6 },
+};
+
+/** Au-delà de cette position, on parle de « court » ou de « long » (environ une personne sur six de chaque côté). */
+const THRESHOLD = 0.6;
+const BORDER = 0.15;
+
+export type Reading = {
+  level: Level;
+  /** position par rapport à la moyenne, en écarts-types : -1 = plus court que ~84 % des gens */
+  position: number;
+  /** proche de la limite entre deux catégories */
+  unsure: boolean;
+};
+
+export function readTrait(trait: PhotoTrait, ratio: number, sex: Sex | null | undefined): Reading {
+  const n = NORMS[trait];
+  const mean = sex === 'male' || sex === 'female' ? n[sex] : (n.male + n.female) / 2;
+  const position = ((ratio - mean) / n.sd) * n.trust;
+  return {
+    level: position > THRESHOLD ? 'high' : position < -THRESHOLD ? 'low' : 'mid',
+    position,
+    unsure: Math.abs(Math.abs(position) - THRESHOLD) < BORDER,
+  };
+}
