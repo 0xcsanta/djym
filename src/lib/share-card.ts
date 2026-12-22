@@ -109,7 +109,10 @@ export async function drawCard(d: CardData): Promise<Blob | null> {
     roundRect(ctx, tx, ty, tileW, tileH, 44);
     ctx.fill();
     ctx.fillStyle = c.ink;
+    // un grand nombre (« 13 464 kg ») est réduit pour tenir dans sa tuile
     ctx.font = `76px "${Fonts.display}"`;
+    const size = Math.floor(Math.min(76, (76 * (tileW - 88)) / ctx.measureText(s.value).width));
+    ctx.font = `${size}px "${Fonts.display}"`;
     ctx.fillText(s.value, tx + 44, ty + 120);
     ctx.fillStyle = c.ink2;
     ctx.font = `36px "${Fonts.regular}"`;

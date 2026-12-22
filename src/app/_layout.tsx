@@ -85,6 +85,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
           <Stack.Screen name="meal-plan" />
           <Stack.Screen name="shopping-list" />
           <Stack.Screen name="import-history" />
+          <Stack.Screen name="report" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
           <Stack.Screen name="(auth)" />

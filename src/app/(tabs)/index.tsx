@@ -7,7 +7,9 @@ import { useTranslation } from 'react-i18next';
 
 import { AreaChart } from '@/components/home/area-chart';
 import { GoalRing } from '@/components/home/goal-ring';
+import { MuscleBars } from '@/components/home/muscle-bars';
 import { NutritionCard } from '@/components/home/nutrition-card';
+import { ReportCard } from '@/components/home/report-card';
 import { SupplementsCard } from '@/components/home/supplements-card';
 import { WorkoutSummaryCard } from '@/components/home/workout-summary-card';
 import { Avatar } from '@/components/ui/avatar';
@@ -240,6 +242,8 @@ export default function HomeScreen() {
               />
             </View>
 
+            {period ? <ReportCard workouts={period} /> : null}
+
             {userId ? <NutritionCard userId={userId} /> : null}
             {userId ? <SupplementsCard userId={userId} /> : null}
 
@@ -304,21 +308,7 @@ export default function HomeScreen() {
                 </Text>
               </View>
               {summary.muscles.length ? (
-                summary.muscles.slice(0, 8).map((m) => (
-                  <View key={m.muscle} style={styles.muscleRow}>
-                    <Text variant="label" style={styles.muscleName} numberOfLines={1}>
-                      {t(`muscles.${m.muscle}`)}
-                    </Text>
-                    <View style={[styles.muscleTrack, { backgroundColor: theme.surface2 }]}>
-                      <View
-                        style={[styles.muscleBar, { backgroundColor: theme.primary, width: `${(m.sets / summary.muscles[0].sets) * 100}%` }]}
-                      />
-                    </View>
-                    <Text variant="label" style={styles.muscleCount}>
-                      {m.sets}
-                    </Text>
-                  </View>
-                ))
+                <MuscleBars muscles={summary.muscles} />
               ) : (
                 <Text tone="ink2">{t('home.musclesEmpty')}</Text>
               )}
@@ -541,10 +531,5 @@ const styles = StyleSheet.create({
   strip: { flexDirection: 'row', justifyContent: 'space-between' },
   day: { alignItems: 'center', gap: 6, flex: 1 },
   dot: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  muscleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  muscleName: { width: 104 },
-  muscleTrack: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
-  muscleBar: { height: '100%', borderRadius: 5 },
-  muscleCount: { width: 28, textAlign: 'right', fontFamily: Fonts.semibold },
   sectionTitle: { marginTop: Spacing.two },
 });
