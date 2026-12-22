@@ -19,6 +19,10 @@ type Prefs = {
   /** objectif d'entraînement : règle la fourchette de répétitions des charges suggérées */
   trainingGoal: TrainingGoal;
   setTrainingGoal: (g: TrainingGoal) => void;
+  /** proposer l'échauffement au lancement d'une séance, et les étirements à la fin */
+  warmupPrompt: boolean;
+  stretchPrompt: boolean;
+  setPrompt: (kind: 'warmupPrompt' | 'stretchPrompt', on: boolean) => void;
 };
 
 export const usePrefs = create<Prefs>()(
@@ -32,12 +36,22 @@ export const usePrefs = create<Prefs>()(
       setLanguage: (language) => set({ language }),
       trainingGoal: 'hypertrophy',
       setTrainingGoal: (trainingGoal) => set({ trainingGoal }),
+      warmupPrompt: true,
+      stretchPrompt: true,
+      setPrompt: (kind, on) => set({ [kind]: on }),
     }),
     {
       name: 'djym-prefs',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ weeklyGoal, theme, language, trainingGoal }) => ({ weeklyGoal, theme, language, trainingGoal }),
+      partialize: ({ weeklyGoal, theme, language, trainingGoal, warmupPrompt, stretchPrompt }) => ({
+        weeklyGoal,
+        theme,
+        language,
+        trainingGoal,
+        warmupPrompt,
+        stretchPrompt,
+      }),
     },
   ),
 );

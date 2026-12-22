@@ -30,6 +30,7 @@ import {
   type Routine,
 } from '@/lib/routines';
 import { linkWithNext, normalizeSupersets, supersetInfo, unlinkSuperset } from '@/lib/superset';
+import type { Partner } from '@/lib/techniques';
 import { useWorkout } from '@/lib/workout-store';
 
 type Draft = { id: string; name: string; notes: string; exercises: DraftExercise[] };
@@ -127,6 +128,26 @@ function Editor({ routine }: { routine?: Routine }) {
       ].slice(0, MAX_ROUTINE_EXERCISES),
     }));
     setError(null);
+  };
+
+  const addPartner = (index: number, { exercise, place }: Partner, note: string) => {
+    if (draft.exercises.length >= MAX_ROUTINE_EXERCISES) return;
+    setDraft((d) => {
+      const base = d.exercises[index];
+      // même nombre de séries que l'exercice d'origine, pour les enchaîner une à une
+      const count = Math.max(1, base.sets.filter((s) => s.type === 'normal').length);
+      const list = [...d.exercises];
+      const at = place === 'before' ? index : index + 1;
+      list.splice(at, 0, {
+        id: randomUUID(),
+        exerciseId: exercise.id,
+        restSeconds: base.restSeconds,
+        notes: note,
+        sets: Array.from({ length: count }, () => newDraftSet()),
+        superset: base.superset ?? null,
+      });
+      return { ...d, exercises: linkWithNext(list, Math.min(index, at)) };
+    });
   };
 
   const save = async () => {
@@ -239,6 +260,8 @@ function Editor({ routine }: { routine?: Routine }) {
                   inSuperset={!!supersets[i]}
                   linkedToNext={!!supersets[i] && !supersets[i]?.last}
                   onLinkNext={() => setDraft((d) => ({ ...d, exercises: linkWithNext(d.exercises, i) }))}
+                  usedIds={draft.exercises.map((e) => e.exerciseId)}
+                  onPartner={(p, note) => addPartner(i, p, note)}
                   onUnlink={() => setDraft((d) => ({ ...d, exercises: unlinkSuperset(d.exercises, i) }))}
                 />
               </SupersetFrame>

@@ -5,6 +5,8 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Vibr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { CoachPrompt } from '@/components/coach/coach-prompt';
+import { WeakPointBanner } from '@/components/coach/weak-point-banner';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -18,9 +20,11 @@ import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { cycleStatus, useUserCycle } from '@/lib/cycle';
 import { useExerciseLibrary } from '@/lib/exercises';
+import { usePrefs } from '@/lib/prefs';
 import { supersetInfo } from '@/lib/superset';
 import { formatElapsed, formatNumber, parseNumber } from '@/lib/workout-math';
 import { useWorkout, type ActiveWorkout as Workout } from '@/lib/workout-store';
+import { zonesOfExercises } from '@/lib/zones';
 
 function summary(w: Workout) {
   let volume = 0;
@@ -78,6 +82,14 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setRecordToast(null), 3500);
   }, [workout.exercises, lang]);
+  // proposé une fois, au lancement de la séance
+  const askWarmup = useWorkout((s) => s.askWarmup);
+  const warmupPrompt = usePrefs((s) => s.warmupPrompt);
+  const library = useExerciseLibrary((s) => s.exercises);
+  const zones = useMemo(
+    () => zonesOfExercises(workout.exercises.map((e) => e.exerciseId), library),
+    [workout.exercises, library],
+  );
   const elapsed = formatElapsed(now - new Date(workout.startedAt).getTime());
 
   // au retour dans l'app : « Dernière fois » et records à jour si le réseau est là
@@ -150,6 +162,8 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
           </View>
         ) : null}
 
+        <WeakPointBanner workout={workout} zones={zones} />
+
         <ScrollView
           style={styles.flex}
           contentContainerStyle={styles.scroll}
@@ -211,6 +225,13 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
           </View>
         ) : null}
       </View>
+
+      <CoachPrompt
+        kind="warmup"
+        visible={askWarmup && warmupPrompt}
+        zones={zones}
+        onClose={() => useWorkout.getState().clearAskWarmup()}
+      />
 
       <ExercisePicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onAdd={addExercises} />
 

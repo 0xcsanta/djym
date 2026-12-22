@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { TechniqueSheet } from '@/components/coach/technique-sheet';
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
@@ -13,7 +14,8 @@ import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { exerciseName, mediaUrls, useLibraryExercise, type Tracking } from '@/lib/exercises';
 import { MAX_ROUTINE_SETS, ROUTINE_FIELDS } from '@/lib/routines';
-import { formatRest } from '@/lib/workout-math';
+import { applyTechnique, techniquesFor, type Partner } from '@/lib/techniques';
+import { formatRest, noteHeight } from '@/lib/workout-math';
 import { REST_OPTIONS, type Field, type SetType, type Values } from '@/lib/workout-store';
 
 export type DraftSet = { key: string; type: SetType; values: Values };
@@ -47,6 +49,10 @@ type Props = {
   linkedToNext: boolean;
   onLinkNext: () => void;
   onUnlink: () => void;
+  /** exercices déjà dans la routine */
+  usedIds: string[];
+  /** ajoute un exercice enchaîné avec celui-ci (pré-fatigue, antagoniste…) */
+  onPartner: (partner: Partner, note: string) => void;
 };
 
 /** Un exercice dans l'éditeur de routine : repos, note et séries cibles. */
@@ -61,6 +67,8 @@ export function RoutineExerciseEditor({
   linkedToNext,
   onLinkNext,
   onUnlink,
+  usedIds,
+  onPartner,
 }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -74,6 +82,7 @@ export function RoutineExerciseEditor({
   const [restOpen, setRestOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [techOpen, setTechOpen] = useState(false);
   const [showNotes, setShowNotes] = useState(!!exercise.notes);
   const selected = exercise.sets.find((s) => s.key === typeFor);
 
@@ -144,7 +153,7 @@ export function RoutineExerciseEditor({
           multiline
           maxLength={500}
           accessibilityLabel={t('workout.note')}
-          style={[styles.note, { color: theme.ink, backgroundColor: theme.input }]}
+          style={[styles.note, { color: theme.ink, backgroundColor: theme.input, minHeight: noteHeight(exercise.notes) }]}
         />
       ) : null}
 
@@ -216,6 +225,7 @@ export function RoutineExerciseEditor({
           <SheetAction
             key={type}
             label={t(`workout.setTypes.${type}`)}
+            hint={t(`workout.setTypeHints.${type}`)}
             selected={selected?.type === type}
             onPress={() => {
               if (selected) updateSet(selected.key, (x) => ({ ...x, type }));
@@ -259,6 +269,16 @@ export function RoutineExerciseEditor({
             onPress={() => {
               setMenuOpen(false);
               setInfoOpen(true);
+            }}
+          />
+        ) : null}
+        {lib && techniquesFor(tracking).length ? (
+          <SheetAction
+            label={t('coach.techniques.add')}
+            icon="flash-outline"
+            onPress={() => {
+              setMenuOpen(false);
+              setTechOpen(true);
             }}
           />
         ) : null}
@@ -312,6 +332,28 @@ export function RoutineExerciseEditor({
           }}
         />
       </Sheet>
+
+      {lib ? (
+        <TechniqueSheet
+          visible={techOpen}
+          onClose={() => setTechOpen(false)}
+          exercise={lib}
+          notes={exercise.notes}
+          usedIds={usedIds}
+          onApply={(id) =>
+            onChange((ex) => {
+              const res = applyTechnique(
+                id,
+                { sets: ex.sets, notes: ex.notes, equipment: lib.equipment, tracking },
+                i18n.language.startsWith('fr') ? 'fr' : 'en',
+                newDraftSet,
+              );
+              return { ...ex, notes: res.notes, sets: res.sets.slice(0, MAX_ROUTINE_SETS) };
+            })
+          }
+          onPartner={onPartner}
+        />
+      ) : null}
 
       <ExerciseInfoSheet exercise={lib} visible={infoOpen} onClose={() => setInfoOpen(false)} />
     </View>

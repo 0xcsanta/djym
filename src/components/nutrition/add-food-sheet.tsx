@@ -3,20 +3,20 @@ import { useEffect, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { BarcodeCamera, type CameraError } from '@/components/nutrition/barcode-camera';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { canScanBarcode, scanBarcodePhoto } from '@/lib/barcode';
 import {
   analyzeMealPhoto,
-  canScanBarcode,
   fetchProduct,
   isBarcode,
   MEALS,
   portion,
-  scanBarcodePhoto,
   searchFoods,
   useNutrition,
   useRecentFoods,
@@ -426,7 +426,8 @@ function BarcodeMode({ lang, onPick }: { lang: 'fr' | 'en'; onPick: (p: Picked) 
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const scanner = canScanBarcode();
+  const [camera, setCamera] = useState(canScanBarcode);
+  const [cameraError, setCameraError] = useState<CameraError | null>(null);
 
   const find = async (c: string) => {
     setError(null);
@@ -451,24 +452,53 @@ function BarcodeMode({ lang, onPick }: { lang: 'fr' | 'en'; onPick: (p: Picked) 
     });
   };
 
-  const scan = async () => {
+  // code lu par la caméra : on l'éteint et on cherche le produit
+  const found = (c: string) => {
+    setCamera(false);
+    setCode(c);
+    void find(c);
+  };
+
+  const photo = async () => {
     setError(null);
     const res = await scanBarcodePhoto();
     if (res === 'cancel') return;
     if (res === 'none') return setError(t('nutrition.scan.notRead'));
-    setCode(res);
-    await find(res);
+    if (res === 'load') return setError(t('nutrition.offline'));
+    found(res);
   };
 
   return (
     <>
-      {scanner ? (
-        <Button variant="secondary" label={t('nutrition.scan.photo')} icon={<Ionicons name="camera-outline" size={20} color={theme.ink} />} onPress={scan} />
-      ) : (
-        <Text variant="caption" tone="ink2">
-          {t('nutrition.scan.noScanner')}
-        </Text>
-      )}
+      {camera ? (
+        <BarcodeCamera
+          onFound={found}
+          onError={(e) => {
+            setCamera(false);
+            setCameraError(e);
+          }}
+        />
+      ) : canScanBarcode && !busy ? (
+        <>
+          {cameraError ? (
+            <Text variant="caption" tone="ink2" accessibilityLiveRegion="polite">
+              {t(`nutrition.scan.camera.${cameraError}`)}
+            </Text>
+          ) : null}
+          <Button
+            variant="secondary"
+            label={t('nutrition.scan.again')}
+            icon={<Ionicons name="barcode-outline" size={20} color={theme.ink} />}
+            onPress={() => {
+              setError(null);
+              setCameraError(null);
+              setCode('');
+              setCamera(true);
+            }}
+          />
+          {cameraError && cameraError !== 'load' ? <Button variant="ghost" label={t('nutrition.scan.photo')} onPress={photo} /> : null}
+        </>
+      ) : null}
       <TextField
         label={t('nutrition.scan.digits')}
         placeholder={t('nutrition.scan.placeholder')}

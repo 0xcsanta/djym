@@ -57,3 +57,9 @@ export function platesPerSide(totalKg: number, barKg = 20): PlateSize[] {
   }
   return plates;
 }
+
+/** Hauteur d'un champ de note : sur le web, il ne s'agrandit pas tout seul avec le texte. */
+export function noteHeight(text: string): number {
+  const lines = text.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 40)), 0);
+  return Math.max(44, lines * 20 + 22);
+}

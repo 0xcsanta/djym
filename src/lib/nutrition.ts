@@ -195,30 +195,6 @@ export async function fetchProduct(barcode: string, lang: string): Promise<Produ
   }
 }
 
-/** Lecteur de code-barres intégré au navigateur (Chrome Android, pas Safari). */
-type Detector = { detect: (img: ImageBitmapSource) => Promise<{ rawValue: string }[]> };
-type DetectorCtor = new (o: { formats: string[] }) => Detector;
-
-export function canScanBarcode(): boolean {
-  return typeof globalThis !== 'undefined' && 'BarcodeDetector' in globalThis && typeof createImageBitmap === 'function';
-}
-
-/** Photo du code-barres -> numéro, avec le lecteur du navigateur. */
-export async function scanBarcodePhoto(): Promise<string | 'cancel' | 'none'> {
-  const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 }).catch(() => null);
-  if (!res || res.canceled || !res.assets?.[0]) return 'cancel';
-  try {
-    const Ctor = (globalThis as unknown as { BarcodeDetector: DetectorCtor }).BarcodeDetector;
-    const detector = new Ctor({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-    const blob = await (await fetch(res.assets[0].uri)).blob();
-    const found = await detector.detect(await createImageBitmap(blob));
-    const code = found.map((f) => f.rawValue).find(isBarcode);
-    return code ?? 'none';
-  } catch {
-    return 'none';
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Photo de repas par IA
 // ---------------------------------------------------------------------------

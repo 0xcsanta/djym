@@ -10,9 +10,12 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { LibraryExercise, Tracking } from '@/lib/exercises';
 import { useCycle } from '@/lib/cycle';
+import { weightStep } from '@/lib/progression';
 import { routineSetValues, type Routine } from '@/lib/routines';
 import { supabase } from '@/lib/supabase';
 import { chainsToNext, linkWithNext, normalizeSupersets, unlinkSuperset } from '@/lib/superset';
+import { applyTechnique, techniqueById, type TechniqueId } from '@/lib/techniques';
+import { activeWeakZone, rebalance, type WeakChange } from '@/lib/weak-point';
 import { estimated1RM, parseNumber } from '@/lib/workout-math';
 
 export type SetType = 'normal' | 'warmup' | 'drop' | 'failure';
@@ -62,6 +65,8 @@ export type ActiveWorkout = {
   exercises: WorkoutExercise[];
   /** routine d'origine, si la séance a été lancée depuis une routine */
   routineId?: string;
+  /** séries déplacées vers le point faible au lancement */
+  weakChange?: WeakChange;
 };
 
 export type HistorySet = {
@@ -90,6 +95,8 @@ export type FinishedSummary = {
   volume: number;
   sets: number;
   exercises: number;
+  /** exercices faits, pour proposer les bons étirements (absent des bilans d'avant cette fonction) */
+  exerciseIds?: string[];
   /** meilleur record de chaque exercice battu pendant la séance (1RM estimé, kg) */
   records: { names: { fr: string; en: string }; e1rm: number }[];
 };
@@ -108,6 +115,9 @@ type WorkoutState = {
   flash: 'saved' | 'savedOffline' | null;
   /** bilan de la dernière séance terminée, affiché une fois */
   lastFinished: FinishedSummary | null;
+  /** séance qui vient d'être lancée : proposer l'échauffement (non conservé) */
+  askWarmup: boolean;
+  clearAskWarmup: () => void;
   clearLastFinished: () => void;
 
   start: (userId: string, name: string) => void;
@@ -120,6 +130,12 @@ type WorkoutState = {
   moveExercise: (weId: string, delta: -1 | 1) => void;
   /** Superset avec l'exercice suivant. */
   linkNext: (weId: string) => void;
+  /** Technique d'intensification : ajoute les séries ou la consigne prévues. */
+  addTechnique: (weId: string, id: TechniqueId, lang: 'fr' | 'en') => void;
+  /** Ajoute un exercice juste avant ou après, enchaîné sans repos (pré-fatigue, antagoniste…). */
+  addPartner: (weId: string, ex: LibraryExercise, place: 'before' | 'after', note: string) => void;
+  /** Série de 100 en fin de séance pour le point faible. */
+  addHundred: (ex: LibraryExercise, lang: 'fr' | 'en') => void;
   unlink: (weId: string) => void;
   setNotes: (weId: string, notes: string) => void;
   toggleNotes: (weId: string) => void;
@@ -262,11 +278,13 @@ function summarize(w: ActiveWorkout, name: string, endedAt: string): FinishedSum
   let volume = 0;
   let sets = 0;
   let exercises = 0;
+  const exerciseIds: string[] = [];
   const records: FinishedSummary['records'] = [];
   for (const ex of w.exercises) {
     const done = ex.sets.filter((s) => s.done && isComplete(s.values, ex.tracking));
     if (!done.length) continue;
     exercises += 1;
+    exerciseIds.push(ex.exerciseId);
     sets += done.length;
     let best: number | null = null;
     for (const s of done) {
@@ -276,7 +294,22 @@ function summarize(w: ActiveWorkout, name: string, endedAt: string): FinishedSum
     }
     if (best !== null) records.push({ names: ex.names, e1rm: round(best, 1) });
   }
-  return { id: w.id, userId: w.userId, name, startedAt: w.startedAt, endedAt, volume, sets, exercises, records };
+  return { id: w.id, userId: w.userId, name, startedAt: w.startedAt, endedAt, volume, sets, exercises, exerciseIds, records };
+}
+
+/** Nouvel exercice dans la séance en cours. */
+function newExercise(ex: LibraryExercise, restSeconds: number, sets: WorkoutSet[], notes = ''): WorkoutExercise {
+  return {
+    id: randomUUID(),
+    exerciseId: ex.id,
+    names: { fr: ex.name_fr, en: ex.name_en },
+    tracking: ex.tracking,
+    equipment: ex.equipment,
+    restSeconds,
+    notes,
+    showNotes: false,
+    sets,
+  };
 }
 
 let syncing = false;
@@ -312,11 +345,14 @@ export const useWorkout = create<WorkoutState>()(
         pending: [],
         flash: null,
         lastFinished: null,
+        askWarmup: false,
+        clearAskWarmup: () => set({ askWarmup: false }),
         clearLastFinished: () => set({ lastFinished: null }),
 
         start: (userId, name) =>
           set({
             active: { id: randomUUID(), userId, name, startedAt: new Date().toISOString(), exercises: [] },
+            askWarmup: true,
             rest: null,
             flash: null,
             lastFinished: null,
@@ -344,6 +380,11 @@ export const useWorkout = create<WorkoutState>()(
               ),
             });
           }
+          // point faible en cours : une ou deux séries de plus pour lui, autant de moins ailleurs
+          const zone = activeWeakZone(userId);
+          const plan = zone
+            ? rebalance<WorkoutSet, WorkoutExercise>(exercises, zone, library, (last) => newSet('normal', { ...last.values }))
+            : { items: exercises, change: undefined };
           set({
             active: {
               id: randomUUID(),
@@ -351,9 +392,11 @@ export const useWorkout = create<WorkoutState>()(
               name: routine.name,
               startedAt: new Date().toISOString(),
               // un exercice perso supprimé peut casser un superset : on remet les groupes au propre
-              exercises: normalizeSupersets(exercises),
+              exercises: normalizeSupersets(plan.items),
               routineId: routine.id,
+              weakChange: plan.change,
             },
+            askWarmup: true,
             rest: null,
             flash: null,
             lastFinished: null,
@@ -361,24 +404,16 @@ export const useWorkout = create<WorkoutState>()(
           void get().loadHistory(exercises.map((e) => e.exerciseId));
         },
 
-        discard: () => set({ active: null, rest: null }),
+        discard: () => set({ active: null, rest: null, askWarmup: false }),
 
         rename: (name) => set((s) => (s.active ? { active: { ...s.active, name } } : {})),
 
         addExercises: (list) => {
           const { active, restPrefs } = get();
           if (!active) return;
-          const added: WorkoutExercise[] = list.map((ex) => ({
-            id: randomUUID(),
-            exerciseId: ex.id,
-            names: { fr: ex.name_fr, en: ex.name_en },
-            tracking: ex.tracking,
-            equipment: ex.equipment,
-            restSeconds: restPrefs[ex.id] ?? (ex.tracking === 'distance_duration' ? 0 : 90),
-            notes: '',
-            showNotes: false,
-            sets: [newSet()],
-          }));
+          const added = list.map((ex) =>
+            newExercise(ex, restPrefs[ex.id] ?? (ex.tracking === 'distance_duration' ? 0 : 90), [newSet()]),
+          );
           set({ active: { ...active, exercises: [...active.exercises, ...added] } });
           void get().loadHistory(list.map((ex) => ex.id));
         },
@@ -407,6 +442,36 @@ export const useWorkout = create<WorkoutState>()(
             const i = s.active.exercises.findIndex((ex) => ex.id === weId);
             return { active: { ...s.active, exercises: linkWithNext(s.active.exercises, i) } };
           }),
+
+        addTechnique: (weId, id, lang) =>
+          updateExercise(weId, (ex) => {
+            const res = applyTechnique(id, ex, lang, newSet);
+            return { ...ex, sets: res.sets, notes: res.notes, targetReps: res.reps ?? ex.targetReps };
+          }),
+
+        addPartner: (weId, ex, place, note) => {
+          const { active } = get();
+          const i = active?.exercises.findIndex((e) => e.id === weId) ?? -1;
+          if (!active || i < 0) return;
+          const base = active.exercises[i];
+          // même nombre de séries que l'exercice d'origine, pour les enchaîner une à une
+          const count = Math.max(1, base.sets.filter((s) => !s.done && s.type === 'normal').length);
+          const partner = newExercise(ex, base.restSeconds, Array.from({ length: count }, () => newSet()), note);
+          const list = [...active.exercises];
+          const at = place === 'before' ? i : i + 1;
+          // au milieu d'un groupe, le nouvel exercice en fait partie ; sinon il en crée un
+          list.splice(at, 0, { ...partner, superset: base.superset ?? null });
+          set({ active: { ...active, exercises: linkWithNext(list, Math.min(i, at)) } });
+          void get().loadHistory([ex.id]);
+        },
+
+        addHundred: (ex, lang) => {
+          const { active } = get();
+          if (!active) return;
+          const added = newExercise(ex, 0, [newSet('normal', { reps: '100' })], techniqueById('hundred').note?.[lang] ?? '');
+          set({ active: { ...active, exercises: [...active.exercises, added] } });
+          void get().loadHistory([ex.id]);
+        },
 
         unlink: (weId) =>
           set((s) => {
@@ -441,14 +506,23 @@ export const useWorkout = create<WorkoutState>()(
           updateSet(weId, setId, (s) => ({ ...s, values: { ...s.values, [field]: value.slice(0, 7) } })),
 
         applyTarget: (weId, weight, reps) =>
-          updateExercise(weId, (ex) => ({
-            ...ex,
-            sets: ex.sets.map((s) =>
-              s.done || s.type === 'warmup'
-                ? s
-                : { ...s, values: { ...s.values, weight: String(weight), reps: String(reps) } },
-            ),
-          })),
+          updateExercise(weId, (ex) => {
+            const step = weightStep(ex.equipment);
+            let dropWeight = weight;
+            return {
+              ...ex,
+              sets: ex.sets.map((s) => {
+                // série de 100 : la charge de travail ne s'y applique pas
+                if (s.done || s.type === 'warmup' || (parseNumber(s.values.reps) ?? 0) >= 50) return s;
+                if (s.type === 'drop') {
+                  // dégressive : 20 % de moins à chaque baisse
+                  dropWeight = Math.max(step, Math.round((dropWeight * 0.8) / step) * step);
+                  return { ...s, values: { ...s.values, weight: String(dropWeight) } };
+                }
+                return { ...s, values: { ...s.values, weight: String(weight), reps: String(reps) } };
+              }),
+            };
+          }),
 
         addWarmup: (weId, warmups) =>
           updateExercise(weId, (ex) => {
@@ -480,7 +554,10 @@ export const useWorkout = create<WorkoutState>()(
 
           updateSet(weId, setId, (s) => ({ ...s, values, done: true, completedAt: new Date().toISOString() }));
           // superset : on enchaîne avec l'exercice suivant du groupe, le repos vient après le dernier
-          if (active && chainsToNext(active.exercises, active.exercises.indexOf(ex))) {
+          // dégressive : pas de repos avant la baisse de charge
+          const next = ex.sets[index + 1];
+          const dropNext = next?.type === 'drop' && !next.done;
+          if (dropNext || (active && chainsToNext(active.exercises, active.exercises.indexOf(ex)))) {
             set({ rest: null });
           } else if (ex.restSeconds > 0) {
             set({ rest: { endsAt: Date.now() + ex.restSeconds * 1000, total: ex.restSeconds } });

@@ -4,6 +4,9 @@ import { useCallback, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { RecoveryCard } from '@/components/coach/recovery-card';
+import { ToolsCard } from '@/components/coach/tools-card';
+import { WeakPointCard } from '@/components/coach/weak-point-card';
 import { CycleCard } from '@/components/train/cycle-card';
 import { GlassCard, useGlow } from '@/components/ui/glass';
 import { useTabBarSpace } from '@/components/ui/tab-bar-space';
@@ -12,10 +15,13 @@ import { useStartRoutine } from '@/components/routine/use-start-routine';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { useRecentLoads } from '@/hooks/use-recent-loads';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
+import { useUserCycle } from '@/lib/cycle';
 import { useExerciseLibrary } from '@/lib/exercises';
 import { useRoutines, useUserRoutines } from '@/lib/routines';
+import { useUserWeakPoint } from '@/lib/weak-point';
 import { useWorkout } from '@/lib/workout-store';
 
 /** Onglet Entraînement > Séance : séance vide, routines à lancer, reprise de la séance en cours. */
@@ -31,7 +37,12 @@ export function WorkoutPanel() {
   const pendingCount = useWorkout((s) => s.pending.filter((p) => p.userId === userId).length);
   const { start, sync, clearFlash } = useWorkout.getState();
   const routines = useUserRoutines(userId);
+  const loads = useRecentLoads(userId);
   const { start: startRoutine, sheet: startSheet } = useStartRoutine();
+  const weak = useUserWeakPoint(userId);
+  const cycle = useUserCycle(userId);
+  const weakCard = userId ? <WeakPointCard userId={userId} loads={loads} /> : null;
+  const cycleCard = userId ? <CycleCard userId={userId} /> : null;
 
   useFocusEffect(
     useCallback(() => {
@@ -105,7 +116,11 @@ export function WorkoutPanel() {
           />
         </View>
 
-        {userId ? <CycleCard userId={userId} /> : null}
+        <ToolsCard />
+        <RecoveryCard loads={loads} />
+        {/* en cours : en haut, pour suivre les semaines ; sinon la proposition passe après les routines */}
+        {weak ? weakCard : null}
+        {cycle ? cycleCard : null}
 
         {routines.length ? (
           <View style={styles.routines}>
@@ -117,6 +132,13 @@ export function WorkoutPanel() {
             ))}
           </View>
         ) : null}
+
+        {weak && cycle ? null : (
+          <View style={styles.invites}>
+            {weak ? null : weakCard}
+            {cycle ? null : cycleCard}
+          </View>
+        )}
 
         {pendingCount > 0 && userId ? (
           <View style={[styles.pending, { backgroundColor: theme.surface, borderColor: theme.line }]}>
@@ -148,6 +170,7 @@ const styles = StyleSheet.create({
   resume: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1.5 },
   liveDot: { width: 10, height: 10, borderRadius: 5 },
   routines: { gap: Spacing.three, marginTop: Spacing.five },
+  invites: { gap: Spacing.two, marginTop: Spacing.four },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',

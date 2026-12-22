@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { TechniqueSheet } from '@/components/coach/technique-sheet';
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
@@ -15,7 +16,8 @@ import { useCycle } from '@/lib/cycle';
 import { mediaUrls, useLibraryExercise } from '@/lib/exercises';
 import { usePrefs } from '@/lib/prefs';
 import { deloadTarget, GOAL_RANGES, rangeFromNotes, suggestNext, warmupSets } from '@/lib/progression';
-import { formatNumber, formatRest, parseNumber } from '@/lib/workout-math';
+import { techniquesFor } from '@/lib/techniques';
+import { formatNumber, formatRest, noteHeight, parseNumber } from '@/lib/workout-math';
 import {
   FIELDS,
   previousValues,
@@ -57,6 +59,8 @@ export function ExerciseCard({ exercise, isFirst, isLast, inSuperset, linkedToNe
     unlink,
     applyTarget,
     addWarmup,
+    addTechnique,
+    addPartner,
   } = useWorkout.getState();
   const trainingGoal = usePrefs((s) => s.trainingGoal);
   const [targetApplied, setTargetApplied] = useState(false);
@@ -64,10 +68,12 @@ export function ExerciseCard({ exercise, isFirst, isLast, inSuperset, linkedToNe
   const [restOpen, setRestOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [techOpen, setTechOpen] = useState(false);
   const libraryExercise = useLibraryExercise(exercise.exerciseId);
   const media = mediaUrls(libraryExercise);
   const marks = useMorphoMarks();
   const lang = i18n.language;
+  const textLang = lang.startsWith('fr') ? 'fr' : 'en';
   const name = lang.startsWith('fr') ? exercise.names.fr : exercise.names.en;
   const fields = FIELDS[exercise.tracking];
 
@@ -220,7 +226,7 @@ export function ExerciseCard({ exercise, isFirst, isLast, inSuperset, linkedToNe
           multiline
           maxLength={500}
           accessibilityLabel={t('workout.note')}
-          style={[styles.note, { color: theme.ink, backgroundColor: theme.input }]}
+          style={[styles.note, { color: theme.ink, backgroundColor: theme.input, minHeight: noteHeight(exercise.notes) }]}
         />
       ) : null}
 
@@ -264,6 +270,7 @@ export function ExerciseCard({ exercise, isFirst, isLast, inSuperset, linkedToNe
           <SheetAction
             key={type}
             label={t(`workout.setTypes.${type}`)}
+            hint={t(`workout.setTypeHints.${type}`)}
             selected={selectedSet?.type === type}
             onPress={() => {
               if (selectedSet) setType(exercise.id, selectedSet.id, type);
@@ -298,6 +305,18 @@ export function ExerciseCard({ exercise, isFirst, isLast, inSuperset, linkedToNe
 
       <ExerciseInfoSheet exercise={libraryExercise} visible={infoOpen} onClose={() => setInfoOpen(false)} />
 
+      {libraryExercise ? (
+        <TechniqueSheet
+          visible={techOpen}
+          onClose={() => setTechOpen(false)}
+          exercise={libraryExercise}
+          notes={exercise.notes}
+          usedIds={techOpen ? (useWorkout.getState().active?.exercises.map((e) => e.exerciseId) ?? []) : []}
+          onApply={(id) => addTechnique(exercise.id, id, textLang)}
+          onPartner={(p, note) => addPartner(exercise.id, p.exercise, p.place, note)}
+        />
+      ) : null}
+
       <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
         {libraryExercise ? (
           <SheetAction
@@ -317,6 +336,16 @@ export function ExerciseCard({ exercise, isFirst, isLast, inSuperset, linkedToNe
             setMenuOpen(false);
           }}
         />
+        {libraryExercise && techniquesFor(exercise.tracking).length ? (
+          <SheetAction
+            label={t('coach.techniques.add')}
+            icon="flash-outline"
+            onPress={() => {
+              setMenuOpen(false);
+              setTechOpen(true);
+            }}
+          />
+        ) : null}
         {!isFirst ? (
           <SheetAction
             label={t('routines.editor.moveUp')}

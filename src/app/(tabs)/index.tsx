@@ -31,6 +31,7 @@ import {
   type LoggedWorkout,
 } from '@/lib/feed';
 import { useHomeCache } from '@/lib/home-cache';
+import { BALANCE_WEEKS, imbalance, toLoads } from '@/lib/muscle-load';
 import { usePrefs } from '@/lib/prefs';
 import { useProfile } from '@/lib/profile';
 import { formatNumber } from '@/lib/workout-math';
@@ -106,7 +107,9 @@ export default function HomeScreen() {
     const weekWorkouts = period.filter((w) => new Date(w.started_at) >= thisWeek);
     const muscles = muscleSets(weekWorkouts, (id) => muscleOf.get(id));
     const days = new Set(weekWorkouts.map((w) => new Date(w.started_at).getDay()));
-    return { cur, prev, weeks, muscles, days };
+    // simple remarque, seulement en cas d'écart net entre deux muscles opposés
+    const gap = imbalance(toLoads(period), library, now.getTime());
+    return { cur, prev, weeks, muscles, days, gap };
   }, [period, library]);
 
   const tip = useMemo(() => {
@@ -319,6 +322,17 @@ export default function HomeScreen() {
               ) : (
                 <Text tone="ink2">{t('home.musclesEmpty')}</Text>
               )}
+              {summary.gap ? (
+                <Text variant="caption" tone="ink2">
+                  {t('coach.balance.hint', {
+                    weeks: BALANCE_WEEKS,
+                    strong: t(`coach.zones.${summary.gap.strong}`),
+                    weak: t(`coach.zones.${summary.gap.weak}`),
+                    strongSets: summary.gap.strongSets,
+                    weakSets: summary.gap.weakSets,
+                  })}
+                </Text>
+              ) : null}
             </Card>
 
             {/* Dernières séances */}

@@ -51,6 +51,7 @@ const CREDITS = [
   { key: 'ciqual', url: 'https://ciqual.anses.fr' },
   { key: 'off', url: 'https://world.openfoodfacts.org' },
   { key: 'mediapipe', url: 'https://github.com/google-ai-edge/mediapipe' },
+  { key: 'zxing', url: 'https://github.com/Sec-ant/zxing-wasm' },
   { key: 'ansur', url: 'https://www.openlab.psu.edu/ansur2/' },
 ] as const;
 
@@ -69,6 +70,8 @@ export default function ProfileScreen() {
   const currentTheme = usePrefs((s) => s.theme);
   const goal = usePrefs((s) => s.weeklyGoal);
   const trainingGoal = usePrefs((s) => s.trainingGoal);
+  const warmupPrompt = usePrefs((s) => s.warmupPrompt);
+  const stretchPrompt = usePrefs((s) => s.stretchPrompt);
   const currentLang: Language = lang.startsWith('fr') ? 'fr' : 'en';
 
   const [stats, setStats] = useState<ProfileStats | null>(null);
@@ -312,6 +315,18 @@ export default function ProfileScreen() {
                 : t('cycle.none')
             }
             onPress={() => setSheet('cycle')}
+          />
+          <Row
+            icon="flame-outline"
+            label={t('coach.settings.warmup')}
+            value={t(warmupPrompt ? 'coach.settings.on' : 'coach.settings.off')}
+            onPress={() => usePrefs.getState().setPrompt('warmupPrompt', !warmupPrompt)}
+          />
+          <Row
+            icon="body-outline"
+            label={t('coach.settings.stretch')}
+            value={t(stretchPrompt ? 'coach.settings.on' : 'coach.settings.off')}
+            onPress={() => usePrefs.getState().setPrompt('stretchPrompt', !stretchPrompt)}
           />
         </Section>
 

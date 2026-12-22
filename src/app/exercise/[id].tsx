@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
+import { ExerciseGuide } from '@/components/exercise/exercise-guide';
 import { ProgressChart, type ChartPoint } from '@/components/exercise/progress-chart';
 import { ExerciseMorphoCard } from '@/components/morphology/exercise-morpho-card';
 import { Button } from '@/components/ui/button';
@@ -243,6 +244,8 @@ export default function ExerciseScreen() {
         </View>
 
         <ExerciseMorphoCard slug={exercise.slug} />
+
+        <ExerciseGuide exercise={exercise} />
 
         {sessions === null && !failed ? (
           <ActivityIndicator color={theme.ink2} style={styles.loader} />

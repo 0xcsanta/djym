@@ -51,3 +51,6 @@ assets/*.pdf
 
 # détecteur de posture, recopié par tools/pose-assets.mjs
 public/pose/
+
+# lecteur de codes-barres, recopié par tools/barcode-assets.mjs
+public/barcode/

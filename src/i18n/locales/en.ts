@@ -1,8 +1,10 @@
 import type { Translations } from './fr';
+import { coachEn } from './coach-en';
 import { morphoEn } from './morpho-en';
 
 export const en: Translations = {
   morpho: morphoEn,
+  coach: coachEn,
   tabs: {
     train: 'Training',
     home: 'Home',
@@ -114,6 +116,12 @@ export const en: Translations = {
     fields: { weight: 'kg', reps: 'Reps', seconds: 'Sec', km: 'km', minutes: 'Min' },
     setShort: { warmup: 'W', drop: 'D', failure: 'F' },
     setTypes: { normal: 'Normal set', warmup: 'Warm-up', drop: 'Drop set', failure: 'To failure' },
+    setTypeHints: {
+      normal: 'Your real work. For muscle: 8 to 12 reps. For strength: 3 to 6, heavier. For endurance: 15 and more.',
+      warmup: 'Gets muscles and joints ready, light. Not counted in your stats.',
+      drop: 'To build muscle: at failure, take off about 20% and go again without rest.',
+      failure: 'To build muscle: keep going until you cannot do more. Very tiring, save it for the last set.',
+    },
     setTypeTitle: 'Set type',
     removeSet: 'Delete set',
     addSet: 'Add set',
@@ -365,6 +373,7 @@ export const en: Translations = {
     ciqual: 'Nutrition values: ANSES Ciqual 2020 table, Etalab open licence.',
     off: 'Packaged products: Open Food Facts, collaborative database under the ODbL licence.',
     mediapipe: 'Pose detection: MediaPipe, Apache 2.0 licence, running on your device.',
+    zxing: 'Barcode reading: zxing-wasm, MIT licence, runs on your device.',
     ansur: 'Average proportions: ANSUR II survey, public data.',
   },
   muscles: {
@@ -735,7 +744,14 @@ export const en: Translations = {
       placeholder: '13 digits, e.g. 3017620422003',
       find: 'Find the product',
       photo: 'Read the code from a photo',
-      noScanner: 'Your browser cannot read barcodes: type the digits under the code.',
+      aim: 'Place the barcode inside the frame, about 15 cm away. The picture stays on your phone.',
+      again: 'Scan a barcode',
+      torch: 'Light',
+      camera: {
+        denied: 'Camera access is blocked. Allow it for djym.app in your browser settings, or type the digits.',
+        unavailable: 'Camera unavailable. Take a photo of the code or type the digits.',
+        load: 'The reader could not load. Check your connection, then try again.',
+      },
       notRead: 'Could not read the code on the photo. Type the digits by hand.',
       notFound: 'Product unknown to Open Food Facts. Add it with manual entry.',
       source: 'Open Food Facts data (ODbL licence), check it against the packaging.',

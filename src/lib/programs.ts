@@ -18,6 +18,8 @@ type Item = {
   reps?: [number, number?];
   seconds?: number;
   rest: number;
+  /** exercices qui se suivent avec le même numéro : enchaînés sans repos */
+  superset?: number;
 };
 
 export type ProgramRoutine = { name: L; items: Item[] };
@@ -38,6 +40,8 @@ export type Program = {
 };
 
 const x = (slug: string, sets: number, reps: [number, number?], rest: number): Item => ({ slug, sets, reps, rest });
+/** Relie des exercices en superset ou en circuit. */
+const chain = (group: number, ...items: Item[]): Item[] => items.map((i) => ({ ...i, superset: group }));
 const hold = (slug: string, sets: number, seconds: number, rest: number): Item => ({ slug, sets, seconds, rest });
 
 // --- séances réutilisées par plusieurs programmes --------------------------------------------
@@ -369,6 +373,199 @@ export const PROGRAMS: Program[] = [
       },
     ],
   },
+  {
+    id: 'home_plus',
+    name: { fr: 'Maison : haltères + élastiques', en: 'Home: dumbbells + bands' },
+    short: 'Maison+',
+    days: 3,
+    level: 'intermediate',
+    goal: 'home',
+    minutes: 45,
+    summary: {
+      fr: 'Haut, bas, puis une séance courte pour les muscles souvent oubliés. Les élastiques remplacent les poulies.',
+      en: 'Upper, lower, then a short day for the muscles people forget. Bands replace the cables.',
+    },
+    howTo: {
+      fr: 'Garde au moins un jour de repos entre deux séances, par exemple lundi, mercredi et vendredi. Avec un élastique, laisse 0 kg et prends-en un plus dur quand tu atteins le haut de la fourchette.',
+      en: 'Leave at least one rest day between sessions, for example Monday, Wednesday and Friday. With a band, leave 0 kg and move to a stronger one when you reach the top of the range.',
+    },
+    routines: [
+      {
+        name: { fr: 'Haut', en: 'Upper' },
+        items: [
+          x('dumbbell_floor_press', 4, [8, 12], 90),
+          x('one-arm_dumbbell_row', 4, [8, 12], 90),
+          x('dumbbell_shoulder_press', 3, [8, 12], 90),
+          x('band_pull_apart', 3, [15, 20], 45),
+          ...chain(1, x('dumbbell_bicep_curl', 3, [10, 12], 60), x('speed_band_overhead_triceps', 3, [12, 15], 60)),
+        ],
+      },
+      {
+        name: { fr: 'Bas', en: 'Lower' },
+        items: [
+          x('goblet_squat', 4, [10, 15], 90),
+          x('stiff-legged_dumbbell_deadlift', 4, [10, 12], 90),
+          x('split_squat_with_dumbbells', 3, [10, 12], 90),
+          x('hip_lift_with_band', 3, [15, 20], 60),
+          x('standing_dumbbell_calf_raise', 4, [15, 20], 45),
+          x('reverse_crunch', 3, [12, 15], 45),
+        ],
+      },
+      {
+        name: { fr: 'Points oubliés', en: 'Forgotten muscles' },
+        items: [
+          x('seated_bent-over_rear_delt_raise', 4, [12, 15], 60),
+          x('side_lateral_raise', 3, [12, 15], 60),
+          x('band_good_morning_pull_through', 3, [15, 20], 60),
+          x('external_rotation_with_band', 2, [15, 20], 45),
+          ...chain(1, x('hammer_curls', 3, [10, 12], 60), x('tricep_dumbbell_kickback', 3, [12, 15], 60)),
+          hold('side_bridge', 2, 30, 45),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'home_bands',
+    name: { fr: 'Maison : élastiques seulement', en: 'Home: bands only' },
+    short: 'Élastiques',
+    days: 2,
+    level: 'beginner',
+    goal: 'home',
+    minutes: 35,
+    summary: {
+      fr: 'Tout le corps avec un ou deux élastiques. Idéal en appartement ou en voyage.',
+      en: 'Whole body with one or two bands. Ideal in a flat or when travelling.',
+    },
+    howTo: {
+      fr: 'Alterne A et B, deux fois par semaine pour commencer, puis trois. Laisse 0 kg, cherche des répétitions lentes, et change d’élastique quand c’est trop facile. Vérifie son état et son point d’accroche avant chaque séance.',
+      en: 'Alternate A and B, twice a week to start, then three times. Leave 0 kg, aim for slow reps, and change bands when it gets too easy. Check the band and its anchor before each session.',
+    },
+    routines: [
+      {
+        name: { fr: 'Élastiques A', en: 'Bands A' },
+        items: [
+          x('squats_-_with_bands', 3, [15, 20], 75),
+          x('pushups', 3, [8, 15], 75),
+          x('back_flyes_-_with_bands', 3, [12, 15], 60),
+          x('shoulder_press_-_with_bands', 3, [12, 15], 60),
+          x('band_good_morning', 3, [12, 15], 60),
+          x('crunches', 3, [15, 20], 45),
+        ],
+      },
+      {
+        name: { fr: 'Élastiques B', en: 'Bands B' },
+        items: [
+          x('hip_lift_with_band', 3, [15, 20], 60),
+          x('cross_over_-_with_bands', 3, [12, 15], 60),
+          x('band_pull_apart', 3, [15, 20], 45),
+          x('lateral_raise_-_with_bands', 3, [12, 15], 60),
+          x('speed_band_overhead_triceps', 3, [12, 15], 60),
+          x('monster_walk', 2, [15, 20], 45),
+          x('calf_raises_-_with_bands', 3, [20, 25], 45),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'home_split',
+    name: { fr: 'Maison : haut / bas', en: 'Home: upper / lower' },
+    short: 'Maison 4j',
+    days: 4,
+    level: 'intermediate',
+    goal: 'home',
+    minutes: 45,
+    summary: {
+      fr: 'Quatre séances aux haltères, chaque muscle deux fois par semaine. Après quelques mois de pratique.',
+      en: 'Four dumbbell sessions, every muscle twice a week. For after a few months of training.',
+    },
+    howTo: {
+      fr: 'Semaine type : Haut A, Bas A, repos, Haut B, Bas B, puis deux jours de repos. Quand tes haltères deviennent trop légers, ralentis la descente avant d’en acheter d’autres.',
+      en: 'Typical week: Upper A, Lower A, rest, Upper B, Lower B, then two rest days. When your dumbbells get too light, slow down the lowering before buying more.',
+    },
+    routines: [
+      {
+        name: { fr: 'Haut A', en: 'Upper A' },
+        items: [
+          x('dumbbell_floor_press', 4, [8, 10], 90),
+          x('bent_over_two-dumbbell_row', 4, [8, 10], 90),
+          x('side_lateral_raise', 3, [12, 15], 60),
+          x('dumbbell_bicep_curl', 3, [10, 12], 60),
+          x('standing_dumbbell_triceps_extension', 3, [10, 12], 60),
+        ],
+      },
+      {
+        name: { fr: 'Bas A', en: 'Lower A' },
+        items: [
+          x('dumbbell_squat', 4, [10, 12], 90),
+          x('stiff-legged_dumbbell_deadlift', 4, [10, 12], 90),
+          x('single_leg_glute_bridge', 3, [12, 15], 60),
+          x('standing_dumbbell_calf_raise', 4, [15, 20], 45),
+          hold('plank', 3, 40, 45),
+        ],
+      },
+      {
+        name: { fr: 'Haut B', en: 'Upper B' },
+        items: [
+          x('dumbbell_shoulder_press', 4, [8, 10], 90),
+          x('one-arm_dumbbell_row', 4, [10, 12], 90),
+          x('push-ups_-_close_triceps_position', 3, [8, 15], 75),
+          x('seated_bent-over_rear_delt_raise', 3, [12, 15], 60),
+          x('hammer_curls', 3, [10, 12], 60),
+        ],
+      },
+      {
+        name: { fr: 'Bas B', en: 'Lower B' },
+        items: [
+          x('dumbbell_rear_lunge', 4, [10, 12], 90),
+          x('plie_dumbbell_squat', 3, [12, 15], 90),
+          x('hyperextensions_with_no_hyperextension_bench', 3, [12, 15], 60),
+          x('dumbbell_seated_one-leg_calf_raise', 3, [15, 20], 45),
+          x('reverse_crunch', 3, [12, 15], 45),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'home_express',
+    name: { fr: 'Express 20 minutes', en: '20-minute express' },
+    short: 'Express',
+    days: 3,
+    level: 'beginner',
+    goal: 'home',
+    minutes: 20,
+    summary: {
+      fr: 'Un circuit complet avec une paire d’haltères : les exercices s’enchaînent, tu souffles à la fin du tour.',
+      en: 'A full-body circuit with a pair of dumbbells: exercises run back to back, you rest at the end of the round.',
+    },
+    howTo: {
+      fr: 'Fais une série de chaque exercice à la suite, repose-toi, puis recommence : trois tours en tout. Alterne A et B avec un jour de repos entre les deux.',
+      en: 'Do one set of each exercise in a row, rest, then repeat: three rounds in all. Alternate A and B with a rest day in between.',
+    },
+    routines: [
+      {
+        name: { fr: 'Circuit A', en: 'Circuit A' },
+        items: chain(
+          1,
+          x('goblet_squat', 3, [12, 15], 90),
+          x('pushups', 3, [8, 12], 90),
+          x('bent_over_two-dumbbell_row', 3, [12, 15], 90),
+          x('butt_lift_bridge', 3, [15, 20], 90),
+          x('crunches', 3, [15, 20], 90),
+        ),
+      },
+      {
+        name: { fr: 'Circuit B', en: 'Circuit B' },
+        items: chain(
+          1,
+          x('dumbbell_rear_lunge', 3, [10, 12], 90),
+          x('dumbbell_shoulder_press', 3, [10, 12], 90),
+          x('stiff-legged_dumbbell_deadlift', 3, [12, 15], 90),
+          x('one-arm_dumbbell_row', 3, [10, 12], 90),
+          x('dead_bug', 3, [10, 12], 90),
+        ),
+      },
+    ],
+  },
 ];
 
 export function programById(id: string | undefined): Program | undefined {
@@ -406,7 +603,8 @@ export function programToRoutines(
         const range = repRange(item);
         const set: RoutineSet = {
           type: 'normal',
-          weight: null,
+          // élastique : pas de kilos à noter, 0 permet de valider la série directement
+          weight: ex.equipment === 'band' ? 0 : null,
           reps: ex.tracking === 'weight_reps' || ex.tracking === 'reps' ? (item.reps?.[0] ?? null) : null,
           seconds: ex.tracking === 'duration' ? (item.seconds ?? null) : null,
         };
@@ -417,6 +615,7 @@ export function programToRoutines(
             restSeconds: item.rest,
             notes: range && range.includes('–') ? rangeNote(range) : '',
             sets: Array.from({ length: item.sets }, () => ({ ...set })),
+            superset: item.superset ?? null,
           },
         ];
       }),

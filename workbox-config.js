@@ -5,11 +5,12 @@ module.exports = {
   // Les illustrations d'exercices (≈ 9 Mo) ne sont pas téléchargées d'avance :
   // chacune est gardée en cache la première fois qu'elle s'affiche (voir runtimeCaching).
   // Le détecteur de posture (≈ 19 Mo) non plus : seulement si on lance l'analyse de morphologie.
-  globIgnores: ['exercise-media/**', 'pose/**'],
+  // Le lecteur de codes-barres (≈ 1 Mo) : au premier scan.
+  globIgnores: ['exercise-media/**', 'pose/**', 'barcode/**'],
   swDest: 'dist/sw.js',
   // L'app est une page unique : toute URL inconnue renvoie index.html.
   navigateFallback: '/index.html',
-  navigateFallbackDenylist: [/^\/exercise-media\//, /^\/pose\//],
+  navigateFallbackDenylist: [/^\/exercise-media\//, /^\/pose\//, /^\/barcode\//],
   // notifications (rappel des compléments) : gérées dans public/push-sw.js
   importScripts: ['push-sw.js'],
   skipWaiting: true,
@@ -22,6 +23,14 @@ module.exports = {
       options: {
         cacheName: 'pose',
         expiration: { maxEntries: 10, maxAgeSeconds: 180 * 24 * 3600 },
+      },
+    },
+    {
+      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/barcode/'),
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'barcode',
+        expiration: { maxEntries: 6, maxAgeSeconds: 180 * 24 * 3600 },
       },
     },
     {

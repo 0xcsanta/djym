@@ -16,6 +16,7 @@ import { useAuth } from '@/lib/auth-context';
 import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
 import { pick, programById, programToRoutines, repRange } from '@/lib/programs';
 import { MAX_ROUTINES, useRoutines, useUserRoutines } from '@/lib/routines';
+import { supersetInfo } from '@/lib/superset';
 import { formatRest } from '@/lib/workout-math';
 
 /** Détail d'un programme du catalogue : ses séances, puis « Ajouter les routines ». */
@@ -113,7 +114,9 @@ export default function ProgramScreen() {
 
             {library.length === 0 ? <ActivityIndicator color={theme.ink2} /> : null}
 
-            {program.routines.map((r, i) => (
+            {program.routines.map((r, i) => {
+              const groups = supersetInfo(r.items, theme.primary);
+              return (
               <GlassCard key={i} style={styles.routine}>
                 <View style={styles.routineHead}>
                   <View style={[styles.num, { backgroundColor: theme.primary }]}>
@@ -130,6 +133,7 @@ export default function ProgramScreen() {
                   const range = repRange(item);
                   return (
                     <View key={j} style={[styles.row, { borderTopColor: theme.glassLine }]}>
+                      {groups[j] ? <View style={[styles.link, { backgroundColor: groups[j]?.color }]} /> : null}
                       <Text style={styles.flex} numberOfLines={2}>
                         <MorphoMark slug={ex?.slug} marks={marks} />
                         {ex ? exerciseName(ex, lang) : '…'}
@@ -141,14 +145,15 @@ export default function ProgramScreen() {
                             : t('programs.holdSets', { sets: item.sets, seconds: item.seconds ?? 0 })}
                         </Text>
                         <Text variant="caption" tone="ink2">
-                          {t('programs.rest', { time: formatRest(item.rest) })}
+                          {groups[j] && !groups[j]?.last ? t('superset.noRest') : t('programs.rest', { time: formatRest(item.rest) })}
                         </Text>
                       </View>
                     </View>
                   );
                 })}
               </GlassCard>
-            ))}
+              );
+            })}
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.three), backgroundColor: theme.bg, borderTopColor: theme.glassLine }]}>
@@ -197,6 +202,7 @@ const styles = StyleSheet.create({
   routine: { gap: 0, paddingBottom: Spacing.two },
   routineHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingBottom: Spacing.two },
   num: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  link: { width: 3, alignSelf: 'stretch', borderRadius: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 10, borderTopWidth: 1 },
   right: { alignItems: 'flex-end' },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, paddingTop: Spacing.three },

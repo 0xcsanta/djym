@@ -1,7 +1,9 @@
+import { coachFr } from './coach-fr';
 import { morphoFr } from './morpho-fr';
 
 export const fr = {
   morpho: morphoFr,
+  coach: coachFr,
   tabs: {
     train: 'Entraînement',
     home: 'Accueil',
@@ -113,6 +115,12 @@ export const fr = {
     fields: { weight: 'kg', reps: 'Reps', seconds: 'Sec', km: 'km', minutes: 'Min' },
     setShort: { warmup: 'É', drop: 'D', failure: 'X' },
     setTypes: { normal: 'Série normale', warmup: 'Échauffement', drop: 'Série dégressive', failure: 'Jusqu’à l’échec' },
+    setTypeHints: {
+      normal: 'Ton vrai travail. Pour le muscle : 8 à 12 répétitions. Pour la force : 3 à 6, plus lourd. Pour l’endurance : 15 et plus.',
+      warmup: 'Prépare les muscles et les articulations, léger. Ne compte pas dans tes stats.',
+      drop: 'Pour prendre du muscle : à l’échec, enlève environ 20 % et repars sans repos.',
+      failure: 'Pour prendre du muscle : tu continues jusqu’à ne plus pouvoir. Fatigue beaucoup, garde-la pour la dernière série.',
+    },
     setTypeTitle: 'Type de série',
     removeSet: 'Supprimer la série',
     addSet: 'Ajouter une série',
@@ -364,6 +372,7 @@ export const fr = {
     ciqual: 'Valeurs nutritionnelles : table Ciqual 2020 de l’ANSES, licence ouverte Etalab.',
     off: 'Produits emballés : Open Food Facts, base collaborative sous licence ODbL.',
     mediapipe: 'Détection de posture : MediaPipe, licence Apache 2.0, exécutée sur ton appareil.',
+    zxing: 'Lecture des codes-barres : zxing-wasm, licence MIT, exécutée sur ton appareil.',
     ansur: 'Proportions moyennes : enquête ANSUR II, données publiques.',
   },
   muscles: {
@@ -734,7 +743,14 @@ export const fr = {
       placeholder: '13 chiffres, ex. 3017620422003',
       find: 'Chercher le produit',
       photo: 'Lire le code sur une photo',
-      noScanner: 'Ton navigateur ne lit pas les codes-barres : tape les chiffres sous le code.',
+      aim: 'Place le code-barres dans le cadre, à environ 15 cm. L’image reste sur ton téléphone.',
+      again: 'Scanner un code-barres',
+      torch: 'Lampe',
+      camera: {
+        denied: 'L’accès à la caméra est refusé. Autorise-le pour djym.app dans les réglages de ton navigateur, ou tape les chiffres.',
+        unavailable: 'Caméra indisponible. Prends une photo du code ou tape les chiffres.',
+        load: 'Le lecteur n’a pas pu se charger. Vérifie ta connexion, puis réessaie.',
+      },
       notRead: 'Code illisible sur la photo. Tape les chiffres à la main.',
       notFound: 'Produit inconnu d’Open Food Facts. Ajoute-le avec la saisie manuelle.',
       source: 'Données Open Food Facts (licence ODbL), à vérifier sur l’emballage.',

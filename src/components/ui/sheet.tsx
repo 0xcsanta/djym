@@ -47,13 +47,15 @@ export function Sheet({ visible, onClose, title, children }: Props) {
 
 type ActionProps = {
   label: string;
+  /** explication sous le libellé */
+  hint?: string;
   onPress: () => void;
   icon?: React.ComponentProps<typeof Ionicons>['name'];
   danger?: boolean;
   selected?: boolean;
 };
 
-export function SheetAction({ label, onPress, icon, danger, selected }: ActionProps) {
+export function SheetAction({ label, hint, onPress, icon, danger, selected }: ActionProps) {
   const theme = useTheme();
   const color = danger ? theme.danger : theme.ink;
   return (
@@ -63,9 +65,16 @@ export function SheetAction({ label, onPress, icon, danger, selected }: ActionPr
       accessibilityState={{ selected: !!selected }}
       style={({ pressed }) => [styles.action, pressed && { backgroundColor: theme.surface2 }]}>
       {icon ? <Ionicons name={icon} size={22} color={color} /> : null}
-      <Text variant="bodyStrong" style={[styles.actionLabel, { color }]}>
-        {label}
-      </Text>
+      <View style={[styles.actionLabel, hint ? styles.actionHint : null]}>
+        <Text variant="bodyStrong" style={{ color }}>
+          {label}
+        </Text>
+        {hint ? (
+          <Text variant="caption" tone="ink2">
+            {hint}
+          </Text>
+        ) : null}
+      </View>
       {selected ? <Ionicons name="checkmark" size={22} color={theme.primary} /> : null}
     </Pressable>
   );
@@ -93,4 +102,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   actionLabel: { flex: 1 },
+  actionHint: { paddingVertical: 8, gap: 2 },
 });

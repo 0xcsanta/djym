@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { CoachPrompt } from '@/components/coach/coach-prompt';
 import { Button } from '@/components/ui/button';
 import { GlassCard, ScreenGlow, useGlow } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
@@ -13,9 +14,12 @@ import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
 import { estimateKcal } from '@/lib/calories';
+import { useExerciseLibrary } from '@/lib/exercises';
+import { usePrefs } from '@/lib/prefs';
 import { shareCard } from '@/lib/share-card';
 import { formatElapsed, formatNumber } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
+import { zonesOfExercises } from '@/lib/zones';
 
 /** Au-delà, la séance est sans doute restée ouverte : on plafonne la durée pour les calories. */
 const MAX_MINUTES = 180;
@@ -32,6 +36,16 @@ export default function WorkoutSummaryScreen() {
   const summary = useWorkout((s) => (s.lastFinished?.userId === userId ? s.lastFinished : null));
   const [weight, setWeight] = useState<number | null | undefined>(undefined);
   const [sharing, setSharing] = useState(false);
+  const library = useExerciseLibrary((s) => s.exercises);
+  const zones = useMemo(() => zonesOfExercises(summary?.exerciseIds ?? [], library), [summary, library]);
+  const [stretch, setStretch] = useState<'later' | 'open' | 'answered'>('later');
+
+  // étirements proposés après un petit temps, pour laisser voir le bilan
+  useEffect(() => {
+    if (stretch !== 'later' || !zones.length || !usePrefs.getState().stretchPrompt) return;
+    const id = setTimeout(() => setStretch('open'), 1200);
+    return () => clearTimeout(id);
+  }, [stretch, zones]);
 
   useEffect(() => {
     void fetchLatestWeight().then(setWeight);
@@ -163,6 +177,7 @@ export default function WorkoutSummaryScreen() {
           <Button variant="secondary" label={t('summary.done')} onPress={close} />
         </View>
       </ScrollView>
+      <CoachPrompt kind="stretch" visible={stretch === 'open'} zones={zones} onClose={() => setStretch('answered')} />
     </View>
   );
 }

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
+import { ExerciseGuide } from '@/components/exercise/exercise-guide';
 import { MorphoNotice, useMorphoMarks } from '@/components/morphology/recommended';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -14,7 +15,7 @@ type Props = {
   exercise: LibraryExercise | undefined;
   visible: boolean;
   onClose: () => void;
-  /** bouton en bas de la fiche, par ex. « Sélectionner cet exercice » */
+  /** bouton sous les infos, avant les conseils, par ex. « Sélectionner cet exercice » */
   action?: { label: string; onPress: () => void; selected?: boolean };
 };
 
@@ -60,6 +61,10 @@ export function ExerciseInfoSheet({ exercise, visible, onClose, action }: Props)
             <Button variant={action.selected ? 'secondary' : 'primary'} label={action.label} onPress={action.onPress} />
           </View>
         ) : null}
+
+        <View style={[styles.facts, { borderTopColor: theme.line }]}>
+          <ExerciseGuide exercise={exercise} />
+        </View>
       </View>
     </Sheet>
   );
