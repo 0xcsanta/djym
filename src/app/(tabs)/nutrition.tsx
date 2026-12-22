@@ -6,15 +6,16 @@ import { useTranslation } from 'react-i18next';
 
 import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
-import { FastingRow } from '@/components/nutrition/fasting-row';
+import { FastingTile } from '@/components/nutrition/fasting-tile';
+import { FoodArt } from '@/components/nutrition/food-art';
 import { PlannedMeals } from '@/components/nutrition/planned-meals';
 import { Button } from '@/components/ui/button';
-import { Row, Rows } from '@/components/ui/list';
 import { IconButton, Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Tile, Tiles } from '@/components/ui/tiles';
+import { Fonts, PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ageFrom, useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
@@ -158,18 +159,25 @@ export default function NutritionScreen() {
               <IconButton icon="chevron-forward" size={24} label={t('nutrition.nextDay')} disabled={offset === 0} onPress={() => goTo(offset - 1)} />
             </View>
 
-            <Pressable
-              onPress={() => setGoalOpen(true)}
-              accessibilityRole="button"
-              accessibilityHint={t('nutrition.goals.title')}
-              style={({ pressed }) => [styles.summary, pressed && { opacity: 0.7 }]}>
+            <View style={styles.summary}>
               <View style={styles.kcalRow}>
-                <Text variant="hero" tone={status === 'over' ? 'danger' : status === 'in' ? 'okText' : 'ink'}>
-                  {fmt(hero.value)}
-                </Text>
-                <Text tone="ink2" style={styles.shrink}>
-                  {hero.label}
-                </Text>
+                <View style={styles.flex}>
+                  <Text variant="hero" tone={status === 'over' ? 'danger' : status === 'in' ? 'okText' : 'ink'}>
+                    {fmt(hero.value)}
+                  </Text>
+                  <Text tone="ink2">{hero.label}</Text>
+                </View>
+                <Pressable
+                  onPress={() => setGoalOpen(true)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('nutrition.goals.title')}
+                  style={({ pressed }) => [styles.goal, { backgroundColor: theme.surface2, opacity: pressed ? 0.7 : 1 }]}>
+                  <Ionicons name="options-outline" size={17} color={theme.accentText} />
+                  <Text variant="label" style={styles.goalText}>
+                    {t('nutrition.goals.short')}
+                  </Text>
+                </Pressable>
               </View>
               {target ? <RangeBar kcal={totals.kcal} target={target} /> : null}
               <View style={styles.macros}>
@@ -188,7 +196,7 @@ export default function NutritionScreen() {
                   </View>
                 ))}
               </View>
-            </Pressable>
+            </View>
 
             {missing ? (
               <View style={styles.missing}>
@@ -208,29 +216,36 @@ export default function NutritionScreen() {
               </Text>
             ) : null}
 
-            <View>
+            <View style={styles.meals}>
               {MEALS.map((m) => {
                 const list = byMeal[m];
                 const name = t(`nutrition.meals.${m}`);
                 return (
-                  <View key={m} style={[styles.meal, { borderTopColor: theme.line }]}>
+                  <View key={m} style={[styles.meal, { backgroundColor: theme.surface }]}>
                     <Pressable
                       onPress={() => setAdding(m)}
                       accessibilityRole="button"
                       accessibilityLabel={t('nutrition.addTo', { meal: name })}
                       style={({ pressed }) => [styles.mealHead, pressed && { opacity: 0.6 }]}>
-                      <Text variant="bodyStrong" style={styles.flex}>
-                        {name}
-                      </Text>
-                      {list.length ? <Text tone="ink2">{fmt(sum(list).kcal)}</Text> : null}
-                      <Ionicons name="add" size={24} color={theme.accentText} />
+                      <FoodArt name={m} size={52} />
+                      <View style={styles.flex}>
+                        <Text variant="heading">{name}</Text>
+                        {list.length ? (
+                          <Text variant="label" tone="ink2">
+                            {t('nutrition.kcal', { n: fmt(sum(list).kcal) })}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <View style={[styles.plus, { backgroundColor: theme.primary }]}>
+                        <Ionicons name="add" size={24} color={theme.onPrimary} />
+                      </View>
                     </Pressable>
                     {list.map((e) => (
                       <Pressable
                         key={e.id}
                         onPress={() => setEditing(e)}
                         accessibilityRole="button"
-                        style={({ pressed }) => [styles.entry, pressed && { opacity: 0.6 }]}>
+                        style={({ pressed }) => [styles.entry, { borderTopColor: theme.line }, pressed && { opacity: 0.6 }]}>
                         <Text style={styles.flex} numberOfLines={2}>
                           {e.name}
                           {e.grams ? (
@@ -249,11 +264,11 @@ export default function NutritionScreen() {
               })}
             </View>
 
-            <Rows>
-              <Row label={t('nutrition.plan.title')} onPress={() => router.push('/meal-plan')} />
-              <Row label={t('nutrition.shopping.title')} onPress={() => router.push('/shopping-list')} />
-              {userId ? <FastingRow userId={userId} birthYear={account.birthYear} heightCm={account.heightCm} weightKg={weight} /> : null}
-            </Rows>
+            <Tiles>
+              <Tile label={t('nutrition.plan.title')} figure={<FoodArt name="plan" size={48} />} onPress={() => router.push('/meal-plan')} />
+              <Tile label={t('nutrition.shopping.title')} figure={<FoodArt name="shopping" size={48} />} onPress={() => router.push('/shopping-list')} />
+              {userId ? <FastingTile userId={userId} birthYear={account.birthYear} heightCm={account.heightCm} weightKg={weight} /> : null}
+            </Tiles>
           </>
         )}
       </Page>
@@ -418,11 +433,12 @@ function EntrySheet({ entry, onClose, onError }: { entry: MealEntry; onClose: ()
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  shrink: { flexShrink: 1 },
   dayRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -10 },
   dayLabel: { flex: 1, textAlign: 'center' },
   summary: { gap: Spacing.three },
-  kcalRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  kcalRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  goal: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 13, borderRadius: Radius.pill },
+  goalText: { fontFamily: Fonts.semibold },
   zone: { position: 'absolute', top: 0, bottom: 0, opacity: 0.45 },
   bar: { height: 10, borderRadius: Radius.pill, overflow: 'hidden' },
   barThin: { height: 4, borderRadius: Radius.pill, overflow: 'hidden', marginVertical: 5 },
@@ -430,9 +446,11 @@ const styles = StyleSheet.create({
   macros: { flexDirection: 'row', gap: Spacing.three },
   macro: { flex: 1 },
   missing: { gap: Spacing.two },
-  meal: { borderTopWidth: 1, paddingBottom: 2 },
-  mealHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50 },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TouchTarget, paddingRight: 36, paddingBottom: 6 },
+  meals: { gap: 10 },
+  meal: { borderRadius: Radius.lg, paddingHorizontal: 14 },
+  mealHead: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76 },
+  plus: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TouchTarget, borderTopWidth: 1, paddingVertical: 6 },
   sheetTop: { paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
   sheetBody: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
   sheetNote: { padding: PagePadding },

@@ -2,15 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Choice } from '@/components/coach/choice';
 import { CoachScreen } from '@/components/coach/coach-screen';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { useStartRoutine } from '@/components/routine/use-start-routine';
+import { MuscleFigure } from '@/components/exercise/muscle-figure';
 import { Button } from '@/components/ui/button';
 import { Row, Rows } from '@/components/ui/list';
 import { IconButton } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
+import { Tile, Tiles } from '@/components/ui/tiles';
 import { SupersetFrame } from '@/components/workout/superset-frame';
 import { PagePadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -162,12 +163,13 @@ export default function CustomSessionScreen() {
       <Sheet visible={ask === 'zones'} onClose={() => setAsk(null)} title={t('coach.custom.muscles')}>
         <View style={styles.sheet}>
           <Text tone="ink2">{t('coach.custom.musclesHint', { max: MAX_ZONES })}</Text>
-          <View style={styles.chips}>
+          <Tiles>
             {ZONES.map((z) => {
               const on = zones.includes(z);
               return (
-                <Choice
+                <Tile
                   key={z}
+                  figure={<MuscleFigure muscle={z} size={64} />}
                   label={t(`coach.zones.${z}`)}
                   role="checkbox"
                   selected={on}
@@ -176,7 +178,7 @@ export default function CustomSessionScreen() {
                 />
               );
             })}
-          </View>
+          </Tiles>
           <Button label={t('nutrition.plan.ok')} disabled={!zones.length} onPress={() => setAsk(null)} />
         </View>
       </Sheet>
@@ -224,6 +226,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   head: { flexDirection: 'row', alignItems: 'center', marginRight: -10, marginTop: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingVertical: 8, borderTopWidth: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   sheet: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
 });

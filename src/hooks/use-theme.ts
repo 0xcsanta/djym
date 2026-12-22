@@ -1,8 +1,6 @@
-import { Themes } from '@/constants/theme';
-import { usePrefs } from '@/lib/prefs';
+import { Colors } from '@/constants/theme';
 
-/** Couleurs du thème choisi dans Profil > Thème (Nuit bleue par défaut). */
+/** Couleurs de l'app. */
 export function useTheme() {
-  const name = usePrefs((s) => s.theme);
-  return Themes[name] ?? Themes.nuit;
+  return Colors;
 }

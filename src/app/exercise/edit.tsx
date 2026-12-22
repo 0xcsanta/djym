@@ -1,8 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { GearTiles, MuscleTiles } from '@/components/exercise/figure-tiles';
+import { GearFigure } from '@/components/exercise/gear-figure';
+import { MuscleFigure } from '@/components/exercise/muscle-figure';
 import { Button } from '@/components/ui/button';
 import { Choices } from '@/components/ui/choices';
 import { Row, Rows } from '@/components/ui/list';
@@ -15,8 +18,6 @@ import { useBack } from '@/hooks/use-back';
 import { useAuth } from '@/lib/auth-context';
 import {
   deleteCustomExercise,
-  EQUIPMENT_LIST,
-  MUSCLE_FILTERS,
   saveCustomExercise,
   TRACKINGS,
   useLibraryExercise,
@@ -48,7 +49,7 @@ function Form({ id }: { id?: string }) {
   const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [more, setMore] = useState(false);
+  const [ask, setAsk] = useState<'primary' | 'secondary' | 'equipment' | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const leave = useBack('/exercises');
@@ -87,8 +88,6 @@ function Form({ id }: { id?: string }) {
       secondary_muscles: f.secondary_muscles.includes(m) ? f.secondary_muscles.filter((x) => x !== m) : [...f.secondary_muscles, m],
     }));
 
-  const muscles = MUSCLE_FILTERS.map((m) => ({ key: m as string, label: t(`muscles.${m}`) }));
-
   return (
     <>
       <Page
@@ -115,39 +114,58 @@ function Form({ id }: { id?: string }) {
           maxLength={80}
           error={nameError}
         />
-        <Choices
-          label={t('exercises.form.primary')}
-          items={muscles}
-          selected={(m) => form.primary_muscle === m}
-          onSelect={(m) => setForm((f) => ({ ...f, primary_muscle: m, secondary_muscles: f.secondary_muscles.filter((x) => x !== m) }))}
-        />
-        <Choices
-          label={t('exercises.form.equipment')}
-          items={EQUIPMENT_LIST.map((e) => ({ key: e as string, label: t(`equipment.${e}`) }))}
-          selected={(e) => form.equipment === e}
-          onSelect={(equipment) => setForm((f) => ({ ...f, equipment }))}
-        />
+        <Rows>
+          <Row
+            leading={<MuscleFigure muscle={form.primary_muscle} size={44} />}
+            label={t('exercises.form.primary')}
+            value={t(`muscles.${form.primary_muscle}`)}
+            onPress={() => setAsk('primary')}
+          />
+          <Row
+            leading={<GearFigure gear={form.equipment} size={44} />}
+            label={t('exercises.form.equipment')}
+            value={t(`equipment.${form.equipment}`)}
+            onPress={() => setAsk('equipment')}
+          />
+          <Row
+            label={t('exercises.form.secondary')}
+            value={form.secondary_muscles.map((m) => t(`muscles.${m}`)).join(', ')}
+            onPress={() => setAsk('secondary')}
+          />
+        </Rows>
         <Choices
           label={t('exercises.form.tracking')}
           items={TRACKINGS.map((tr) => ({ key: tr, label: t(`exercises.form.trackings.${tr}`) }))}
           selected={(tr) => form.tracking === tr}
           onSelect={(tracking) => setForm((f) => ({ ...f, tracking }))}
         />
-        {more || form.secondary_muscles.length ? (
-          <Choices
-            label={t('exercises.form.secondary')}
-            items={muscles.filter((m) => m.key !== form.primary_muscle)}
-            selected={(m) => form.secondary_muscles.includes(m)}
-            multi
-            onSelect={toggleSecondary}
-          />
-        ) : (
-          <Rows>
-            <Row label={t('exercises.form.secondary')} onPress={() => setMore(true)} />
-          </Rows>
-        )}
         {id ? <Button variant="ghost" label={t('exercises.form.delete')} onPress={() => setConfirmDelete(true)} /> : null}
       </Page>
+
+      <Sheet visible={ask === 'primary'} onClose={() => setAsk(null)} title={t('exercises.form.primary')}>
+        <MuscleTiles
+          selected={(m) => form.primary_muscle === m}
+          onSelect={(m) => {
+            setForm((f) => ({ ...f, primary_muscle: m, secondary_muscles: f.secondary_muscles.filter((x) => x !== m) }));
+            setAsk(null);
+          }}
+        />
+      </Sheet>
+      <Sheet visible={ask === 'equipment'} onClose={() => setAsk(null)} title={t('exercises.form.equipment')}>
+        <GearTiles
+          selected={(e) => form.equipment === e}
+          onSelect={(equipment) => {
+            setForm((f) => ({ ...f, equipment }));
+            setAsk(null);
+          }}
+        />
+      </Sheet>
+      <Sheet visible={ask === 'secondary'} onClose={() => setAsk(null)} title={t('exercises.form.secondary')}>
+        <MuscleTiles multi without={form.primary_muscle} selected={(m) => form.secondary_muscles.includes(m)} onSelect={toggleSecondary} />
+        <View style={styles.sheetBody}>
+          <Button label={t('nutrition.plan.ok')} onPress={() => setAsk(null)} />
+        </View>
+      </Sheet>
 
       <Sheet
         visible={confirmDelete}

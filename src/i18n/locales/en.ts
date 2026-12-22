@@ -152,7 +152,6 @@ export const en: Translations = {
     setKeep: 'Save',
     setUndo: 'Mark as not done',
     setOf: 'Set {{n}} of {{total}}',
-    setsCount: '{{done}} of {{total}}',
     setsDone: '{{done}} of {{total}} sets done',
     validate: 'Log set',
   },
@@ -348,6 +347,7 @@ export const en: Translations = {
     mediapipe: 'Pose detection: MediaPipe, Apache 2.0 licence, running on your device.',
     zxing: 'Barcode reading: zxing-wasm, MIT licence, runs on your device.',
     ansur: 'Average proportions: ANSUR II survey, public data.',
+    muscles: 'Muscle silhouette: react-native-body-highlighter by Hicham ELABBASSI, MIT licence.',
   },
   muscles: {
     chest: 'Chest',
@@ -490,11 +490,14 @@ export const en: Translations = {
       error: 'That did not work. Try again.',
     },
     muscle: 'Muscle',
+    groups: {
+      upper: 'Upper body',
+      lower: 'Lower body',
+      whole: 'Everything else',
+    },
   },
   profile: {
     title: 'Profile',
-    theme: 'Theme',
-    themes: { nuit: 'Blue night', citron: 'Lime' },
     noName: 'Add your first name',
     editName: 'Edit your name',
     nameLabel: 'First name or nickname',
@@ -724,6 +727,7 @@ export const en: Translations = {
       margin: 'The target is a range of ± {{n}} kcal: hitting one exact number is pointless, what counts is your weekly average.',
       minor: 'Under 18, no dieting: the target stays at maintenance.',
       day: '{{eaten}} kcal eaten. Aim for {{low}} to {{high}} kcal a day.',
+      short: 'Goal',
     },
     label: {
       title: 'Nutrition table',

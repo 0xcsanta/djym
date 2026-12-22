@@ -37,7 +37,7 @@ export function PlannedMeals({ userId, day, meal, onNotice }: Props) {
     const dish = resolveDish(it, recipes);
     if (!dish) return null;
     return (
-      <View key={it.id} style={styles.row}>
+      <View key={it.id} style={[styles.row, { borderTopColor: theme.line }]}>
         <View style={styles.flex}>
           <Text tone="ink2" numberOfLines={2}>
             {dish.name}
@@ -63,6 +63,6 @@ export function PlannedMeals({ userId, day, meal, onNotice }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderTopWidth: 1, paddingVertical: 6 },
   eat: { minHeight: TouchTarget, paddingHorizontal: Spacing.three, borderRadius: Radius.md, justifyContent: 'center' },
 });

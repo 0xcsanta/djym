@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { CoachPrompt } from '@/components/coach/coach-prompt';
 import { WeakPointBanner } from '@/components/coach/weak-point-banner';
 import { Button } from '@/components/ui/button';
-import { Row } from '@/components/ui/list';
 import { IconButton } from '@/components/ui/page';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -17,7 +16,7 @@ import { ExerciseFocus } from '@/components/workout/exercise-focus';
 import { ExercisePicker } from '@/components/workout/exercise-picker';
 import { RestBar } from '@/components/workout/rest-bar';
 import { SupersetFrame } from '@/components/workout/superset-frame';
-import { MaxContentWidth, PagePadding, Spacing, TouchTarget } from '@/constants/theme';
+import { MaxContentWidth, PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { cycleStatus, useUserCycle } from '@/lib/cycle';
@@ -46,7 +45,7 @@ function summary(w: Workout) {
   return { volume, done, total };
 }
 
-/** Séance en cours : un exercice ouvert à la fois, les autres attendent en une ligne. */
+/** Séance en cours : un bloc par exercice avec toutes ses séries. La série à faire s'affiche en grand dans un seul bloc à la fois. */
 export function ActiveWorkout({ workout }: { workout: Workout }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -65,9 +64,9 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const elapsed = now - new Date(workout.startedAt).getTime();
   const allDone = stats.total > 0 && stats.done === stats.total;
 
-  // exercice ouvert : celui qu'on a choisi, sinon le premier où il reste une série
-  const [chosen, setChosen] = useState<string | null>(null);
-  const openId = workout.exercises.some((e) => e.id === chosen) ? chosen : firstToDo(workout.exercises);
+  // exercice en cours : celui où on a touché une série, sinon le premier où il en reste une
+  const [chosen, setChosen] = useState<{ ex: string | null; set: string | null }>({ ex: null, set: null });
+  const openId = workout.exercises.some((e) => e.id === chosen.ex) ? chosen.ex : firstToDo(workout.exercises);
   const scroll = useRef<ScrollViewInstance>(null);
   const content = useRef<ViewRef>(null);
   const items = useRef(new Map<string, ViewRef>());
@@ -77,7 +76,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
       firstOpen.current = false;
       if (!openId || workout.exercises[0]?.id === openId) return;
     }
-    // l'exercice ouvert remonte en haut de l'écran, une fois les autres repliés
+    // l'exercice en cours remonte en haut de l'écran, une fois la grande série déplacée
     const id = setTimeout(() => {
       const box = content.current;
       if (!openId || !box) return scroll.current?.scrollToEnd({ animated: true });
@@ -187,20 +186,22 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
 
             {workout.exercises.map((ex, i) => {
               const info = supersets[i];
-              const done = ex.sets.filter((s) => s.done).length;
-              const finished = ex.sets.length > 0 && done === ex.sets.length;
               return (
                 <View
                   key={ex.id}
                   collapsable={false}
+                  style={info?.first ? styles.group : undefined}
                   ref={(node) => {
                     if (node) items.current.set(ex.id, node);
                     else items.current.delete(ex.id);
                   }}>
                   <SupersetFrame info={info}>
-                    {ex.id === openId ? (
+                    <View style={[styles.exercise, { backgroundColor: theme.surface, borderColor: ex.id === openId ? theme.primary : theme.ghost }]}>
                       <ExerciseFocus
                         exercise={ex}
+                        active={ex.id === openId}
+                        selected={ex.id === chosen.ex ? chosen.set : null}
+                        onSelect={(set) => setChosen({ ex: ex.id, set })}
                         position={{
                           first: i === 0,
                           last: i === workout.exercises.length - 1,
@@ -208,23 +209,18 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
                           linkedToNext: !!info && !info.last,
                         }}
                         deload={!!cycle?.deload}
-                        onValidated={(setId) => setChosen(focusAfter(useWorkout.getState().active?.exercises ?? [], ex.id, setId))}
+                        onValidated={(setId) =>
+                          setChosen({ ex: focusAfter(useWorkout.getState().active?.exercises ?? [], ex.id, setId), set: null })
+                        }
                       />
-                    ) : (
-                      <Row
-                        label={lang.startsWith('fr') ? ex.names.fr : ex.names.en}
-                        value={finished ? t('workout.exerciseDone') : t('workout.setsCount', { done, total: ex.sets.length })}
-                        valueTone={finished ? 'okText' : 'ink2'}
-                        onPress={() => setChosen(ex.id)}
-                      />
-                    )}
+                    </View>
                   </SupersetFrame>
                 </View>
               );
             })}
 
             {workout.exercises.length ? (
-              <View style={[styles.after, { borderTopColor: theme.line }]}>
+              <View style={styles.after}>
                 {allDone ? <Button label={t('workout.finishTitle')} onPress={openFinish} /> : null}
                 <Button variant="ghost" label={t('workout.addExercise')} onPress={() => setPickerOpen(true)} />
               </View>
@@ -308,10 +304,12 @@ const styles = StyleSheet.create({
   finish: { minHeight: TouchTarget, minWidth: 84, paddingHorizontal: 10, alignItems: 'flex-end', justifyContent: 'center' },
   progress: { height: 3, marginTop: Spacing.one },
   fill: { height: '100%' },
-  content: { paddingHorizontal: PagePadding, paddingBottom: Spacing.five },
-  banner: { paddingTop: 12 },
-  empty: { gap: Spacing.three, paddingVertical: Spacing.four },
-  after: { borderTopWidth: 1, paddingTop: Spacing.three },
+  content: { paddingHorizontal: 10, paddingBottom: Spacing.five },
+  banner: { paddingTop: 12, paddingHorizontal: Spacing.two },
+  empty: { gap: Spacing.three, paddingVertical: Spacing.four, paddingHorizontal: Spacing.two },
+  group: { marginTop: 20 },
+  exercise: { borderRadius: Radius.lg, borderWidth: 1, marginTop: 14, paddingHorizontal: 14 },
+  after: { paddingTop: Spacing.four },
   toast: {
     position: 'absolute',
     alignSelf: 'center',

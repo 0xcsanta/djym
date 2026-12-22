@@ -10,80 +10,66 @@ import { Platform } from 'react-native';
 
 export const Plates = {
   p25: '#D62839', // rouge : records
-  p20: '#2459C9', // bleu : action principale
+  p20: '#2459C9', // bleu
   p15: '#F0B400', // jaune : échauffement
   p10: '#23955B', // vert : série validée, repos
   p5: '#ECECE8', // blanc : petits disques
   steel: '#8C939B', // acier : barre, 2,5 kg et moins
 } as const;
 
-/**
- * Deux thèmes sombres au choix (Profil > Réglages). Mêmes clés partout : un composant ne connaît
- * que le nom du jeton (theme.primary, theme.surface…), jamais la couleur elle-même.
- */
-export const Themes = {
-  /** Nuit bleue : fond presque noir, bleu électrique */
-  nuit: {
-    bg: '#07090D',
-    surface: '#10141B',
-    surface2: '#1A202A',
-    ink: '#EEF2F7',
-    ink2: '#8C96A5',
-    line: '#1F2631',
-    input: '#161B24',
-    primary: '#3D7BFF',
-    onPrimary: '#FFFFFF',
-    accentText: '#7FA8FF',
-    ok: '#2EAA6A',
-    okText: '#4ADE80',
-    danger: '#FF6B78',
-    dangerSurface: 'rgba(255, 107, 120, 0.16)',
-    warmup: '#F0B400',
-    /** fond d'une série validée */
-    doneRow: 'rgba(46, 170, 106, 0.16)',
-    record: '#4ADE80',
-    recordSurface: 'rgba(214, 40, 57, 0.2)',
-    /** bandeau du minuteur de repos */
-    restBg: '#1A202A',
-    restInk: '#EEF2F7',
-    /** fond discret en couleur d'accent */
-    accentSoft: 'rgba(61, 123, 255, 0.16)',
-    /** contour des disques pas encore chargés sur la barre */
-    ghost: '#3A4452',
-    /** barres d'un graphique, sauf celle qu'on regarde */
-    bar: '#263144',
-  },
-  /** Citron : noir, vert citron (texte noir sur les boutons citron) */
-  citron: {
-    bg: '#080907',
-    surface: '#121410',
-    surface2: '#1C1F18',
-    ink: '#F2F5EA',
-    ink2: '#8E9483',
-    line: '#23271C',
-    input: '#181B14',
-    primary: '#D4FF3A',
-    onPrimary: '#0A0B07',
-    accentText: '#D4FF3A',
-    ok: '#2EAA6A',
-    okText: '#4ADE80',
-    danger: '#FF6B78',
-    dangerSurface: 'rgba(255, 107, 120, 0.16)',
-    warmup: '#F0B400',
-    doneRow: 'rgba(46, 170, 106, 0.16)',
-    record: '#4ADE80',
-    recordSurface: 'rgba(214, 40, 57, 0.2)',
-    restBg: '#1C1F18',
-    restInk: '#F2F5EA',
-    accentSoft: 'rgba(212, 255, 58, 0.12)',
-    ghost: '#3F4634',
-    bar: '#33392A',
-  },
+/** Couleurs de l'app : noir et jaune citron. Un composant ne connaît que le nom du jeton (theme.primary, theme.surface…). */
+export const Colors = {
+  bg: '#080907',
+  surface: '#121410',
+  surface2: '#1C1F18',
+  ink: '#F2F5EA',
+  ink2: '#8E9483',
+  line: '#23271C',
+  input: '#181B14',
+  primary: '#D4FF3A',
+  /** texte noir sur les boutons jaunes */
+  onPrimary: '#0A0B07',
+  accentText: '#D4FF3A',
+  ok: '#2EAA6A',
+  okText: '#4ADE80',
+  danger: '#FF6B78',
+  dangerSurface: 'rgba(255, 107, 120, 0.16)',
+  warmup: '#F0B400',
+  /** fond d'une série validée */
+  doneRow: 'rgba(46, 170, 106, 0.16)',
+  record: '#4ADE80',
+  recordSurface: 'rgba(214, 40, 57, 0.2)',
+  /** bandeau du minuteur de repos */
+  restBg: '#1C1F18',
+  restInk: '#F2F5EA',
+  /** fond discret en couleur d'accent */
+  accentSoft: 'rgba(212, 255, 58, 0.12)',
+  /** disques pas encore chargés, silhouettes : présent mais éteint */
+  ghost: '#3F4634',
+  /** barres d'un graphique, sauf celle qu'on regarde */
+  bar: '#33392A',
 } as const;
 
-export type ThemeName = keyof typeof Themes;
-export const THEME_NAMES = Object.keys(Themes) as ThemeName[];
-export type ThemeColor = keyof typeof Themes.nuit;
+export type ThemeColor = keyof typeof Colors;
+
+/** Aliments dessinés de l'onglet Nutrition. */
+export const FoodColors = {
+  bread: '#F6D9A2',
+  crust: '#C98540',
+  white: '#F4F1E8',
+  yolk: '#FFC02E',
+  coffee: '#5B3A25',
+  leaf: '#7CC95A',
+  leafDark: '#3F9A4B',
+  tomato: '#F0533F',
+  carrot: '#FF8A3D',
+  salmon: '#FF8570',
+  salmonLight: '#FFC1B0',
+  plate: '#CBD3C4',
+  bowl: '#4C86C6',
+  bowlRim: '#6FA5DE',
+  steel: '#8C939B',
+} as const;
 
 /** Familles de police chargées dans src/app/_layout.tsx (fichiers dans assets/fonts). */
 export const Fonts = {

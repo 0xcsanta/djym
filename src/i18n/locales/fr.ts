@@ -151,7 +151,6 @@ export const fr = {
     setKeep: 'Enregistrer',
     setUndo: 'Annuler la validation',
     setOf: 'Série {{n}} sur {{total}}',
-    setsCount: '{{done}} sur {{total}}',
     setsDone: '{{done}} séries faites sur {{total}}',
     validate: 'Valider la série',
   },
@@ -347,6 +346,7 @@ export const fr = {
     mediapipe: 'Détection de posture : MediaPipe, licence Apache 2.0, exécutée sur ton appareil.',
     zxing: 'Lecture des codes-barres : zxing-wasm, licence MIT, exécutée sur ton appareil.',
     ansur: 'Proportions moyennes : enquête ANSUR II, données publiques.',
+    muscles: 'Silhouette des muscles : react-native-body-highlighter, par Hicham ELABBASSI, licence MIT.',
   },
   muscles: {
     chest: 'Pectoraux',
@@ -489,11 +489,14 @@ export const fr = {
       error: 'Ça n’a pas marché. Réessaie.',
     },
     muscle: 'Muscle',
+    groups: {
+      upper: 'Haut du corps',
+      lower: 'Bas du corps',
+      whole: 'Le reste',
+    },
   },
   profile: {
     title: 'Profil',
-    theme: 'Thème',
-    themes: { nuit: 'Nuit bleue', citron: 'Citron' },
     noName: 'Ajoute ton prénom',
     editName: 'Modifier ton nom',
     nameLabel: 'Prénom ou pseudo',
@@ -723,6 +726,7 @@ export const fr = {
       margin: 'L’objectif est une fourchette de ± {{n}} kcal : tomber pile sur un chiffre ne sert à rien, c’est la moyenne sur la semaine qui compte.',
       minor: 'Avant 18 ans, pas de régime : l’objectif reste au maintien.',
       day: '{{eaten}} kcal mangées. Vise entre {{low}} et {{high}} kcal par jour.',
+      short: 'Objectif',
     },
     label: {
       title: 'Tableau nutritionnel',

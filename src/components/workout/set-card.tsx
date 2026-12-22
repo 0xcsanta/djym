@@ -53,7 +53,7 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.surface }]}>
+    <View style={[styles.card, { backgroundColor: theme.surface2 }]}>
       <Pressable
         onPress={onOptions}
         accessibilityRole="button"

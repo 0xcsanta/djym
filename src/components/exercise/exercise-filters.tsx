@@ -3,12 +3,13 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { GearTiles, MuscleTiles } from '@/components/exercise/figure-tiles';
 import { SearchField } from '@/components/ui/search-field';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { EQUIPMENT_LIST, MUSCLE_FILTERS, searchExercises, type LibraryExercise } from '@/lib/exercises';
+import { searchExercises, type LibraryExercise } from '@/lib/exercises';
 import type { MorphoMarks } from '@/lib/morpho-rules';
 
 export type Filters = { query: string; muscle: string | null; equipment: string | null; forYou: boolean; mine: boolean };
@@ -45,6 +46,10 @@ export function ExerciseFilters({ filters, onChange, canRecommend }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<'muscle' | 'equipment' | null>(null);
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
+  const pick = (patch: Partial<Filters>) => {
+    set(patch);
+    setOpen(null);
+  };
   return (
     <View style={styles.wrap}>
       <SearchField value={filters.query} onChangeText={(query) => set({ query })} placeholder={t('workout.picker.search')} />
@@ -68,30 +73,12 @@ export function ExerciseFilters({ filters, onChange, canRecommend }: Props) {
       </View>
 
       <Sheet visible={open === 'muscle'} onClose={() => setOpen(null)} title={t('exercises.muscle')}>
-        {[null, ...MUSCLE_FILTERS].map((m) => (
-          <SheetAction
-            key={m ?? 'all'}
-            label={m ? t(`muscles.${m}`) : t('workout.picker.all')}
-            selected={filters.muscle === m}
-            onPress={() => {
-              set({ muscle: m });
-              setOpen(null);
-            }}
-          />
-        ))}
+        <SheetAction label={t('workout.picker.all')} selected={!filters.muscle} onPress={() => pick({ muscle: null })} />
+        <MuscleTiles selected={(m) => filters.muscle === m} onSelect={(muscle) => pick({ muscle })} />
       </Sheet>
       <Sheet visible={open === 'equipment'} onClose={() => setOpen(null)} title={t('exercises.equipmentTitle')}>
-        {[null, ...EQUIPMENT_LIST].map((e) => (
-          <SheetAction
-            key={e ?? 'all'}
-            label={e ? t(`equipment.${e}`) : t('exercises.allEquipment')}
-            selected={filters.equipment === e}
-            onPress={() => {
-              set({ equipment: e });
-              setOpen(null);
-            }}
-          />
-        ))}
+        <SheetAction label={t('exercises.allEquipment')} selected={!filters.equipment} onPress={() => pick({ equipment: null })} />
+        <GearTiles selected={(e) => filters.equipment === e} onSelect={(equipment) => pick({ equipment })} />
       </Sheet>
     </View>
   );

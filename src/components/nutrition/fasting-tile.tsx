@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { Row } from '@/components/ui/list';
+import { FoodArt } from '@/components/nutrition/food-art';
+import { Tile } from '@/components/ui/tiles';
 import { useNow } from '@/hooks/use-now';
 import { isSurelyAdult } from '@/lib/account';
 import { fastStatus, isUnderweight, useFasting } from '@/lib/fasting';
@@ -20,8 +21,8 @@ export function useFastingAllowed(userId: string | undefined, birthYear: number 
 
 type Props = { userId: string; birthYear: number | null; heightCm: number | null; weightKg: number | null };
 
-/** Ligne de l'onglet Nutrition vers le jeûne : invisible si la personne ne peut pas s'en servir. */
-export function FastingRow({ userId, birthYear, heightCm, weightKg }: Props) {
+/** Tuile de l'onglet Nutrition vers le jeûne : invisible si la personne ne peut pas s'en servir. */
+export function FastingTile({ userId, birthYear, heightCm, weightKg }: Props) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const now = useNow(30000);
@@ -37,5 +38,13 @@ export function FastingRow({ userId, birthYear, heightCm, weightKg }: Props) {
     : eating
       ? t('nutrition.fasting.eating', { time: clock(eating) })
       : undefined;
-  return <Row label={t('nutrition.fasting.title')} value={value} valueTone={st?.done ? 'okText' : 'ink2'} onPress={() => router.push('/fasting')} />;
+  return (
+    <Tile
+      label={t('nutrition.fasting.title')}
+      hint={value}
+      hintTone={st?.done ? 'okText' : 'ink2'}
+      figure={<FoodArt name="fasting" size={48} />}
+      onPress={() => router.push('/fasting')}
+    />
+  );
 }

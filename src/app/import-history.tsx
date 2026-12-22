@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CoachScreen } from '@/components/coach/coach-screen';
+import { MuscleTiles } from '@/components/exercise/figure-tiles';
 import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { Button } from '@/components/ui/button';
 import { Choices } from '@/components/ui/choices';
@@ -17,7 +18,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
-import { exerciseName, MUSCLE_FILTERS, useExerciseLibrary } from '@/lib/exercises';
+import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
 import {
   fetchImported,
   fileExercises,
@@ -421,19 +422,15 @@ export default function ImportHistoryScreen() {
             <Text tone="ink2" style={styles.sheetText}>
               {t('imports.muscle')}
             </Text>
-            {MUSCLE_FILTERS.map((m) => (
-              <SheetAction
-                key={m}
-                label={t(`muscles.${m}`)}
-                selected={edited?.kind === 'new' && edited.primary_muscle === m}
-                onPress={() => {
-                  // matériel et type de suivi : déduits du nom et des séries du fichier
-                  const file = exercises.find((e) => e.name === editing);
-                  const base = file && matchExercises([file], []).get(file.name);
-                  if (base?.kind === 'new') setTarget({ ...base, primary_muscle: m });
-                }}
-              />
-            ))}
+            <MuscleTiles
+              selected={(m) => edited?.kind === 'new' && edited.primary_muscle === m}
+              onSelect={(m) => {
+                // matériel et type de suivi : déduits du nom et des séries du fichier
+                const file = exercises.find((e) => e.name === editing);
+                const base = file && matchExercises([file], []).get(file.name);
+                if (base?.kind === 'new') setTarget({ ...base, primary_muscle: m });
+              }}
+            />
           </>
         )}
       </Sheet>

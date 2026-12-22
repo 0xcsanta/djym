@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Choice } from '@/components/coach/choice';
-import { useFastingAllowed } from '@/components/nutrition/fasting-row';
+import { useFastingAllowed } from '@/components/nutrition/fasting-tile';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Page } from '@/components/ui/page';

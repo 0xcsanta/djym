@@ -23,6 +23,11 @@ const SET_TYPES: SetType[] = ['normal', 'warmup', 'drop', 'failure'];
 
 type Props = {
   exercise: WorkoutExercise;
+  /** c'est le tour de cet exercice : sa série à faire s'affiche en grand */
+  active: boolean;
+  /** série touchée ; null : la première pas encore faite */
+  selected: string | null;
+  onSelect: (setId: string | null) => void;
   position: { first: boolean; last: boolean; inSuperset: boolean; linkedToNext: boolean };
   /** semaine de décharge du cycle */
   deload: boolean;
@@ -30,8 +35,8 @@ type Props = {
   onValidated: (setId: string) => void;
 };
 
-/** L'exercice ouvert : ce qu'on a fait la dernière fois, les séries, et la série à faire en grand. */
-export function ExerciseFocus({ exercise, position, deload, onValidated }: Props) {
+/** Un exercice de la séance : ce qu'on a fait la dernière fois, les séries, et la série à faire en grand. */
+export function ExerciseFocus({ exercise, active, selected, onSelect, position, deload, onValidated }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const lang = i18n.language;
@@ -43,13 +48,13 @@ export function ExerciseFocus({ exercise, position, deload, onValidated }: Props
   const marks = useMorphoMarks();
   const lib = useLibraryExercise(exercise.exerciseId);
   const media = mediaUrls(lib);
-  const [selected, setSelected] = useState<string | null>(null);
   const [optionsFor, setOptionsFor] = useState<string | null>(null);
   const [applied, setApplied] = useState(false);
   const [view, setView] = useState<MenuView>(null);
   const name = lang.startsWith('fr') ? exercise.names.fr : exercise.names.en;
   const { sets, tracking } = exercise;
-  const current = sets.find((s) => s.id === selected) ?? sets.find((s) => !s.done);
+  const next = sets.find((s) => !s.done);
+  const current = active ? (sets.find((s) => s.id === selected) ?? next) : undefined;
   const work = sets.filter((s) => s.type !== 'warmup');
   const options = sets.find((s) => s.id === optionsFor);
   const kg = (n: number) => `${formatNumber(n, lang)} kg`;
@@ -68,7 +73,8 @@ export function ExerciseFocus({ exercise, position, deload, onValidated }: Props
   const title = (s: WorkoutSet) =>
     s.type === 'normal' ? t('workout.setOf', { n: work.indexOf(s) + 1, total: work.length }) : t(`workout.setTypes.${s.type}`);
 
-  const lastTime = current ? previousValues(history, sets.indexOf(current), tracking) : {};
+  const shown = current ?? next;
+  const lastTime = shown ? previousValues(history, sets.indexOf(shown), tracking) : {};
   const lastText = Object.keys(lastTime).length
     ? tracking === 'weight_reps' && lastTime.weight
       ? `${kg(Number(lastTime.weight))} × ${lastTime.reps ?? '–'}`
@@ -103,13 +109,17 @@ export function ExerciseFocus({ exercise, position, deload, onValidated }: Props
           accessibilityRole="button"
           accessibilityHint={t('exercise.details')}
           style={({ pressed }) => [styles.headPress, pressed && { opacity: 0.7 }]}>
-          {media.length ? <ExerciseAnimation urls={media} label="" style={styles.image} /> : null}
+          {media.length ? <ExerciseAnimation urls={media} label="" animate={active} style={styles.image} /> : null}
           <View style={styles.flex}>
             <Text variant="title" accessibilityRole="header">
               <MorphoMark slug={lib?.slug} marks={marks} size={16} />
               {name}
             </Text>
-            {lastText ? (
+            {sets.length && !next ? (
+              <Text variant="label" tone="okText">
+                {t('workout.exerciseDone')}
+              </Text>
+            ) : lastText ? (
               <Text variant="label" tone="ink2">
                 {t('workout.lastTime', { value: lastText })}
               </Text>
@@ -119,7 +129,7 @@ export function ExerciseFocus({ exercise, position, deload, onValidated }: Props
         <IconButton icon="ellipsis-horizontal" size={22} label={t('workout.exerciseMenu')} onPress={() => setView('menu')} />
       </View>
 
-      {suggestion && !started && !applied ? (
+      {active && suggestion && !started && !applied ? (
         <View style={styles.target}>
           <View style={styles.flex}>
             <Text variant="bodyStrong">
@@ -175,9 +185,9 @@ export function ExerciseFocus({ exercise, position, deload, onValidated }: Props
               title={title(s)}
               previous={previousValues(history, i, tracking)}
               onOptions={() => setOptionsFor(s.id)}
-              onClose={() => setSelected(null)}
+              onClose={() => onSelect(null)}
               onValidated={() => {
-                setSelected(null);
+                onSelect(null);
                 onValidated(s.id);
               }}
             />
@@ -187,7 +197,7 @@ export function ExerciseFocus({ exercise, position, deload, onValidated }: Props
         return (
           <Pressable
             key={s.id}
-            onPress={() => setSelected(s.id)}
+            onPress={() => onSelect(s.id)}
             accessibilityRole="button"
             accessibilityLabel={`${title(s)}, ${values.join(', ')}${s.done ? `, ${t('workout.setDone')}` : ''}`}
             style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
@@ -251,7 +261,7 @@ export function ExerciseFocus({ exercise, position, deload, onValidated }: Props
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  wrap: { paddingTop: Spacing.two, paddingBottom: Spacing.two },
+  wrap: { paddingTop: 12, paddingBottom: Spacing.one },
   head: { flexDirection: 'row', alignItems: 'center', marginRight: -10 },
   headPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: TouchTarget, paddingVertical: Spacing.one },
   image: { width: 68, height: 86 },

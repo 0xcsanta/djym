@@ -119,13 +119,16 @@ export function ExercisePicker({ visible, onClose, onAdd, single }: Props) {
                           onPress={() => setInfoFor(item)}
                         />
                         {single ? null : (
-                          <View
-                            style={[
-                              styles.mark,
-                              on ? { backgroundColor: theme.primary, borderColor: theme.primary } : { borderColor: theme.ghost },
-                            ]}>
-                            {on ? <Ionicons name="checkmark" size={16} color={theme.onPrimary} /> : null}
-                          </View>
+                          // même geste que la ligne, déjà annoncée comme case à cocher : inutile de la lire deux fois
+                          <Pressable onPress={() => toggle(item.id)} aria-hidden tabIndex={-1} style={styles.markPress}>
+                            <View
+                              style={[
+                                styles.mark,
+                                on ? { backgroundColor: theme.primary, borderColor: theme.primary } : { borderColor: theme.ghost },
+                              ]}>
+                              {on ? <Ionicons name="checkmark" size={16} color={theme.onPrimary} /> : null}
+                            </View>
+                          </Pressable>
                         )}
                       </>
                     }
@@ -174,6 +177,8 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: PagePadding },
   state: { alignItems: 'center', gap: Spacing.three, padding: Spacing.five },
   centerText: { textAlign: 'center' },
+  // toute la hauteur de la ligne et jusqu'au bord de l'écran
+  markPress: { alignSelf: 'stretch', width: 34 + PagePadding, marginLeft: -8, marginRight: -PagePadding, paddingLeft: 10, justifyContent: 'center' },
   mark: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: PagePadding, paddingTop: 12, borderTopWidth: 1 },
 });
