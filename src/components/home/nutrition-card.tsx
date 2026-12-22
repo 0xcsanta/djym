@@ -10,7 +10,7 @@ import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ageFrom, useUserAccount } from '@/lib/account';
 import { fetchLatestWeight } from '@/lib/body';
-import { localDay, sum, targets, useDayEntries, useNutrition } from '@/lib/nutrition';
+import { kcalStatus, localDay, sum, targets, useDayEntries, useNutrition } from '@/lib/nutrition';
 
 /** Accueil : calories et protéines du jour (seulement avec l'accord pour les données de santé). */
 export function NutritionCard({ userId }: { userId: string }) {
@@ -60,7 +60,7 @@ export function NutritionCard({ userId }: { userId: string }) {
           <View
             style={[
               styles.fill,
-              { width: `${pct * 100}%`, backgroundColor: total.kcal > target.kcal * 1.05 ? theme.danger : theme.primary },
+              { width: `${pct * 100}%`, backgroundColor: kcalStatus(total.kcal, target) === 'over' ? theme.danger : theme.primary },
             ]}
           />
         </View>

@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { BarcodeCamera, type CameraError } from '@/components/nutrition/barcode-camera';
+import { LabelMode } from '@/components/nutrition/label-mode';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -11,8 +13,10 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { canScanBarcode, scanBarcodePhoto } from '@/lib/barcode';
+import { parseNum } from '@/lib/parse-num';
 import {
   analyzeMealPhoto,
+  fetchOwnProduct,
   fetchProduct,
   isBarcode,
   MEALS,
@@ -28,13 +32,23 @@ import {
   type NewEntry,
   type Per100,
 } from '@/lib/nutrition';
+import { recipePer100, useRecipes, useUserRecipes, type Ingredient, type Recipe } from '@/lib/recipes';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /** Ce qu'on est en train d'ajouter : un aliment avec ses valeurs pour 100 g. */
-type Picked = Per100 & { name: string; grams: number; source: EntrySource; foodCode: number | null; barcode: string | null; note?: string };
+type Picked = Per100 & {
+  name: string;
+  grams: number;
+  source: EntrySource;
+  foodCode: number | null;
+  barcode: string | null;
+  note?: string;
+  /** recette : poids du plat entier, pour proposer un quart, la moitié… */
+  dishGrams?: number;
+};
 
-type Mode = 'search' | 'portion' | 'barcode' | 'manual' | 'photo' | 'review';
+type Mode = 'search' | 'portion' | 'barcode' | 'label' | 'recipes' | 'manual' | 'photo' | 'review';
 
 type Props = {
   userId: string;
@@ -47,25 +61,35 @@ type Props = {
   onAiUsed: (remaining: number) => void;
 };
 
-/** Chiffre saisi au clavier (« 12,5 » accepté). NaN si vide ou invalide. */
-export const parseNum = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')));
+/** Même panneau pour composer une recette : l'aliment choisi va dans la recette, pas dans le journal. */
+type IngredientProps = { userId: string; onClose: () => void; onIngredient: (it: Ingredient) => void };
+
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
 /** Ajouter un aliment au journal : recherche Ciqual, récents, code-barres, saisie manuelle ou photo (IA). */
-export function AddFoodSheet({ userId, day, meal: initialMeal, aiRemaining, onClose, onNotice, onAiUsed }: Props) {
+export function AddFoodSheet(props: Props | IngredientProps) {
+  const { userId, onClose } = props;
+  const diary = 'day' in props ? props : null;
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr';
   const [mode, setMode] = useState<Mode>('search');
-  const [meal, setMeal] = useState<Meal>(initialMeal);
+  const [meal, setMeal] = useState<Meal>(diary?.meal ?? 'lunch');
   const [picked, setPicked] = useState<Picked | null>(null);
+  // d'où vient l'aliment choisi, pour y revenir avec « retour »
+  const [from, setFrom] = useState<Mode>('search');
+  // code-barres inconnu, dont on recopie le tableau nutritionnel
+  const [unknownCode, setUnknownCode] = useState<string | null>(null);
+  const [addedName, setAddedName] = useState<string | null>(null);
   const [aiItems, setAiItems] = useState<AiItem[]>([]);
   const [aiLeft, setAiLeft] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const save = async (entries: NewEntry[]) => {
+  const save = async (entries: Omit<NewEntry, 'eatenOn' | 'meal'>[]) => {
+    if (!diary) return;
+    const { day, onNotice } = diary;
     setBusy(true);
-    const res = await useNutrition.getState().add(userId, entries);
+    const res = await useNutrition.getState().add(userId, entries.map((e) => ({ ...e, eatenOn: day, meal })));
     setBusy(false);
     if (res.ok) {
       onNotice(t('nutrition.saved'), false);
@@ -76,15 +100,25 @@ export function AddFoodSheet({ userId, day, meal: initialMeal, aiRemaining, onCl
   };
 
   const savePicked = (p: Picked) => {
-    const v = portion(p, p.grams);
-    void save([
-      { eatenOn: day, meal, name: p.name, grams: p.grams, ...v, source: p.source, foodCode: p.foodCode, barcode: p.barcode },
-    ]);
+    if ('onIngredient' in props) {
+      props.onIngredient({ name: p.name, grams: p.grams, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat });
+      setAddedName(p.name);
+      setMode('search');
+      return;
+    }
+    void save([{ name: p.name, grams: p.grams, ...portion(p, p.grams), source: p.source, foodCode: p.foodCode, barcode: p.barcode }]);
   };
 
   const pick = (p: Picked) => {
     setPicked(p);
+    setFrom(mode);
     setMode('portion');
+  };
+
+  const openLabel = (code: string | null) => {
+    setPicked(null);
+    setUnknownCode(code);
+    setMode('label');
   };
 
   const title =
@@ -92,45 +126,74 @@ export function AddFoodSheet({ userId, day, meal: initialMeal, aiRemaining, onCl
       ? t('nutrition.scan.title')
       : mode === 'manual'
         ? t('nutrition.manualSheet.title')
-        : mode === 'photo' || mode === 'review'
-          ? t('nutrition.ai.title')
-          : t('nutrition.addTo', { meal: t(`nutrition.meals.${meal}`) });
+        : mode === 'label'
+          ? t('nutrition.label.title')
+          : mode === 'recipes'
+            ? t('nutrition.recipes.title')
+            : mode === 'photo' || mode === 'review'
+              ? t('nutrition.ai.title')
+              : diary
+                ? t('nutrition.addTo', { meal: t(`nutrition.meals.${meal}`) })
+                : t('nutrition.recipes.addIngredient');
 
   return (
     <Sheet visible onClose={onClose} title={title}>
       <View style={styles.body}>
         {mode !== 'search' && mode !== 'review' ? (
-          <Pressable onPress={() => setMode(mode === 'portion' && picked?.source === 'off' ? 'barcode' : 'search')} accessibilityRole="button" style={styles.back}>
+          <Pressable onPress={() => setMode(mode === 'portion' ? from : 'search')} accessibilityRole="button" style={styles.back}>
             <Ionicons name="chevron-back" size={18} color={theme.accentText} />
             <Text variant="label" tone="accentText">
-              {t('nutrition.search')}
+              {t(mode === 'portion' && from !== 'search' ? 'common.back' : 'nutrition.search')}
             </Text>
           </Pressable>
         ) : null}
 
-        <MealChips value={meal} onChange={setMeal} />
+        {diary ? <MealChips value={meal} onChange={setMeal} /> : null}
+
+        {mode === 'search' && addedName ? (
+          <Text variant="label" tone="okText" accessibilityLiveRegion="polite">
+            {t('nutrition.recipes.added', { name: addedName })}
+          </Text>
+        ) : null}
 
         {mode === 'search' ? (
           <SearchMode
             userId={userId}
             lang={lang}
-            aiRemaining={aiRemaining}
+            aiRemaining={diary?.aiRemaining ?? null}
+            ingredient={!diary}
             onPick={pick}
-            onMode={setMode}
+            onMode={(m) => (m === 'label' ? openLabel(null) : setMode(m))}
           />
         ) : null}
 
         {mode === 'portion' && picked ? (
-          <PortionMode picked={picked} busy={busy} onChange={setPicked} onSave={() => savePicked(picked)} />
+          <PortionMode
+            picked={picked}
+            busy={busy}
+            saveLabel={t(diary ? 'nutrition.save' : 'nutrition.recipes.addToRecipe')}
+            onChange={setPicked}
+            onSave={() => savePicked(picked)}
+          />
         ) : null}
 
-        {mode === 'barcode' ? <BarcodeMode lang={lang} onPick={pick} /> : null}
+        {mode === 'barcode' ? <BarcodeMode lang={lang} onPick={pick} onUnknown={openLabel} /> : null}
+
+        {mode === 'label' ? (
+          <LabelMode
+            lang={lang}
+            initial={picked}
+            onDone={(v) => pick({ ...v, source: 'manual', foodCode: null, barcode: unknownCode })}
+          />
+        ) : null}
+
+        {mode === 'recipes' ? <RecipesMode userId={userId} onPick={pick} onLeave={onClose} /> : null}
 
         {mode === 'manual' ? (
           <ManualMode
             busy={busy}
             onSave={(name, v) =>
-              save([{ eatenOn: day, meal, name, grams: null, ...v, source: 'manual', foodCode: null, barcode: null }])
+              save([{ name, grams: null, ...v, source: 'manual', foodCode: null, barcode: null }])
             }
           />
         ) : null}
@@ -138,12 +201,12 @@ export function AddFoodSheet({ userId, day, meal: initialMeal, aiRemaining, onCl
         {mode === 'photo' ? (
           <PhotoMode
             lang={lang}
-            aiRemaining={aiRemaining}
+            aiRemaining={diary?.aiRemaining ?? null}
             onResult={(res) => {
               if (res.ok) {
                 setAiItems(res.items);
                 setAiLeft(res.remaining);
-                onAiUsed(res.remaining);
+                diary?.onAiUsed(res.remaining);
                 setMode('review');
               }
             }}
@@ -159,8 +222,6 @@ export function AddFoodSheet({ userId, day, meal: initialMeal, aiRemaining, onCl
             onSave={() =>
               save(
                 aiItems.map((it) => ({
-                  eatenOn: day,
-                  meal,
                   name: it.name,
                   grams: it.grams,
                   ...portion(it, it.grams),
@@ -230,12 +291,15 @@ function SearchMode({
   userId,
   lang,
   aiRemaining,
+  ingredient,
   onPick,
   onMode,
 }: {
   userId: string;
   lang: 'fr' | 'en';
   aiRemaining: number | null;
+  /** on compose une recette : ni photo du repas, ni recette dans une recette */
+  ingredient: boolean;
   onPick: (p: Picked) => void;
   onMode: (m: Mode) => void;
 }) {
@@ -280,21 +344,26 @@ function SearchMode({
       {q.length < 2 ? (
         <>
           <View style={styles.methods}>
-            <MethodButton
-              icon="camera-outline"
-              label={t('nutrition.photo')}
-              hint={
-                aiRemaining === null
-                  ? undefined
-                  : aiRemaining > 0
-                    ? t('nutrition.photoLeft', { count: aiRemaining })
-                    : t('nutrition.photoNone')
-              }
-              disabled={aiRemaining === 0}
-              onPress={() => onMode('photo')}
-            />
+            {ingredient ? null : (
+              <MethodButton
+                icon="camera-outline"
+                label={t('nutrition.photo')}
+                hint={
+                  aiRemaining === null
+                    ? undefined
+                    : aiRemaining > 0
+                      ? t('nutrition.photoLeft', { count: aiRemaining })
+                      : t('nutrition.photoNone')
+                }
+                disabled={aiRemaining === 0}
+                onPress={() => onMode('photo')}
+              />
+            )}
             <MethodButton icon="barcode-outline" label={t('nutrition.barcode')} onPress={() => onMode('barcode')} />
-            <MethodButton icon="create-outline" label={t('nutrition.manual')} onPress={() => onMode('manual')} />
+            {ingredient ? null : (
+              <MethodButton icon="restaurant-outline" label={t('nutrition.recipes.title')} onPress={() => onMode('recipes')} />
+            )}
+            <MethodButton icon="create-outline" label={t('nutrition.manual')} onPress={() => onMode(ingredient ? 'label' : 'manual')} />
           </View>
           {recent.length ? (
             <View style={styles.list}>
@@ -336,6 +405,78 @@ function SearchMode({
   );
 }
 
+/** Mes recettes : toucher pour noter sa part, le crayon pour modifier. */
+function RecipesMode({ userId, onPick, onLeave }: { userId: string; onPick: (p: Picked) => void; onLeave: () => void }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const router = useRouter();
+  const recipes = useUserRecipes(userId);
+  const [state, setState] = useState<'loading' | 'ok' | 'offline'>('loading');
+
+  useEffect(() => {
+    let alive = true;
+    void useRecipes.getState().load(userId).then((ok) => alive && setState(ok ? 'ok' : 'offline'));
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
+  const open = (r: Recipe | null) => {
+    onLeave();
+    router.push(r ? `/recipe?id=${r.id}` : '/recipe');
+  };
+
+  return (
+    <>
+      <Text variant="caption" tone="ink2">
+        {t('nutrition.recipes.intro')}
+      </Text>
+      {recipes.length ? (
+        <View style={styles.list}>
+          {recipes.map((r) => {
+            const p = recipePer100(r.items, r.cookedGrams);
+            return (
+              <View key={r.id} style={styles.recipeRow}>
+                <View style={styles.flex}>
+                  <ResultRow
+                    title={r.name}
+                    subtitle={p ? t('nutrition.recipes.row', { kcal: Math.round(p.kcal), n: Math.round(r.cookedGrams) }) : t('nutrition.recipes.badWeight')}
+                    onPress={() =>
+                      p
+                        ? onPick({
+                            ...p,
+                            name: r.name,
+                            grams: Math.min(5000, Math.max(1, Math.round(r.cookedGrams / 4))),
+                            source: 'manual',
+                            foodCode: null,
+                            barcode: null,
+                            dishGrams: r.cookedGrams,
+                          })
+                        : open(r)
+                    }
+                  />
+                </View>
+                <Pressable
+                  onPress={() => open(r)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('nutrition.recipes.edit', { name: r.name })}
+                  style={styles.iconBtn}>
+                  <Ionicons name="pencil-outline" size={20} color={theme.ink2} />
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      ) : state === 'loading' ? (
+        <ActivityIndicator color={theme.ink2} />
+      ) : null}
+      {state === 'offline' ? <Text tone="danger">{t('nutrition.offline')}</Text> : null}
+      {state === 'ok' && !recipes.length ? <Text tone="ink2">{t('nutrition.recipes.empty')}</Text> : null}
+      <Button label={t('nutrition.recipes.create')} variant={recipes.length ? 'secondary' : 'primary'} onPress={() => open(null)} />
+    </>
+  );
+}
+
 function ResultRow({ title, subtitle, onPress }: { title: string; subtitle: string; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -357,17 +498,39 @@ function ResultRow({ title, subtitle, onPress }: { title: string; subtitle: stri
 }
 
 const PRESETS = [50, 100, 150, 200, 250];
+/** Parts d'un plat fait maison, pour qui ne pèse pas son assiette. */
+const PARTS = [
+  { label: '1/4', of: 4 },
+  { label: '1/3', of: 3 },
+  { label: '1/2', of: 2 },
+  { label: null, of: 1 },
+];
 
-function PortionMode({ picked, busy, onChange, onSave }: { picked: Picked; busy: boolean; onChange: (p: Picked) => void; onSave: () => void }) {
+function PortionMode({
+  picked,
+  busy,
+  saveLabel,
+  onChange,
+  onSave,
+}: {
+  picked: Picked;
+  busy: boolean;
+  saveLabel: string;
+  onChange: (p: Picked) => void;
+  onSave: () => void;
+}) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [text, setText] = useState(fmt(picked.grams));
   const grams = parseNum(text);
   const valid = Number.isFinite(grams) && grams > 0 && grams <= 5000;
   const v = portion(picked, valid ? grams : 0);
-  // portion indiquée sur l'emballage, proposée en premier (valeur de départ, pas celle en cours de saisie)
-  const [serving] = useState(picked.source === 'off' ? picked.grams : null);
-  const presets = serving && !PRESETS.includes(serving) ? [serving, ...PRESETS] : PRESETS;
+  // quantité de départ (portion de l'emballage, dernière fois), proposée en premier
+  const [first] = useState(picked.grams);
+  const dish = picked.dishGrams;
+  const presets = dish
+    ? PARTS.map((p) => ({ g: Math.round(dish / p.of), label: p.label ? t('nutrition.recipes.part', { part: p.label }) : t('nutrition.recipes.whole') })).filter((p) => p.g > 0 && p.g <= 5000)
+    : (PRESETS.includes(first) ? PRESETS : [first, ...PRESETS]).map((g) => ({ g, label: t('nutrition.grams', { n: fmt(g) }) }));
 
   const set = (g: number) => {
     setText(fmt(g));
@@ -400,14 +563,14 @@ function PortionMode({ picked, busy, onChange, onSave }: { picked: Picked; busy:
         inputMode="decimal"
       />
       <View style={styles.chips}>
-        {presets.map((g) => (
+        {presets.map(({ g, label }) => (
           <Pressable
-            key={g}
+            key={label}
             onPress={() => set(g)}
             accessibilityRole="button"
             style={[styles.chip, { backgroundColor: grams === g ? theme.primary : theme.surface2 }]}>
             <Text variant="label" style={{ color: grams === g ? theme.onPrimary : theme.ink }}>
-              {t('nutrition.grams', { n: g })}
+              {label}
             </Text>
           </Pressable>
         ))}
@@ -415,26 +578,33 @@ function PortionMode({ picked, busy, onChange, onSave }: { picked: Picked; busy:
       <Text variant="bodyStrong">
         {t('nutrition.total', { kcal: Math.round(v.kcal), p: fmt(v.protein), c: fmt(v.carbs), f: fmt(v.fat) })}
       </Text>
-      <Button label={t('nutrition.save')} disabled={!valid} loading={busy} onPress={onSave} />
+      <Button label={saveLabel} disabled={!valid} loading={busy} onPress={onSave} />
     </>
   );
 }
 
-function BarcodeMode({ lang, onPick }: { lang: 'fr' | 'en'; onPick: (p: Picked) => void }) {
+function BarcodeMode({ lang, onPick, onUnknown }: { lang: 'fr' | 'en'; onPick: (p: Picked) => void; onUnknown: (code: string) => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unknown, setUnknown] = useState<string | null>(null);
   const [camera, setCamera] = useState(canScanBarcode);
   const [cameraError, setCameraError] = useState<CameraError | null>(null);
 
   const find = async (c: string) => {
     setError(null);
+    setUnknown(null);
     setBusy(true);
     const res = await fetchProduct(c, lang);
+    const own = res === 'none' ? await fetchOwnProduct(c) : null;
     setBusy(false);
-    if (res === 'none') return setError(t('nutrition.scan.notFound'));
+    if (own) return onPick({ ...own, source: 'manual', foodCode: null, barcode: c, note: t('nutrition.label.own') });
+    if (res === 'none') {
+      setUnknown(c);
+      return setError(t('nutrition.scan.notFound'));
+    }
     if (res === 'offline') return setError(t('nutrition.offline'));
     onPick({
       name: res.brand ? `${res.name} (${res.brand})` : res.name,
@@ -508,7 +678,14 @@ function BarcodeMode({ lang, onPick }: { lang: 'fr' | 'en'; onPick: (p: Picked) 
         inputMode="numeric"
         error={error}
       />
-      <Button label={t('nutrition.scan.find')} disabled={!isBarcode(code)} loading={busy} onPress={() => find(code)} />
+      <Button variant={unknown === code ? 'secondary' : 'primary'} label={t('nutrition.scan.find')} disabled={!isBarcode(code)} loading={busy} onPress={() => find(code)} />
+      {unknown && unknown === code ? (
+        <Button
+          label={t('nutrition.label.open')}
+          icon={<Ionicons name="reader-outline" size={20} color={theme.onPrimary} />}
+          onPress={() => onUnknown(unknown)}
+        />
+      ) : null}
       <Text variant="caption" tone="ink2">
         {t('nutrition.scan.source')}
       </Text>
@@ -721,10 +898,12 @@ const styles = StyleSheet.create({
   back: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 32 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { minHeight: 36, paddingHorizontal: 12, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
-  methods: { flexDirection: 'row', gap: Spacing.two },
-  method: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 6, borderRadius: Radius.md, minHeight: 84 },
+  methods: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  method: { flexGrow: 1, flexBasis: '45%', alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 6, borderRadius: Radius.md, minHeight: 84 },
   list: { gap: 2 },
   result: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  recipeRow: { flexDirection: 'row', alignItems: 'center' },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   gap1: { gap: 4 },
   row2: { flexDirection: 'row', gap: Spacing.two },
   privacy: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: Radius.md, alignItems: 'flex-start' },

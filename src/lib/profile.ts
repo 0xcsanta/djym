@@ -298,5 +298,17 @@ export async function exportData(): Promise<boolean> {
     if (data.length < 1000) break;
   }
   if (meals.length > 1) await deliver(`djym-nutrition-${day}.csv`, csv(meals));
+
+  // recettes : une ligne par ingrédient
+  const { data: recipes } = await supabase.from('recipes').select('name, items, cooked_grams').order('name');
+  if (recipes?.length) {
+    const rows: (string | number | null)[][] = [
+      ['recipe', 'cooked_grams', 'ingredient', 'grams', 'kcal_100g', 'protein_100g', 'carbs_100g', 'fat_100g'],
+    ];
+    for (const r of recipes)
+      for (const it of r.items as { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number }[])
+        rows.push([r.name, r.cooked_grams, it.name, it.grams, it.kcal, it.protein, it.carbs, it.fat]);
+    await deliver(`djym-recipes-${day}.csv`, csv(rows));
+  }
   return true;
 }

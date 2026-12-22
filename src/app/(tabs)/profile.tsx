@@ -23,6 +23,7 @@ import { CYCLE_LENGTHS, cycleStatus, useCycle, useUserCycle } from '@/lib/cycle'
 import { formatMinutes } from '@/lib/feed';
 import { clearLocalData } from '@/lib/local-data';
 import { useMorphology, useUserMorphology } from '@/lib/morphology';
+import { useFasting } from '@/lib/fasting';
 import { useNutrition } from '@/lib/nutrition';
 import { usePrefs } from '@/lib/prefs';
 import { TRAINING_GOALS } from '@/lib/progression';
@@ -38,6 +39,7 @@ import {
   type ProfileStats,
 } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
+import { useRecipes } from '@/lib/recipes';
 import { useSupplements } from '@/lib/supplements';
 import { formatNumber } from '@/lib/workout-math';
 
@@ -505,6 +507,8 @@ export default function ProfileScreen() {
                       await disablePush().catch(() => undefined);
                       useSupplements.getState().clear();
                       useNutrition.getState().clear();
+                      useRecipes.getState().clear();
+                      useFasting.setState({ fast: null, eatUntil: null });
                       useMorphology.getState().clear();
                     }
                     setWithdrawing(false);

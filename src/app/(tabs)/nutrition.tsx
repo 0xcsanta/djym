@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { HealthConsentCard } from '@/components/health/health-consent-card';
-import { AddFoodSheet, parseNum } from '@/components/nutrition/add-food-sheet';
+import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
+import { FastingCard } from '@/components/nutrition/fasting-card';
 import { Button } from '@/components/ui/button';
 import { GlassCard, ScreenGlow } from '@/components/ui/glass';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
@@ -20,6 +21,8 @@ import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
 import {
   fetchAiRemaining,
+  KCAL_MARGIN,
+  kcalStatus,
   localDay,
   mealForNow,
   MEALS,
@@ -30,7 +33,9 @@ import {
   useNutrition,
   type Meal,
   type MealEntry,
+  type Targets,
 } from '@/lib/nutrition';
+import { parseNum } from '@/lib/parse-num';
 
 const DAY_MS = 24 * 3600 * 1000;
 /** On peut remonter 7 jours en arrière (comme la base l'accepte pour les compléments). */
@@ -106,6 +111,7 @@ export default function NutritionScreen() {
     daysPerWeek: account?.daysPerWeek ?? null,
     goal,
   });
+  const status = target ? kcalStatus(sum(entries).kcal, target) : null;
   const totals = useMemo(() => sum(entries), [entries]);
   const byMeal = useMemo(() => {
     const m: Record<Meal, MealEntry[]> = { breakfast: [], lunch: [], dinner: [], snack: [] };
@@ -173,21 +179,28 @@ export default function NutritionScreen() {
                   </Text>
                   <Text variant="display">{Math.round(totals.kcal)}</Text>
                   <Text variant="caption" tone="ink2">
-                    {target ? t('nutrition.ofTarget', { n: target.kcal }) : t('nutrition.noTarget')}
+                    {target ? t('nutrition.ofTarget', { low: target.low, high: target.high }) : t('nutrition.noTarget')}
                   </Text>
                 </View>
-                {target ? (
+                {target && status === 'in' ? (
+                  <View style={styles.inBox}>
+                    <Ionicons name="checkmark-circle" size={20} color={theme.okText} />
+                    <Text variant="label" tone="okText">
+                      {t('nutrition.inTarget')}
+                    </Text>
+                  </View>
+                ) : target ? (
                   <View style={styles.leftBox}>
-                    <Text variant="number" tone={totals.kcal > target.kcal ? 'danger' : 'okText'}>
-                      {Math.abs(Math.round(target.kcal - totals.kcal))}
+                    <Text variant="number" tone={status === 'over' ? 'danger' : 'okText'}>
+                      {Math.round(status === 'over' ? totals.kcal - target.high : target.kcal - totals.kcal)}
                     </Text>
                     <Text variant="caption" tone="ink2">
-                      {totals.kcal > target.kcal ? t('nutrition.over') : t('nutrition.left')}
+                      {t(status === 'over' ? 'nutrition.over' : 'nutrition.left')}
                     </Text>
                   </View>
                 ) : null}
               </View>
-              {target ? <Bar value={totals.kcal} max={target.kcal} color={theme.primary} /> : null}
+              {target ? <RangeBar kcal={totals.kcal} target={target} /> : null}
               <View style={styles.macros}>
                 {(['protein', 'carbs', 'fat'] as const).map((k) => (
                   <View key={k} style={styles.macro}>
@@ -198,7 +211,7 @@ export default function NutritionScreen() {
                       {Math.round(totals[k])}
                       {target ? ` / ${target[k]}` : ''} g
                     </Text>
-                    {target ? <Bar value={totals[k]} max={target[k]} color={MACRO_COLORS[k]} thin /> : null}
+                    {target ? <Bar value={totals[k]} max={target[k]} color={MACRO_COLORS[k]} /> : null}
                   </View>
                 ))}
               </View>
@@ -287,6 +300,8 @@ export default function NutritionScreen() {
               );
             })}
 
+            {offset === 0 && userId ? <FastingCard userId={userId} birthYear={account.birthYear} heightCm={account.heightCm} weightKg={weight} /> : null}
+
             <Button
               label={t('nutrition.add')}
               icon={<Ionicons name="add" size={22} color={theme.onPrimary} />}
@@ -350,6 +365,9 @@ export default function NutritionScreen() {
           <Text variant="caption" tone="ink2">
             {t('nutrition.goals.how', { p: goal === 'lose' ? 2 : 1.6 })}
           </Text>
+          <Text variant="caption" tone="ink2">
+            {t('nutrition.goals.margin', { n: KCAL_MARGIN })}
+          </Text>
         </View>
       </Sheet>
     </View>
@@ -358,13 +376,26 @@ export default function NutritionScreen() {
 
 const MACRO_COLORS = { protein: '#FF8A3D', carbs: '#3DC8FF', fat: '#C77DFF' } as const;
 
-function Bar({ value, max, color, thin }: { value: number; max: number; color: string; thin?: boolean }) {
+/** Macros : la barre se remplit, sans virer au rouge. Un peu plus de protéines un jour n'est pas une faute. */
+function Bar({ value, max, color }: { value: number; max: number; color: string }) {
   const theme = useTheme();
   const pct = max > 0 ? Math.min(1, value / max) : 0;
-  const over = max > 0 && value > max * 1.05;
   return (
-    <View style={[thin ? styles.barThin : styles.bar, { backgroundColor: theme.surface2 }]}>
-      <View style={[styles.barFill, { width: `${pct * 100}%`, backgroundColor: over ? theme.danger : color }]} />
+    <View style={[styles.barThin, { backgroundColor: theme.surface2 }]}>
+      <View style={[styles.barFill, { width: `${pct * 100}%`, backgroundColor: color }]} />
+    </View>
+  );
+}
+
+/** Calories : la zone verte est la fourchette à viser. */
+function RangeBar({ kcal, target }: { kcal: number; target: Targets }) {
+  const theme = useTheme();
+  const max = target.high * 1.1;
+  const at = (v: number) => `${Math.min(1, v / max) * 100}%` as const;
+  return (
+    <View style={[styles.bar, { backgroundColor: theme.surface2 }]}>
+      <View style={[styles.zone, { left: at(target.low), width: at(target.high - target.low), backgroundColor: theme.ok }]} />
+      <View style={[styles.barFill, { width: at(kcal), backgroundColor: kcalStatus(kcal, target) === 'over' ? theme.danger : theme.primary }]} />
     </View>
   );
 }
@@ -450,6 +481,8 @@ const styles = StyleSheet.create({
   summary: { gap: Spacing.three },
   kcalRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.three },
   leftBox: { alignItems: 'flex-end' },
+  inBox: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  zone: { position: 'absolute', top: 0, bottom: 0, opacity: 0.45 },
   bar: { height: 10, borderRadius: Radius.pill, overflow: 'hidden' },
   barThin: { height: 6, borderRadius: Radius.pill, overflow: 'hidden', marginTop: 4 },
   barFill: { height: '100%', borderRadius: Radius.pill },

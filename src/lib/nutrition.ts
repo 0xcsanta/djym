@@ -6,6 +6,7 @@
  *   Seul le code-barres part vers Open Food Facts, rien de personnel.
  * - Photo de repas : estimée par IA côté serveur (fonction meal-photo), 3 par jour. La photo
  *   n'est pas gardée. L'utilisateur relit et corrige toujours avant d'enregistrer.
+ * - Photo du tableau nutritionnel d'un produit inconnu : même fonction, quota à part (1 par jour).
  * Le journal est une donnée de santé : enregistré seulement avec le consentement (vérifié par la base).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -24,6 +25,9 @@ export type EntrySource = 'ciqual' | 'off' | 'ai' | 'manual';
 export type NutritionGoal = 'lose' | 'maintain' | 'gain';
 export const NUTRITION_GOALS: NutritionGoal[] = ['lose', 'maintain', 'gain'];
 export const AI_PER_DAY = 3;
+export const LABEL_PER_DAY = 1;
+/** Marge autour de l'objectif : personne ne tombe pile dessus, et le calcul est lui-même une estimation. */
+export const KCAL_MARGIN = 200;
 
 /** Valeurs pour 100 g. */
 export type Per100 = { kcal: number; protein: number; carbs: number; fat: number };
@@ -87,7 +91,8 @@ export type TargetInput = {
   goal: NutritionGoal;
 };
 
-export type Targets = Totals & { bmr: number; tdee: number };
+/** kcal : le milieu de la fourchette ; low et high : ses bords (± 200 kcal, sans passer sous le minimum). */
+export type Targets = Totals & { bmr: number; tdee: number; low: number; high: number };
 
 /**
  * Besoins estimés : métabolisme de base de Mifflin-St Jeor × facteur d'activité (selon les séances
@@ -110,7 +115,31 @@ export function targets(i: TargetInput): Targets | null {
   const protein = Math.round(i.weightKg * (goal === 'lose' ? 2 : 1.6));
   const fat = Math.round((kcal * 0.25) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
-  return { kcal, protein, carbs, fat, bmr: Math.round(bmr), tdee: Math.round(tdee) };
+  return {
+    kcal,
+    protein,
+    carbs,
+    fat,
+    bmr: Math.round(bmr),
+    tdee: Math.round(tdee),
+    low: Math.max(floor, kcal - KCAL_MARGIN),
+    high: kcal + KCAL_MARGIN,
+  };
+}
+
+/** Où en est la journée par rapport à la fourchette. */
+export function kcalStatus(kcal: number, t: Targets): 'under' | 'in' | 'over' {
+  return Math.round(kcal) < t.low ? 'under' : Math.round(kcal) > t.high ? 'over' : 'in';
+}
+
+/**
+ * Les calories collent-elles aux macros ? (4 kcal par g de protéines et de glucides, 9 par g de lipides.)
+ * Large exprès : fibres, alcool et arrondis créent de vrais écarts. Sert à repérer une faute de frappe.
+ */
+export function plausible(p: Per100): boolean {
+  if (p.kcal > 900 || p.protein + p.carbs + p.fat > 101) return false;
+  const fromMacros = p.protein * 4 + p.carbs * 4 + p.fat * 9;
+  return Math.abs(fromMacros - p.kcal) <= Math.max(40, p.kcal * 0.3);
 }
 
 // ---------------------------------------------------------------------------
@@ -195,64 +224,74 @@ export async function fetchProduct(barcode: string, lang: string): Promise<Produ
   }
 }
 
+/** Produit inconnu d'Open Food Facts mais déjà recopié par la personne : on reprend ses propres valeurs. */
+export async function fetchOwnProduct(barcode: string): Promise<(Per100 & { name: string; grams: number }) | null> {
+  const { data, error } = await supabase
+    .from('meal_entries')
+    .select('name, grams, kcal, protein, carbs, fat')
+    .eq('barcode', barcode)
+    .eq('source', 'manual')
+    .not('grams', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  const grams = n(data.grams);
+  const f = grams > 0 ? 100 / grams : 0;
+  if (!f) return null;
+  return { name: data.name, grams, kcal: r1(n(data.kcal) * f), protein: r1(n(data.protein) * f), carbs: r1(n(data.carbs) * f), fat: r1(n(data.fat) * f) };
+}
+
 // ---------------------------------------------------------------------------
 // Photo de repas par IA
 // ---------------------------------------------------------------------------
 
 export type AiItem = Per100 & { name: string; grams: number; foodCode: number | null };
-export type AiResult =
-  | { ok: true; items: AiItem[]; remaining: number }
-  | {
-      ok: false;
-      error:
-        | 'cancel'
-        | 'no_food'
-        | 'daily_limit'
-        | 'attempt_limit'
-        | 'global_limit'
-        | 'consent_required'
-        | 'ai_unavailable'
-        | 'bad_image'
-        | 'error';
-    };
+const AI_ERRORS = ['daily_limit', 'attempt_limit', 'global_limit', 'consent_required', 'ai_unavailable', 'bad_image'] as const;
+type AiError = (typeof AI_ERRORS)[number] | 'cancel' | 'error';
+export type AiResult = { ok: true; items: AiItem[]; remaining: number } | { ok: false; error: AiError | 'no_food' };
 
-/** Prend (ou choisit) une photo, la réduit à 768 px et l'envoie à la fonction meal-photo. */
-export async function analyzeMealPhoto(source: 'camera' | 'library', lang: string): Promise<AiResult> {
+/** Prend (ou choisit) une photo, la réduit à `max` pixels et l'envoie à la fonction meal-photo. */
+async function askPhoto<T>(
+  source: 'camera' | 'library',
+  max: number,
+  body: { lang: string; kind?: 'label' },
+): Promise<{ data: T | null } | { error: AiError }> {
   const pick = source === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
   const res = await pick({ mediaTypes: ['images'], quality: 1 }).catch(() => null);
-  if (!res || res.canceled || !res.assets?.[0]) return { ok: false, error: 'cancel' };
+  if (!res || res.canceled || !res.assets?.[0]) return { error: 'cancel' };
   const asset = res.assets[0];
-  let base64: string | undefined;
+  let image: string | undefined;
   try {
     const ctx = ImageManipulator.manipulate(asset.uri);
     const { width, height } = asset;
-    const max = 768;
     if (width && height && Math.max(width, height) > max)
       ctx.resize(width >= height ? { width: max } : { height: max });
-    const image = await ctx.renderAsync();
-    base64 = (await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true })).base64;
+    const rendered = await ctx.renderAsync();
+    image = (await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true })).base64;
   } catch {
-    return { ok: false, error: 'bad_image' };
+    return { error: 'bad_image' };
   }
-  if (!base64) return { ok: false, error: 'bad_image' };
+  if (!image) return { error: 'bad_image' };
 
-  type ServerItem = { name: string; grams: number; kcal100: number; protein100: number; carbs100: number; fat100: number; foodCode: number | null };
-  const { data, error } = await supabase.functions.invoke<{
-    items: ServerItem[];
-    remaining?: number;
-    noFood?: boolean;
-  }>('meal-photo', { method: 'POST', body: { image: base64, lang } });
-  if (error) {
-    let code = 'error';
-    try {
-      const ctx = (error as { context?: Response }).context;
-      if (ctx && typeof ctx.json === 'function') code = ((await ctx.json()) as { error?: string }).error ?? 'error';
-    } catch {
-      code = 'error';
-    }
-    const known = ['daily_limit', 'attempt_limit', 'global_limit', 'consent_required', 'ai_unavailable', 'bad_image'] as const;
-    return { ok: false, error: (known as readonly string[]).includes(code) ? (code as (typeof known)[number]) : 'error' };
+  const { data, error } = await supabase.functions.invoke<T>('meal-photo', { method: 'POST', body: { image, ...body } });
+  if (!error) return { data };
+  let code = 'error';
+  try {
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === 'function') code = ((await ctx.json()) as { error?: string }).error ?? 'error';
+  } catch {
+    code = 'error';
   }
+  return { error: AI_ERRORS.find((e) => e === code) ?? 'error' };
+}
+
+/** Photo du repas : aliments et quantités estimés. */
+export async function analyzeMealPhoto(source: 'camera' | 'library', lang: string): Promise<AiResult> {
+  type ServerItem = { name: string; grams: number; kcal100: number; protein100: number; carbs100: number; fat100: number; foodCode: number | null };
+  const res = await askPhoto<{ items: ServerItem[]; remaining?: number; noFood?: boolean }>(source, 768, { lang });
+  if ('error' in res) return { ok: false, error: res.error };
+  const { data } = res;
   if (!data || data.noFood || !data.items?.length) return { ok: false, error: 'no_food' };
   const items: AiItem[] = data.items.map((it) => ({
     name: String(it.name).slice(0, 120),
@@ -266,12 +305,38 @@ export async function analyzeMealPhoto(source: 'camera' | 'library', lang: strin
   return { ok: true, items, remaining: data.remaining ?? 0 };
 }
 
+/** Valeurs lues sur un emballage ; null = illisible, à compléter par la personne. */
+export type LabelValues = { name: string; serving: number | null } & Record<keyof Per100, number | null>;
+export type LabelResult = { ok: true; label: LabelValues; remaining: number } | { ok: false; error: AiError | 'no_label' };
+
+/** Photo du tableau nutritionnel (petits caractères : image un peu plus grande que pour un repas). */
+export async function readLabelPhoto(source: 'camera' | 'library', lang: string): Promise<LabelResult> {
+  type ServerLabel = { name?: string; kcal100: number | null; protein100: number | null; carbs100: number | null; fat100: number | null; serving: number | null };
+  const res = await askPhoto<{ label?: ServerLabel; remaining?: number }>(source, 1280, { lang, kind: 'label' });
+  if ('error' in res) return { ok: false, error: res.error };
+  const l = res.data?.label;
+  if (!l) return { ok: false, error: 'no_label' };
+  return {
+    ok: true,
+    label: { name: String(l.name ?? '').slice(0, 80), kcal: l.kcal100, protein: l.protein100, carbs: l.carbs100, fat: l.fat100, serving: l.serving },
+    remaining: res.data?.remaining ?? 0,
+  };
+}
+
+const utcDay = () => new Date().toISOString().slice(0, 10);
+
 /** Analyses restantes aujourd'hui (jour UTC, comme le serveur). */
 export async function fetchAiRemaining(): Promise<number | null> {
-  const day = new Date().toISOString().slice(0, 10);
-  const { data, error } = await supabase.from('ai_photo_usage').select('successes').eq('day', day).maybeSingle();
+  const { data, error } = await supabase.from('ai_photo_usage').select('successes').eq('day', utcDay()).maybeSingle();
   if (error) return null;
   return Math.max(0, AI_PER_DAY - ((data?.successes as number | undefined) ?? 0));
+}
+
+/** Lectures de tableau nutritionnel restantes. null = inconnu (hors ligne) : la photo n'est pas proposée. */
+export async function fetchLabelRemaining(): Promise<number | null> {
+  const { data, error } = await supabase.from('ai_photo_usage').select('label_successes').eq('day', utcDay()).maybeSingle();
+  if (error) return null;
+  return Math.max(0, LABEL_PER_DAY - ((data?.label_successes as number | undefined) ?? 0));
 }
 
 // ---------------------------------------------------------------------------
@@ -348,6 +413,8 @@ type State = {
   setGrams: (entry: MealEntry, grams: number) => Promise<boolean>;
   setMeal: (entry: MealEntry, meal: Meal) => Promise<boolean>;
   remove: (entry: MealEntry) => Promise<boolean>;
+  /** retire un plat des récents (recette modifiée ou supprimée : ses valeurs ont changé) */
+  forget: (name: string) => void;
   setGoal: (goal: NutritionGoal) => void;
   clear: () => void;
 };
@@ -444,6 +511,7 @@ export const useNutrition = create<State>()(
         return true;
       },
 
+      forget: (name) => set((st) => ({ recent: st.recent.filter((r) => r.key !== `m${name.toLowerCase()}`) })),
       setGoal: (goal) => set({ goal }),
       clear: () => set({ days: {}, recent: [] }),
     }),
