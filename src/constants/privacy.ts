@@ -25,9 +25,9 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
       {
         title: 'Tes données de santé',
         body: [
-          'Certaines informations sont des données de santé au sens du RGPD (article 9) : ton sexe, ton année de naissance, ta taille, ton poids et tes mensurations, les compléments alimentaires que tu suis, ton journal alimentaire et tes recettes. Si tu utilises le minuteur de jeûne, ses heures restent sur ton téléphone et ne nous sont jamais envoyées.',
+          'Certaines informations sont des données de santé au sens du RGPD (article 9) : ton sexe, ton année de naissance, ta taille, ton poids et tes mensurations, les compléments alimentaires que tu suis, ton journal alimentaire et tes recettes. Le planning de tes repas, ta liste de courses et les heures du minuteur de jeûne restent sur ton téléphone et ne nous sont jamais envoyés.',
           'djym ne les enregistre que si tu donnes ton accord explicite, séparé du reste (écran « Données de santé » au démarrage ou dans Profil). Sans cet accord, l’app marche quand même, sans ces fonctions. La base de données refuse elle-même de les enregistrer tant que l’accord n’est pas donné.',
-          'Tu peux retirer ton accord à tout moment dans Profil > Données de santé : tes mensurations, ton sexe, ton année de naissance, ta taille, tes compléments, ton journal alimentaire, tes recettes et le minuteur de jeûne sont alors effacés tout de suite.',
+          'Tu peux retirer ton accord à tout moment dans Profil > Données de santé : tes mensurations, ton sexe, ton année de naissance, ta taille, tes compléments, ton journal alimentaire, tes recettes, ton planning de repas et le minuteur de jeûne sont alors effacés tout de suite.',
           'Les doses de compléments affichées sont des repères généraux (sources publiques EFSA et ANSES), pas un avis médical.',
         ],
       },
@@ -133,9 +133,9 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
       {
         title: 'Your health data',
         body: [
-          'Some information is health data under the GDPR (article 9): your sex, birth year, height, weight and body measurements, the supplements you track, your food diary and your recipes. If you use the fasting timer, its times stay on your phone and are never sent to us.',
+          'Some information is health data under the GDPR (article 9): your sex, birth year, height, weight and body measurements, the supplements you track, your food diary and your recipes. Your meal plan, your shopping list and the fasting timer’s times stay on your phone and are never sent to us.',
           'djym only stores it if you give explicit consent, separate from everything else (“Health data” screen at the start or in Profile). Without it, the app still works, without these features. The database itself refuses to store this data until consent is given.',
-          'You can withdraw consent at any time in Profile > Health data: your measurements, sex, birth year, height, supplements, food diary, recipes and fasting timer are then deleted immediately.',
+          'You can withdraw consent at any time in Profile > Health data: your measurements, sex, birth year, height, supplements, food diary, recipes, meal plan and fasting timer are then deleted immediately.',
           'Supplement doses shown are general guidelines (public EFSA and ANSES sources), not medical advice.',
         ],
       },

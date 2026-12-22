@@ -6,6 +6,7 @@ import { useCycle } from '@/lib/cycle';
 import { useExerciseLibrary } from '@/lib/exercises';
 import { useFasting } from '@/lib/fasting';
 import { useHomeCache } from '@/lib/home-cache';
+import { useMealPlan } from '@/lib/meal-plan';
 import { useMorphology } from '@/lib/morphology';
 import { useNutrition } from '@/lib/nutrition';
 import { useProfile } from '@/lib/profile';
@@ -20,7 +21,7 @@ import { useWorkout } from '@/lib/workout-store';
  * Sinon elles restent sur l'appareil jusqu'à la prochaine connexion, pour ne pas les perdre.
  */
 export function clearLocalData({ everything = false } = {}) {
-  for (const store of [useAccount, useCycle, useFasting, useHomeCache, useMorphology, useNutrition, useProfile, useRecipes, useRoutines, useSupplements, useWeakPoint])
+  for (const store of [useAccount, useCycle, useFasting, useHomeCache, useMealPlan, useMorphology, useNutrition, useProfile, useRecipes, useRoutines, useSupplements, useWeakPoint])
     (store as { setState: (s: unknown, replace: true) => void; getInitialState: () => unknown }).setState(store.getInitialState(), true);
   // la bibliothèque est commune, sauf les exercices perso ; elle sera relue à la prochaine connexion
   useExerciseLibrary.setState((s) => ({ exercises: s.exercises.filter((e) => !e.owner_id), loadedAt: null }));

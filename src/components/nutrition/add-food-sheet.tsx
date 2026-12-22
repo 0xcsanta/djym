@@ -14,6 +14,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { canScanBarcode, scanBarcodePhoto } from '@/lib/barcode';
 import { parseNum } from '@/lib/parse-num';
+import type { NewPlanItem } from '@/lib/meal-plan';
 import {
   analyzeMealPhoto,
   fetchOwnProduct,
@@ -46,6 +47,7 @@ type Picked = Per100 & {
   note?: string;
   /** recette : poids du plat entier, pour proposer un quart, la moitié… */
   dishGrams?: number;
+  recipeId?: string;
 };
 
 type Mode = 'search' | 'portion' | 'barcode' | 'label' | 'recipes' | 'manual' | 'photo' | 'review';
@@ -64,12 +66,16 @@ type Props = {
 /** Même panneau pour composer une recette : l'aliment choisi va dans la recette, pas dans le journal. */
 type IngredientProps = { userId: string; onClose: () => void; onIngredient: (it: Ingredient) => void };
 
+/** Même panneau pour prévoir un repas : rien ne va dans le journal, on choisit juste le plat et la part. */
+type PlanProps = { userId: string; title: string; onClose: () => void; onPlan: (item: Omit<NewPlanItem, 'day'>) => void };
+
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
 /** Ajouter un aliment au journal : recherche Ciqual, récents, code-barres, saisie manuelle ou photo (IA). */
-export function AddFoodSheet(props: Props | IngredientProps) {
+export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
   const { userId, onClose } = props;
   const diary = 'day' in props ? props : null;
+  const ingredient = 'onIngredient' in props;
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr';
@@ -106,6 +112,11 @@ export function AddFoodSheet(props: Props | IngredientProps) {
       setMode('search');
       return;
     }
+    if ('onPlan' in props) {
+      const { grams, kcal, protein, carbs, fat, name } = p;
+      props.onPlan({ recipeId: p.recipeId ?? null, food: p.recipeId ? null : { name, kcal, protein, carbs, fat }, meal, grams });
+      return;
+    }
     void save([{ name: p.name, grams: p.grams, ...portion(p, p.grams), source: p.source, foodCode: p.foodCode, barcode: p.barcode }]);
   };
 
@@ -134,7 +145,9 @@ export function AddFoodSheet(props: Props | IngredientProps) {
               ? t('nutrition.ai.title')
               : diary
                 ? t('nutrition.addTo', { meal: t(`nutrition.meals.${meal}`) })
-                : t('nutrition.recipes.addIngredient');
+                : 'title' in props
+                  ? props.title
+                  : t('nutrition.recipes.addIngredient');
 
   return (
     <Sheet visible onClose={onClose} title={title}>
@@ -148,7 +161,7 @@ export function AddFoodSheet(props: Props | IngredientProps) {
           </Pressable>
         ) : null}
 
-        {diary ? <MealChips value={meal} onChange={setMeal} /> : null}
+        {!ingredient ? <MealChips value={meal} onChange={setMeal} /> : null}
 
         {mode === 'search' && addedName ? (
           <Text variant="label" tone="okText" accessibilityLiveRegion="polite">
@@ -161,7 +174,8 @@ export function AddFoodSheet(props: Props | IngredientProps) {
             userId={userId}
             lang={lang}
             aiRemaining={diary?.aiRemaining ?? null}
-            ingredient={!diary}
+            photo={!!diary}
+            recipes={!ingredient}
             onPick={pick}
             onMode={(m) => (m === 'label' ? openLabel(null) : setMode(m))}
           />
@@ -171,7 +185,7 @@ export function AddFoodSheet(props: Props | IngredientProps) {
           <PortionMode
             picked={picked}
             busy={busy}
-            saveLabel={t(diary ? 'nutrition.save' : 'nutrition.recipes.addToRecipe')}
+            saveLabel={t(diary ? 'nutrition.save' : ingredient ? 'nutrition.recipes.addToRecipe' : 'nutrition.plan.add')}
             onChange={setPicked}
             onSave={() => savePicked(picked)}
           />
@@ -291,15 +305,18 @@ function SearchMode({
   userId,
   lang,
   aiRemaining,
-  ingredient,
+  photo,
+  recipes,
   onPick,
   onMode,
 }: {
   userId: string;
   lang: 'fr' | 'en';
   aiRemaining: number | null;
-  /** on compose une recette : ni photo du repas, ni recette dans une recette */
-  ingredient: boolean;
+  /** photo du repas : seulement pour le journal */
+  photo: boolean;
+  /** pas de recette dans une recette */
+  recipes: boolean;
   onPick: (p: Picked) => void;
   onMode: (m: Mode) => void;
 }) {
@@ -344,7 +361,7 @@ function SearchMode({
       {q.length < 2 ? (
         <>
           <View style={styles.methods}>
-            {ingredient ? null : (
+            {!photo ? null : (
               <MethodButton
                 icon="camera-outline"
                 label={t('nutrition.photo')}
@@ -360,10 +377,10 @@ function SearchMode({
               />
             )}
             <MethodButton icon="barcode-outline" label={t('nutrition.barcode')} onPress={() => onMode('barcode')} />
-            {ingredient ? null : (
+            {!recipes ? null : (
               <MethodButton icon="restaurant-outline" label={t('nutrition.recipes.title')} onPress={() => onMode('recipes')} />
             )}
-            <MethodButton icon="create-outline" label={t('nutrition.manual')} onPress={() => onMode(ingredient ? 'label' : 'manual')} />
+            <MethodButton icon="create-outline" label={t('nutrition.manual')} onPress={() => onMode(photo ? 'manual' : 'label')} />
           </View>
           {recent.length ? (
             <View style={styles.list}>
@@ -451,6 +468,7 @@ function RecipesMode({ userId, onPick, onLeave }: { userId: string; onPick: (p: 
                             foodCode: null,
                             barcode: null,
                             dishGrams: r.cookedGrams,
+                            recipeId: r.id,
                           })
                         : open(r)
                     }

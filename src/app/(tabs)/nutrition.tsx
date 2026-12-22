@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
 import { FastingCard } from '@/components/nutrition/fasting-card';
+import { PlannedMeals } from '@/components/nutrition/planned-meals';
 import { Button } from '@/components/ui/button';
 import { GlassCard, ScreenGlow } from '@/components/ui/glass';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
@@ -19,6 +20,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { ageFrom, useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
+import { dayName } from '@/lib/meal-plan';
 import {
   fetchAiRemaining,
   KCAL_MARGIN,
@@ -125,9 +127,7 @@ export default function NutritionScreen() {
       ? t('nutrition.today')
       : offset === 1
         ? t('nutrition.yesterday')
-        : new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(
-            new Date(`${day}T12:00:00`),
-          );
+        : dayName(day, lang);
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
@@ -239,6 +239,11 @@ export default function NutritionScreen() {
               ) : null}
             </GlassCard>
 
+            <View style={styles.links}>
+              <LinkCard icon="calendar-outline" label={t('nutrition.plan.title')} onPress={() => router.push('/meal-plan')} />
+              <LinkCard icon="cart-outline" label={t('nutrition.shopping.title')} onPress={() => router.push('/shopping-list')} />
+            </View>
+
             {/* Repas */}
             {MEALS.map((m) => {
               const list = byMeal[m];
@@ -296,6 +301,9 @@ export default function NutritionScreen() {
                       </Pressable>
                     ))
                   )}
+                  {userId ? (
+                    <PlannedMeals userId={userId} day={day} meal={m} onNotice={(text, error) => setNotice({ text, error })} />
+                  ) : null}
                 </GlassCard>
               );
             })}
@@ -371,6 +379,21 @@ export default function NutritionScreen() {
         </View>
       </Sheet>
     </View>
+  );
+}
+
+function LinkCard({ icon, label, onPress }: { icon: 'calendar-outline' | 'cart-outline'; label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.link, { backgroundColor: pressed ? theme.line : theme.surface2 }]}>
+      <Ionicons name={icon} size={20} color={theme.accentText} />
+      <Text variant="label" style={styles.flex}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -477,7 +500,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.three },
   dayRow: { flexDirection: 'row', alignItems: 'center' },
   dayBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dayLabel: { flex: 1, textAlign: 'center', textTransform: 'capitalize' },
+  dayLabel: { flex: 1, textAlign: 'center' },
   summary: { gap: Spacing.three },
   kcalRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.three },
   leftBox: { alignItems: 'flex-end' },
@@ -491,6 +514,8 @@ const styles = StyleSheet.create({
   goalRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, paddingTop: 12, minHeight: 40 },
   missing: { gap: Spacing.two },
   missingBtns: { gap: Spacing.two },
+  links: { flexDirection: 'row', gap: Spacing.two },
+  link: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, paddingVertical: 8, borderRadius: Radius.md },
   mealCard: { gap: Spacing.two },
   mealHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   addBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },

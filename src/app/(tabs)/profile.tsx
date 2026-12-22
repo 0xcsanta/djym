@@ -24,6 +24,7 @@ import { formatMinutes } from '@/lib/feed';
 import { clearLocalData } from '@/lib/local-data';
 import { useMorphology, useUserMorphology } from '@/lib/morphology';
 import { useFasting } from '@/lib/fasting';
+import { useMealPlan } from '@/lib/meal-plan';
 import { useNutrition } from '@/lib/nutrition';
 import { usePrefs } from '@/lib/prefs';
 import { TRAINING_GOALS } from '@/lib/progression';
@@ -509,6 +510,7 @@ export default function ProfileScreen() {
                       useNutrition.getState().clear();
                       useRecipes.getState().clear();
                       useFasting.setState({ fast: null, eatUntil: null });
+                      useMealPlan.setState({ items: [], weeks: {}, extras: [] });
                       useMorphology.getState().clear();
                     }
                     setWithdrawing(false);

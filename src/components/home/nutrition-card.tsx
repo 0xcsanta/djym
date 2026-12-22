@@ -7,10 +7,10 @@ import { useTranslation } from 'react-i18next';
 import { GlassCard } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { useTargets } from '@/hooks/use-targets';
 import { useTheme } from '@/hooks/use-theme';
-import { ageFrom, useUserAccount } from '@/lib/account';
-import { fetchLatestWeight } from '@/lib/body';
-import { kcalStatus, localDay, sum, targets, useDayEntries, useNutrition } from '@/lib/nutrition';
+import { useUserAccount } from '@/lib/account';
+import { kcalStatus, localDay, sum, useDayEntries, useNutrition } from '@/lib/nutrition';
 
 /** Accueil : calories et protéines du jour (seulement avec l'accord pour les données de santé). */
 export function NutritionCard({ userId }: { userId: string }) {
@@ -19,27 +19,17 @@ export function NutritionCard({ userId }: { userId: string }) {
   const router = useRouter();
   const account = useUserAccount(userId);
   const consented = !!account?.healthConsentAt;
-  const goal = useNutrition((s) => s.goal);
   const [day] = useState(() => localDay());
   const entries = useDayEntries(userId, day);
-  const [weight, setWeight] = useState<number | null>(null);
+  const target = useTargets(userId);
 
   useEffect(() => {
     if (!consented) return;
     void useNutrition.getState().load(userId, day);
-    void fetchLatestWeight().then(setWeight);
   }, [consented, userId, day]);
 
   if (!consented) return null;
   const total = sum(entries);
-  const target = targets({
-    sex: account?.sex ?? null,
-    age: ageFrom(account?.birthYear ?? null),
-    heightCm: account?.heightCm ?? null,
-    weightKg: weight,
-    daysPerWeek: account?.daysPerWeek ?? null,
-    goal,
-  });
   const pct = target ? Math.min(1, total.kcal / target.kcal) : 0;
 
   return (
