@@ -26,7 +26,7 @@ export function Checkbox({
         onPress={() => onChange(!checked)}
         hitSlop={10}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked }}
+        aria-checked={checked}
         accessibilityLabel={accessibilityLabel}
         style={[
           styles.box,

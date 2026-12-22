@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -8,9 +7,12 @@ import { CoachScreen } from '@/components/coach/coach-screen';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { useStartRoutine } from '@/components/routine/use-start-routine';
 import { Button } from '@/components/ui/button';
-import { GlassCard } from '@/components/ui/glass';
+import { Row, Rows } from '@/components/ui/list';
+import { IconButton } from '@/components/ui/page';
+import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
-import { Fonts, Spacing } from '@/constants/theme';
+import { SupersetFrame } from '@/components/workout/superset-frame';
+import { PagePadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useUserAccount, type Equipment } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
@@ -40,6 +42,7 @@ export default function CustomSessionScreen() {
   const [chosenGear, setGear] = useState<Equipment | null>(null);
   const equipment = chosenGear ?? account?.equipment ?? 'gym';
   const [technique, setTechnique] = useState<TechniqueId | null>(null);
+  const [ask, setAsk] = useState<'zones' | 'gear' | 'technique' | null>(null);
   const [variant, setVariant] = useState(0);
   const [saving, setSaving] = useState(false);
   // contenu enregistré : le message disparaît dès que la séance change
@@ -59,7 +62,7 @@ export default function CustomSessionScreen() {
   }, [zones, technique, equipment, goal, variant, library, marks, lang, t]);
 
   const byId = useMemo(() => new Map(library.map((e) => [e.id, e])), [library]);
-  const groups = supersetInfo(routine?.exercises ?? [], theme.primary);
+  const groups = supersetInfo(routine?.exercises ?? [], theme.accentText);
   const ready = !!routine?.exercises.length;
 
   const toggle = (z: Zone) => setZones((list) => (list.includes(z) ? list.filter((x) => x !== z) : [...list, z]));
@@ -82,7 +85,6 @@ export default function CustomSessionScreen() {
   return (
     <CoachScreen
       title={t('coach.custom.title')}
-      intro={t('coach.custom.intro')}
       footer={
         <>
           {error && error.id === routine?.id ? (
@@ -90,107 +92,138 @@ export default function CustomSessionScreen() {
               {error.text}
             </Text>
           ) : saved ? (
-            <Text variant="label" style={{ color: theme.okText }} accessibilityLiveRegion="polite">
+            <Text variant="label" tone="okText" accessibilityLiveRegion="polite">
               {t('coach.custom.saved')}
             </Text>
           ) : null}
           <Button label={t('coach.custom.begin')} disabled={!ready} onPress={() => routine && start(routine)} />
-          <Button variant="secondary" label={t('coach.custom.save')} disabled={!ready || saved} loading={saving} onPress={save} />
+          {ready && !saved ? <Button variant="ghost" label={t('coach.custom.save')} loading={saving} onPress={save} /> : null}
         </>
       }>
-      <Group title={t('coach.custom.muscles')} hint={t('coach.custom.musclesHint', { max: MAX_ZONES })}>
-        {ZONES.map((z) => {
-          const on = zones.includes(z);
-          return (
-            <Choice key={z} label={t(`coach.zones.${z}`)} selected={on} disabled={!on && zones.length >= MAX_ZONES} onPress={() => toggle(z)} />
-          );
-        })}
-      </Group>
-      <Group title={t('coach.custom.equipment')}>
-        {GEAR.map((g) => (
-          <Choice key={g} label={t(`coach.custom.gear.${g}`)} selected={equipment === g} onPress={() => setGear(g)} />
-        ))}
-      </Group>
-      <Group title={t('coach.custom.technique')} hint={technique ? pick(techniqueById(technique).why, lang) : undefined}>
-        <Choice label={t('coach.custom.none')} selected={!technique} onPress={() => setTechnique(null)} />
-        {SESSION_TECHNIQUES.map((x) => (
-          <Choice key={x.id} label={pick(x.name, lang)} selected={technique === x.id} onPress={() => setTechnique(x.id)} />
-        ))}
-      </Group>
+      <Rows>
+        <Row
+          label={t('coach.custom.muscles')}
+          value={zones.map((z) => t(`coach.zones.${z}`)).join(', ') || t('coach.custom.pick')}
+          valueTone={zones.length ? 'ink2' : 'accentText'}
+          onPress={() => setAsk('zones')}
+        />
+        <Row label={t('coach.custom.equipment')} value={t(`coach.custom.gear.${equipment}`)} onPress={() => setAsk('gear')} />
+        <Row
+          label={t('coach.custom.technique')}
+          value={technique ? pick(techniqueById(technique).name, lang) : t('coach.custom.none')}
+          onPress={() => setAsk('technique')}
+        />
+      </Rows>
 
-      <Text variant="heading" accessibilityRole="header">
-        {t('coach.custom.preview')}
-      </Text>
-      {!zones.length ? (
-        <Text tone="ink2">{t('coach.custom.empty')}</Text>
-      ) : !library.length ? (
+      {!zones.length ? null : !library.length ? (
         <ActivityIndicator color={theme.ink2} />
       ) : !ready || !routine ? (
         <Text tone="ink2">{t('coach.custom.nothing')}</Text>
       ) : (
-        <GlassCard style={styles.preview}>
+        <View>
+          <View style={styles.head}>
+            <Text variant="heading" accessibilityRole="header" style={styles.flex}>
+              {t('coach.custom.preview')}
+            </Text>
+            <IconButton
+              icon="shuffle"
+              size={22}
+              tone="accentText"
+              label={t('coach.custom.shuffle')}
+              onPress={() => setVariant((v) => v + 1)}
+            />
+          </View>
           {routine.exercises.map((x, i) => {
             const ex = byId.get(x.exerciseId);
-            const g = groups[i];
             return (
-              <View key={x.id} style={[styles.row, i > 0 && { borderTopWidth: 1, borderTopColor: theme.glassLine }]}>
-                {g ? <View style={[styles.link, { backgroundColor: g.color }]} /> : null}
-                <View style={styles.flex}>
-                  <Text variant="bodyStrong">
-                    <MorphoMark slug={ex?.slug} marks={marks} />
-                    {ex ? exerciseName(ex, lang) : '…'}
-                  </Text>
-                  <Text variant="caption" tone="ink2">
-                    {[
-                      t('coach.custom.sets', { count: x.sets.length }),
-                      g?.first ? t(g.size > 2 ? 'superset.circuit' : 'superset.superset', { letter: g.letter, count: g.size }) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                  {x.notes ? (
-                    <Text variant="caption" tone="ink2">
-                      {x.notes}
+              <SupersetFrame key={x.id} info={groups[i]}>
+                <View style={[styles.row, { borderTopColor: theme.line }]}>
+                  <View style={styles.flex}>
+                    <Text variant="bodyStrong">
+                      <MorphoMark slug={ex?.slug} marks={marks} />
+                      {ex ? exerciseName(ex, lang) : '…'}
                     </Text>
-                  ) : null}
+                    {x.notes ? (
+                      <Text variant="caption" tone="ink2">
+                        {x.notes}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text variant="label" tone="ink2">
+                    {t('today.sets', { count: x.sets.length })}
+                  </Text>
                 </View>
-              </View>
+              </SupersetFrame>
             );
           })}
-          <Button
-            variant="ghost"
-            label={t('coach.custom.shuffle')}
-            icon={<Ionicons name="shuffle" size={20} color={theme.accentText} />}
-            onPress={() => setVariant((v) => v + 1)}
-          />
-        </GlassCard>
+        </View>
       )}
+
+      <Sheet visible={ask === 'zones'} onClose={() => setAsk(null)} title={t('coach.custom.muscles')}>
+        <View style={styles.sheet}>
+          <Text tone="ink2">{t('coach.custom.musclesHint', { max: MAX_ZONES })}</Text>
+          <View style={styles.chips}>
+            {ZONES.map((z) => {
+              const on = zones.includes(z);
+              return (
+                <Choice
+                  key={z}
+                  label={t(`coach.zones.${z}`)}
+                  role="checkbox"
+                  selected={on}
+                  disabled={!on && zones.length >= MAX_ZONES}
+                  onPress={() => toggle(z)}
+                />
+              );
+            })}
+          </View>
+          <Button label={t('nutrition.plan.ok')} disabled={!zones.length} onPress={() => setAsk(null)} />
+        </View>
+      </Sheet>
+      <Sheet visible={ask === 'gear'} onClose={() => setAsk(null)} title={t('coach.custom.equipment')}>
+        {GEAR.map((g) => (
+          <SheetAction
+            key={g}
+            label={t(`coach.custom.gear.${g}`)}
+            selected={equipment === g}
+            onPress={() => {
+              setGear(g);
+              setAsk(null);
+            }}
+          />
+        ))}
+      </Sheet>
+      <Sheet visible={ask === 'technique'} onClose={() => setAsk(null)} title={t('coach.custom.technique')}>
+        <SheetAction
+          label={t('coach.custom.none')}
+          selected={!technique}
+          onPress={() => {
+            setTechnique(null);
+            setAsk(null);
+          }}
+        />
+        {SESSION_TECHNIQUES.map((x) => (
+          <SheetAction
+            key={x.id}
+            label={pick(x.name, lang)}
+            hint={pick(x.why, lang)}
+            selected={technique === x.id}
+            onPress={() => {
+              setTechnique(x.id);
+              setAsk(null);
+            }}
+          />
+        ))}
+      </Sheet>
       {sheet}
     </CoachScreen>
   );
 }
 
-function Group({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.group}>
-      <Text variant="bodyStrong" style={{ fontFamily: Fonts.bold }}>
-        {title}
-      </Text>
-      {hint ? (
-        <Text variant="caption" tone="ink2">
-          {hint}
-        </Text>
-      ) : null}
-      <View style={styles.chips}>{children}</View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
-  group: { gap: Spacing.two },
+  head: { flexDirection: 'row', alignItems: 'center', marginRight: -10, marginTop: Spacing.two },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingVertical: 8, borderTopWidth: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  preview: { gap: 0, paddingVertical: Spacing.two },
-  row: { flexDirection: 'row', gap: 10, paddingVertical: 12 },
-  link: { width: 3, borderRadius: 2 },
+  sheet: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
 });

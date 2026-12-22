@@ -1,19 +1,19 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AdviceCard } from '@/components/morphology/advice-card';
 import { BodyFigure } from '@/components/morphology/body-figure';
-import { MorphoConsent, Point } from '@/components/morphology/morpho-consent';
+import { MorphoConsent } from '@/components/morphology/morpho-consent';
 import { TraitRow } from '@/components/morphology/trait-row';
 import { Button } from '@/components/ui/button';
-import { GlassCard, ScreenGlow } from '@/components/ui/glass';
+import { Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { TextTabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
-import { MaxContentWidth, Spacing, TouchTarget } from '@/constants/theme';
+import { PagePadding, Spacing } from '@/constants/theme';
+import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { isSurelyAdult, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
@@ -33,62 +33,40 @@ const isTest = (trait: Trait): trait is TestTrait => (TEST_TRAITS as readonly Tr
  */
 export default function MorphologyScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
   const userId = useAuth().session?.user.id;
   const morpho = useUserMorphology(userId);
   const adult = isSurelyAdult(useUserAccount(userId)?.birthYear);
   const starting = useLocalSearchParams<{ start?: string }>().start === '1';
   const [photoOpen, setPhotoOpen] = useState(starting && canAnalyzePhoto);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace(starting ? '/' : '/profile'));
+  const leave = useBack(starting ? '/' : '/profile');
 
   useEffect(() => {
     void useExerciseLibrary.getState().load();
   }, []);
 
   return (
-    <View style={[styles.flex, { backgroundColor: theme.bg }]}>
-      <ScreenGlow />
-      <View style={[styles.header, { paddingTop: insets.top + Spacing.two }]}>
-        <Pressable
-          onPress={() => {
-            if (photoOpen && morpho.consented && !(starting && !morpho.hasPhoto)) setPhotoOpen(false);
-            else leave();
+    <Page
+      title={t('morpho.title')}
+      onBack={() => {
+        if (photoOpen && morpho.consented && !(starting && !morpho.hasPhoto)) setPhotoOpen(false);
+        else leave();
+      }}
+      footer={starting && morpho.consented && !photoOpen ? <Button label={t('morpho.onboarding.continue')} onPress={leave} /> : undefined}>
+      {!morpho.consented ? (
+        <Intro
+          onAccept={(withPhoto) => {
+            if (!userId) return;
+            useMorphology.getState().accept(userId);
+            setPhotoOpen(withPhoto);
           }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('morpho.back')}
-          style={styles.headerBtn}>
-          <Ionicons name="chevron-back" size={26} color={theme.accentText} />
-        </Pressable>
-        <Text variant="bodyStrong" style={styles.headerTitle} accessibilityRole="header">
-          {t('morpho.title')}
-        </Text>
-        <View style={styles.headerBtn} />
-      </View>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.six }]}>
-        {!morpho.consented ? (
-          <Intro
-            onAccept={(withPhoto) => {
-              if (!userId) return;
-              useMorphology.getState().accept(userId);
-              setPhotoOpen(withPhoto);
-            }}
-          />
-        ) : photoOpen ? (
-          <PhotoStep adult={adult} onDone={() => setPhotoOpen(false)} />
-        ) : (
-          <Result userId={userId} onPhoto={() => setPhotoOpen(true)} />
-        )}
-      </ScrollView>
-      {starting && morpho.consented && !photoOpen ? (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.three, borderTopColor: theme.line }]}>
-          <Button label={t('morpho.onboarding.continue')} onPress={leave} />
-        </View>
-      ) : null}
-    </View>
+        />
+      ) : photoOpen ? (
+        <PhotoStep adult={adult} onDone={() => setPhotoOpen(false)} />
+      ) : (
+        <Result userId={userId} onPhoto={() => setPhotoOpen(true)} />
+      )}
+    </Page>
   );
 }
 
@@ -99,9 +77,8 @@ function Intro({ onAccept }: { onAccept: (withPhoto: boolean) => void }) {
   const [missing, setMissing] = useState(false);
   const go = (withPhoto: boolean) => (agreed ? onAccept(withPhoto) : setMissing(true));
   return (
-    <GlassCard>
-      <Text variant="title">{t('morpho.intro.title')}</Text>
-      <Text tone="ink2">{t('morpho.intro.body')}</Text>
+    <>
+      <Text>{t('morpho.intro.body')}</Text>
       <MorphoConsent
         agreed={agreed}
         missing={missing}
@@ -112,7 +89,7 @@ function Intro({ onAccept }: { onAccept: (withPhoto: boolean) => void }) {
       />
       <View style={styles.buttons}>
         {canAnalyzePhoto ? <Button label={t('morpho.intro.withPhoto')} onPress={() => go(true)} /> : null}
-        <Button variant={canAnalyzePhoto ? 'secondary' : 'primary'} label={t('morpho.intro.withoutPhoto')} onPress={() => go(false)} />
+        <Button variant={canAnalyzePhoto ? 'ghost' : 'primary'} label={t('morpho.intro.withoutPhoto')} onPress={() => go(false)} />
         {canAnalyzePhoto ? null : (
           <Text variant="caption" tone="ink2">
             {t('morpho.guide.native')}
@@ -120,7 +97,7 @@ function Intro({ onAccept }: { onAccept: (withPhoto: boolean) => void }) {
         )}
         <Button variant="ghost" label={t('morpho.intro.policy')} onPress={() => router.push('/privacy')} />
       </View>
-    </GlassCard>
+    </>
   );
 }
 
@@ -151,7 +128,7 @@ function PhotoStep({ adult, onDone }: { adult: boolean; onDone: () => void }) {
 
   if (busy)
     return (
-      <GlassCard style={styles.busy}>
+      <View style={styles.busy}>
         <ActivityIndicator size="large" color={theme.accentText} />
         <Text variant="heading" accessibilityLiveRegion="polite">
           {t('morpho.analyzing')}
@@ -159,39 +136,38 @@ function PhotoStep({ adult, onDone }: { adult: boolean; onDone: () => void }) {
         <Text tone="ink2" style={styles.center}>
           {t('morpho.analyzingHint')}
         </Text>
-      </GlassCard>
+      </View>
     );
 
   return (
-    <GlassCard>
-      <Text variant="title">{t('morpho.guide.title')}</Text>
+    <>
       {error ? (
-        <View style={[styles.error, { backgroundColor: theme.dangerSurface }]}>
-          <Ionicons name="alert-circle-outline" size={20} color={theme.danger} />
-          <Text variant="label" style={styles.flex} accessibilityLiveRegion="polite">
-            {t(`morpho.errors.${error}`)}
-          </Text>
-        </View>
+        <Text tone="danger" accessibilityLiveRegion="polite">
+          {t(`morpho.errors.${error}`)}
+        </Text>
       ) : null}
       <View style={styles.figure}>
         <BodyFigure label={t('morpho.guide.steps.stand')} />
       </View>
       <View style={styles.points}>
-        <Point icon="phone-portrait-outline" text={t('morpho.guide.steps.place')} />
-        <Point icon="body-outline" text={t('morpho.guide.steps.stand')} />
-        <Point icon="scan-outline" text={t('morpho.guide.steps.frame')} />
-        <Point icon="shirt-outline" text={t(adult ? 'morpho.guide.steps.clothes' : 'morpho.guide.steps.clothesNeutral')} />
-        <Point icon="lock-closed-outline" text={`${t('morpho.intro.points.private')} ${t('morpho.guide.alone')}`} />
+        <Text>{t('morpho.guide.steps.place')}</Text>
+        <Text>
+          {t('morpho.guide.steps.stand')} {t('morpho.guide.steps.frame')}
+        </Text>
+        <Text>{t(adult ? 'morpho.guide.steps.clothes' : 'morpho.guide.steps.clothesNeutral')}</Text>
+        <Text tone="ink2">
+          {t('morpho.intro.points.private')} {t('morpho.guide.alone')}
+        </Text>
       </View>
       <View style={styles.buttons}>
         <Button label={t('morpho.guide.camera')} onPress={() => run('camera')} />
-        <Button variant="secondary" label={t('morpho.guide.library')} onPress={() => run('library')} />
+        <Button variant="ghost" label={t('morpho.guide.library')} onPress={() => run('library')} />
         <Button variant="ghost" label={t('morpho.intro.withoutPhoto')} onPress={onDone} />
       </View>
       <Text variant="caption" tone="ink2">
         {t('morpho.guide.download')}
       </Text>
-    </GlassCard>
+    </>
   );
 }
 
@@ -201,89 +177,75 @@ function Result({ userId, onPhoto }: { userId: string | undefined; onPhoto: () =
   const { profile, readings, hasPhoto } = useUserMorphology(userId);
   const equipment = useUserAccount(userId)?.equipment;
   const library = useExerciseLibrary((s) => s.exercises);
+  // rien de rempli : on commence par le profil, sinon par ce qu'il change
+  const [tab, setTab] = useState<'advice' | 'profile'>(() => (Object.keys(profile).length ? 'advice' : 'profile'));
   const [editing, setEditing] = useState<Trait | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const advice = useMemo(() => adviceFor(profile), [profile]);
   const marked = advice.filter((a) => a.rules.length);
   const neutral = advice.filter((a) => !a.rules.length);
-  const testsDone = TEST_TRAITS.filter((k) => profile[k]).length;
   const started = Object.keys(profile).length > 0;
   const neutralList = neutral.map((a) => t(`morpho.movements.${a.movement}`).toLocaleLowerCase(i18n.language)).join(', ');
 
   return (
     <>
-      <GlassCard>
-        <Text variant="title">{t('morpho.profile.title')}</Text>
-        <View style={styles.figure}>
-          <BodyFigure profile={profile} label={t('morpho.profile.title')} />
-        </View>
-        <Text variant="caption" tone="ink2">
-          {t(hasPhoto ? 'morpho.profile.fromPhoto' : 'morpho.profile.manual')}
-        </Text>
-        <View style={styles.rows}>
-          {PHOTO_TRAITS.map((trait) => (
-            <TraitRow key={trait} trait={trait} level={profile[trait]} reading={readings[trait]} onPress={() => setEditing(trait)} />
-          ))}
-        </View>
-        {canAnalyzePhoto ? (
-          <Button variant="secondary" label={t(hasPhoto ? 'morpho.profile.redo' : 'morpho.profile.addPhoto')} onPress={onPhoto} />
-        ) : null}
-      </GlassCard>
+      <View style={styles.figure}>
+        <BodyFigure profile={profile} label={t('morpho.profile.title')} />
+      </View>
+      <TextTabs
+        items={[
+          { key: 'advice', label: t('morpho.advice.title') },
+          { key: 'profile', label: t('morpho.profile.title') },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
-      <GlassCard>
-        <View style={styles.titleRow}>
-          <Text variant="heading" style={styles.flex} accessibilityRole="header">
-            {t('morpho.tests.title')}
-          </Text>
-          <Text variant="label" tone="ink2">
-            {t('morpho.tests.progress', { done: testsDone, total: TEST_TRAITS.length })}
-          </Text>
-        </View>
-        <Text variant="caption" tone="ink2">
-          {t('morpho.tests.hint')}
-        </Text>
-        <View style={styles.rows}>
-          {TEST_TRAITS.map((trait) => (
-            <TraitRow key={trait} trait={trait} level={profile[trait]} onPress={() => setEditing(trait)} />
-          ))}
-        </View>
-      </GlassCard>
-
-      {started ? (
-        <View style={styles.section}>
-          <Text variant="title" accessibilityRole="header">
-            {t('morpho.advice.title')}
-          </Text>
-          <Text tone="ink2">{t(marked.length ? 'morpho.advice.hint' : 'morpho.advice.empty')}</Text>
+      {tab === 'advice' ? (
+        <>
+          <Text tone="ink2">{t(!started ? 'morpho.advice.start' : marked.length ? 'morpho.advice.hint' : 'morpho.advice.empty')}</Text>
           {marked.length ? (
-            <Text tone="ink2">
-              <Ionicons name="star" size={14} color={theme.accentText} />{' '}
-              {t('morpho.recommended.legend')}
+            <View style={[styles.list, { borderBottomColor: theme.line }]}>
+              {marked.map((a) => (
+                <AdviceCard key={a.movement} advice={a} library={library} equipment={equipment} />
+              ))}
+            </View>
+          ) : null}
+          {marked.length ? (
+            <Text variant="caption" tone="ink2">
+              {t('morpho.recommended.legend')} {neutral.length ? t('morpho.advice.neutral', { list: neutralList }) : ''}
             </Text>
           ) : null}
-        </View>
-      ) : null}
-      {marked.map((a, i) => (
-        <AdviceCard key={a.movement} advice={a} library={library} equipment={equipment} initiallyOpen={i === 0} />
-      ))}
-      {marked.length && neutral.length ? <Text tone="ink2">{t('morpho.advice.neutral', { list: neutralList })}</Text> : null}
-
-      {marked.length ? (
-        <GlassCard style={styles.legend}>
-          <Text variant="heading">{t('morpho.evidence.title')}</Text>
-          {(['studyHint', 'mechanicsHint', 'authorsHint'] as const).map((k) => (
-            <Text key={k} variant="caption" tone="ink2">
-              {t(`morpho.evidence.${k}`)}
+        </>
+      ) : (
+        <>
+          <Text tone="ink2">{t(hasPhoto ? 'morpho.profile.fromPhoto' : 'morpho.profile.manual')}</Text>
+          <View style={[styles.list, { borderBottomColor: theme.line }]}>
+            {PHOTO_TRAITS.map((trait) => (
+              <TraitRow key={trait} trait={trait} level={profile[trait]} reading={readings[trait]} onPress={() => setEditing(trait)} />
+            ))}
+          </View>
+          {canAnalyzePhoto ? (
+            <Button variant="secondary" label={t(hasPhoto ? 'morpho.profile.redo' : 'morpho.profile.addPhoto')} onPress={onPhoto} />
+          ) : null}
+          <View style={styles.tests}>
+            <Text variant="heading" accessibilityRole="header">
+              {t('morpho.tests.title')}
             </Text>
-          ))}
-        </GlassCard>
-      ) : null}
-
+            <Text tone="ink2">{t('morpho.tests.hint')}</Text>
+          </View>
+          <View style={[styles.list, { borderBottomColor: theme.line }]}>
+            {TEST_TRAITS.map((trait) => (
+              <TraitRow key={trait} trait={trait} level={profile[trait]} onPress={() => setEditing(trait)} />
+            ))}
+          </View>
+          <Button variant="ghost" label={t('morpho.delete')} onPress={() => setConfirmDelete(true)} />
+        </>
+      )}
       <Text variant="caption" tone="ink2">
         {t('morpho.disclaimer')}
       </Text>
-      <Button variant="ghost" label={t('morpho.delete')} onPress={() => setConfirmDelete(true)} />
 
       {editing ? (
         <TraitSheet trait={editing} level={profile[editing]} unsure={!!readings[editing]?.unsure} onClose={() => setEditing(null)} />
@@ -342,34 +304,11 @@ function TraitSheet({ trait, level, unsure, onClose }: { trait: Trait; level: Le
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: TouchTarget + 8,
-    paddingHorizontal: Spacing.two,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  headerBtn: { width: 56, minHeight: TouchTarget, justifyContent: 'center' },
-  headerTitle: { flex: 1, textAlign: 'center' },
-  content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   points: { gap: 12 },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
   buttons: { gap: Spacing.two },
   figure: { alignItems: 'center' },
-  busy: { alignItems: 'center', paddingVertical: Spacing.five },
-  error: { flexDirection: 'row', gap: Spacing.two, padding: 12, borderRadius: 14 },
-  rows: { gap: Spacing.two },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  section: { gap: Spacing.one, marginTop: Spacing.two },
-  legend: { gap: Spacing.two },
-  sheetPad: { gap: 12, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
+  busy: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.six },
+  list: { borderBottomWidth: 1 },
+  tests: { gap: Spacing.one, marginTop: Spacing.three },
+  sheetPad: { gap: 12, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
 });

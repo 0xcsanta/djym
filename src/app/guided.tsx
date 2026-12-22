@@ -1,15 +1,14 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { Button } from '@/components/ui/button';
-import { ScreenGlow, useGlow } from '@/components/ui/glass';
+import { IconButton } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
-import { Fonts, MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Fonts, MaxContentWidth, PagePadding, Spacing, TouchTarget } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useWakeLock } from '@/hooks/use-wake-lock';
@@ -65,7 +64,6 @@ function Player({ steps, warmup, inWorkout, onAgain }: { steps: GuidedStep[]; wa
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const glow = useGlow(30);
   const lang = i18n.language;
   const [pos, setPos] = useState<Position>(() => enter(steps, 0));
   const { index, side, clock } = pos;
@@ -76,7 +74,7 @@ function Player({ steps, warmup, inWorkout, onAgain }: { steps: GuidedStep[]; wa
   const urls = mediaUrls(media);
   useWakeLock();
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/train', params: { section: 'workout' } }));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/train'));
   const next = () => {
     primeBeep();
     setPos(enter(steps, index + 1));
@@ -86,16 +84,19 @@ function Player({ steps, warmup, inWorkout, onAgain }: { steps: GuidedStep[]; wa
   // fin du minuteur : préparation -> tenue -> autre côté -> étape suivante
   useEffect(() => {
     if (!clock || clock.pausedLeft !== null) return;
-    const id = setTimeout(() => {
-      playBeep();
-      Vibration.vibrate(clock.phase === 'ready' ? 80 : 300);
-      setPos((p) => {
-        const s = steps[p.index];
-        if (!p.clock || !s?.seconds) return p;
-        if (p.clock.phase === 'ready') return { ...p, clock: clockFor('run', s.seconds) };
-        return p.side < (s.sides ?? 1) ? enter(steps, p.index, p.side + 1) : enter(steps, p.index + 1);
-      });
-    }, Math.max(0, clock.endsAt - Date.now()));
+    const id = setTimeout(
+      () => {
+        playBeep();
+        Vibration.vibrate(clock.phase === 'ready' ? 80 : 300);
+        setPos((p) => {
+          const s = steps[p.index];
+          if (!p.clock || !s?.seconds) return p;
+          if (p.clock.phase === 'ready') return { ...p, clock: clockFor('run', s.seconds) };
+          return p.side < (s.sides ?? 1) ? enter(steps, p.index, p.side + 1) : enter(steps, p.index + 1);
+        });
+      },
+      Math.max(0, clock.endsAt - Date.now()),
+    );
     return () => clearTimeout(id);
   }, [clock, steps]);
 
@@ -119,26 +120,14 @@ function Player({ steps, warmup, inWorkout, onAgain }: { steps: GuidedStep[]; wa
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.bg }]}>
-      <ScreenGlow />
-      <View style={[styles.head, { paddingTop: insets.top + Spacing.two }]}>
-        <Pressable
-          onPress={close}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('coach.guided.close')}
-          style={[styles.round, { backgroundColor: theme.surface2 }]}>
-          <Ionicons name="close" size={22} color={theme.ink} />
-        </Pressable>
-        <View style={styles.flex}>
-          <Text variant="bodyStrong" accessibilityRole="header">
-            {title}
-          </Text>
-          {step ? (
-            <Text variant="caption" tone="ink2">
-              {t('coach.guided.step', { n: index + 1, total: steps.length })}
-            </Text>
-          ) : null}
-        </View>
+      <View style={[styles.head, { paddingTop: insets.top + Spacing.one }]}>
+        <IconButton icon="close" label={t('coach.guided.close')} onPress={close} />
+        <Text variant="bodyStrong" accessibilityRole="header" style={[styles.flex, styles.center]}>
+          {title}
+        </Text>
+        <Text variant="label" tone="ink2" style={styles.count}>
+          {step ? `${index + 1}/${steps.length}` : ''}
+        </Text>
       </View>
       <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
         <View style={[styles.fill, { backgroundColor: theme.primary, width: `${(index / steps.length) * 100}%` }]} />
@@ -154,11 +143,7 @@ function Player({ steps, warmup, inWorkout, onAgain }: { steps: GuidedStep[]; wa
                   {t('coach.guided.credit')}
                 </Text>
               </View>
-            ) : (
-              <View style={[styles.icon, { backgroundColor: theme.tabActive }]}>
-                <Ionicons name={warmup ? 'flame-outline' : 'body-outline'} size={40} color={theme.accentText} />
-              </View>
-            )}
+            ) : null}
             <Text variant="title" style={styles.center} accessibilityLiveRegion="polite">
               {pick(step.name, lang)}
             </Text>
@@ -180,13 +165,19 @@ function Player({ steps, warmup, inWorkout, onAgain }: { steps: GuidedStep[]; wa
               </Text>
             )}
             <Text style={styles.center}>{pick(step.text, lang)}</Text>
-            <Text variant="caption" tone="ink2" style={styles.center}>
-              {t(warmup ? 'coach.guided.warmupTip' : 'coach.guided.stretchTip')}
-            </Text>
+            {index === 0 ? (
+              <Text variant="caption" tone="ink2" style={styles.center}>
+                {t(warmup ? 'coach.guided.warmupTip' : 'coach.guided.stretchTip')}
+              </Text>
+            ) : null}
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: insets.bottom + Spacing.three }]}>
             {step.seconds ? (
-              <Button label={t(running ? 'coach.guided.pause' : 'coach.guided.resume')} variant={running ? 'secondary' : 'primary'} onPress={togglePause} />
+              <Button
+                label={t(running ? 'coach.guided.pause' : 'coach.guided.resume')}
+                variant={running ? 'secondary' : 'primary'}
+                onPress={togglePause}
+              />
             ) : (
               <Button label={t('coach.guided.done')} onPress={next} />
             )}
@@ -202,10 +193,7 @@ function Player({ steps, warmup, inWorkout, onAgain }: { steps: GuidedStep[]; wa
         </>
       ) : (
         <ScrollView contentContainerStyle={[styles.content, styles.end, { paddingBottom: insets.bottom + Spacing.four }]}>
-          <View style={[styles.badge, glow, { backgroundColor: theme.primary }]}>
-            <Ionicons name={warmup ? 'flame' : 'checkmark'} size={40} color={theme.onPrimary} />
-          </View>
-          <Text variant="title" style={styles.center} accessibilityLiveRegion="polite">
+          <Text variant="hero" style={styles.center} accessibilityLiveRegion="polite">
             {t(warmup ? 'coach.guided.warmupDone' : 'coach.guided.stretchDone')}
           </Text>
           <Text tone="ink2" style={styles.center}>
@@ -213,7 +201,7 @@ function Player({ steps, warmup, inWorkout, onAgain }: { steps: GuidedStep[]; wa
           </Text>
           <View style={styles.endActions}>
             <Button label={t(inWorkout ? 'coach.guided.toWorkout' : 'coach.guided.finish')} onPress={close} />
-            <Button variant="secondary" label={t(warmup ? 'coach.guided.warmupAgain' : 'coach.guided.stretchAgain')} onPress={onAgain} />
+            <Button variant="ghost" label={t(warmup ? 'coach.guided.warmupAgain' : 'coach.guided.stretchAgain')} onPress={onAgain} />
             {warmup ? (
               <Text variant="caption" tone="ink2" style={styles.center}>
                 {t('coach.guided.warmupColdHint')}
@@ -231,18 +219,16 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   center2: { alignItems: 'center', gap: 2 },
-  head: { ...column, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: Spacing.three, paddingBottom: 12 },
-  round: { width: TouchTarget, height: TouchTarget, borderRadius: TouchTarget / 2, alignItems: 'center', justifyContent: 'center' },
-  track: { ...column, height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 3 },
-  content: { ...column, flexGrow: 1, justifyContent: 'center', gap: Spacing.three, padding: Spacing.three },
+  head: { ...column, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.two },
+  count: { width: TouchTarget, textAlign: 'center' },
+  track: { ...column, height: 3, marginTop: Spacing.one },
+  fill: { height: '100%' },
+  content: { ...column, flexGrow: 1, justifyContent: 'center', gap: Spacing.three, padding: PagePadding },
   mediaBox: { gap: Spacing.one, alignItems: 'center' },
-  media: { width: '100%', maxWidth: 280, aspectRatio: 1, borderRadius: Radius.lg },
-  icon: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  media: { width: '100%', maxWidth: 260, aspectRatio: 1 },
   clock: { fontFamily: Fonts.display, fontSize: 64, lineHeight: 72, fontVariant: ['tabular-nums'] },
-  foot: { ...column, gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
+  foot: { ...column, gap: Spacing.two, paddingHorizontal: PagePadding, paddingTop: Spacing.two },
   row: { flexDirection: 'row', gap: Spacing.two },
   end: { alignItems: 'center' },
-  badge: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
   endActions: { alignSelf: 'stretch', gap: Spacing.two, marginTop: Spacing.three },
 });

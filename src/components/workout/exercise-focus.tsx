@@ -1,0 +1,264 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
+import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
+import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
+import { IconButton } from '@/components/ui/page';
+import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { Text } from '@/components/ui/text';
+import { ExerciseMenu, type MenuView } from '@/components/workout/exercise-menu';
+import { SetCard } from '@/components/workout/set-card';
+import { Fonts, Spacing, TouchTarget } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useCycle } from '@/lib/cycle';
+import { mediaUrls, useLibraryExercise } from '@/lib/exercises';
+import { usePrefs } from '@/lib/prefs';
+import { deloadTarget, GOAL_RANGES, rangeFromNotes, suggestNext, warmupSets } from '@/lib/progression';
+import { formatNumber, noteHeight, parseNumber } from '@/lib/workout-math';
+import { previousValues, useWorkout, type SetType, type Values, type WorkoutExercise, type WorkoutSet } from '@/lib/workout-store';
+
+const SET_TYPES: SetType[] = ['normal', 'warmup', 'drop', 'failure'];
+
+type Props = {
+  exercise: WorkoutExercise;
+  position: { first: boolean; last: boolean; inSuperset: boolean; linkedToNext: boolean };
+  /** semaine de décharge du cycle */
+  deload: boolean;
+  /** une série vient d'être validée */
+  onValidated: (setId: string) => void;
+};
+
+/** L'exercice ouvert : ce qu'on a fait la dernière fois, les séries, et la série à faire en grand. */
+export function ExerciseFocus({ exercise, position, deload, onValidated }: Props) {
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const lang = i18n.language;
+  const history = useWorkout((s) => s.history[exercise.exerciseId]);
+  // séries d'avant la décharge, si elle vient d'avoir lieu : la progression repart de là
+  const resume = useCycle((s) => s.resume[exercise.exerciseId]);
+  const { addSet, removeSet, setType, setNotes, applyTarget } = useWorkout.getState();
+  const trainingGoal = usePrefs((s) => s.trainingGoal);
+  const marks = useMorphoMarks();
+  const lib = useLibraryExercise(exercise.exerciseId);
+  const media = mediaUrls(lib);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [optionsFor, setOptionsFor] = useState<string | null>(null);
+  const [applied, setApplied] = useState(false);
+  const [view, setView] = useState<MenuView>(null);
+  const name = lang.startsWith('fr') ? exercise.names.fr : exercise.names.en;
+  const { sets, tracking } = exercise;
+  const current = sets.find((s) => s.id === selected) ?? sets.find((s) => !s.done);
+  const work = sets.filter((s) => s.type !== 'warmup');
+  const options = sets.find((s) => s.id === optionsFor);
+  const kg = (n: number) => `${formatNumber(n, lang)} kg`;
+
+  /** « 80 kg », « 8 reps »… ; les cases vides prennent la valeur de la dernière fois. */
+  const parts = (values: Values, previous: Values = {}): string[] => {
+    const v = (f: keyof Values) => parseNumber(values[f]) ?? parseNumber(previous[f]);
+    const show = (n: number | null, unit: string) => (n === null ? '–' : `${formatNumber(n, lang)} ${unit}`);
+    const reps = show(v('reps'), t('workout.fields.reps').toLowerCase());
+    if (tracking === 'weight_reps') return [show(v('weight'), 'kg'), reps];
+    if (tracking === 'reps') return [reps];
+    if (tracking === 'duration') return [show(v('seconds'), 's')];
+    return [show(v('km'), 'km'), show(v('minutes'), 'min')];
+  };
+  const label = (s: WorkoutSet) => (s.type === 'normal' ? String(work.indexOf(s) + 1) : t(`workout.setShort.${s.type}`));
+  const title = (s: WorkoutSet) =>
+    s.type === 'normal' ? t('workout.setOf', { n: work.indexOf(s) + 1, total: work.length }) : t(`workout.setTypes.${s.type}`);
+
+  const lastTime = current ? previousValues(history, sets.indexOf(current), tracking) : {};
+  const lastText = Object.keys(lastTime).length
+    ? tracking === 'weight_reps' && lastTime.weight
+      ? `${kg(Number(lastTime.weight))} × ${lastTime.reps ?? '–'}`
+      : parts(lastTime).join(', ')
+    : null;
+
+  // charge suggérée : fourchette de la note (programmes), sinon reps cibles de la routine, sinon objectif choisi
+  const range: [number, number] =
+    rangeFromNotes(exercise.notes) ?? (exercise.targetReps ? [exercise.targetReps, exercise.targetReps] : GOAL_RANGES[trainingGoal]);
+  const basis = resume ?? history?.lastSets;
+  const suggestion =
+    tracking === 'weight_reps' && basis
+      ? deload
+        ? deloadTarget(basis, exercise.equipment)
+        : suggestNext(basis, range, exercise.equipment)
+      : null;
+  const started = work.some((s) => s.done);
+
+  // échauffement : à partir de la charge de travail prévue
+  const workWeight = parseNumber(work[0]?.values.weight) ?? suggestion?.weight ?? null;
+  const warmups =
+    !started && tracking === 'weight_reps' && exercise.equipment !== 'bodyweight' && workWeight
+      ? warmupSets(workWeight, exercise.equipment)
+      : [];
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.head}>
+        <Pressable
+          onPress={() => setView('info')}
+          disabled={!lib}
+          accessibilityRole="button"
+          accessibilityHint={t('exercise.details')}
+          style={({ pressed }) => [styles.headPress, pressed && { opacity: 0.7 }]}>
+          {media.length ? <ExerciseAnimation urls={media} label="" style={styles.image} /> : null}
+          <View style={styles.flex}>
+            <Text variant="title" accessibilityRole="header">
+              <MorphoMark slug={lib?.slug} marks={marks} size={16} />
+              {name}
+            </Text>
+            {lastText ? (
+              <Text variant="label" tone="ink2">
+                {t('workout.lastTime', { value: lastText })}
+              </Text>
+            ) : null}
+          </View>
+        </Pressable>
+        <IconButton icon="ellipsis-horizontal" size={22} label={t('workout.exerciseMenu')} onPress={() => setView('menu')} />
+      </View>
+
+      {suggestion && !started && !applied ? (
+        <View style={styles.target}>
+          <View style={styles.flex}>
+            <Text variant="bodyStrong">
+              {t('workout.target', { weight: formatNumber(suggestion.weight, lang), reps: suggestion.reps })}
+            </Text>
+            <Text variant="caption" tone="ink2">
+              {suggestion.kind === 'increase'
+                ? t('workout.targetIncrease', { delta: formatNumber(suggestion.delta, lang) })
+                : t(
+                    suggestion.kind === 'deload'
+                      ? 'workout.targetDeload'
+                      : suggestion.kind === 'reps'
+                        ? 'workout.targetReps'
+                        : 'workout.targetHold',
+                  )}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              applyTarget(exercise.id, suggestion.weight, suggestion.reps);
+              setApplied(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('workout.targetApplyLabel', { weight: formatNumber(suggestion.weight, lang), reps: suggestion.reps })}
+            style={({ pressed }) => [styles.apply, pressed && { opacity: 0.6 }]}>
+            <Text variant="bodyStrong" tone="accentText">
+              {t('workout.targetApply')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {exercise.showNotes || exercise.notes ? (
+        <TextInput
+          value={exercise.notes}
+          onChangeText={(v) => setNotes(exercise.id, v)}
+          placeholder={t('workout.notePlaceholder')}
+          placeholderTextColor={theme.ink2}
+          multiline
+          maxLength={500}
+          accessibilityLabel={t('workout.note')}
+          style={[styles.note, { color: theme.ink2, minHeight: noteHeight(exercise.notes) }]}
+        />
+      ) : null}
+
+      {sets.map((s, i) => {
+        if (s.id === current?.id)
+          return (
+            <SetCard
+              key={s.id}
+              exercise={exercise}
+              set={s}
+              title={title(s)}
+              previous={previousValues(history, i, tracking)}
+              onOptions={() => setOptionsFor(s.id)}
+              onClose={() => setSelected(null)}
+              onValidated={() => {
+                setSelected(null);
+                onValidated(s.id);
+              }}
+            />
+          );
+        const values = parts(s.values, s.done ? {} : previousValues(history, i, tracking));
+        const tone = s.done ? 'ink' : 'ink2';
+        return (
+          <Pressable
+            key={s.id}
+            onPress={() => setSelected(s.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${title(s)}, ${values.join(', ')}${s.done ? `, ${t('workout.setDone')}` : ''}`}
+            style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+            <Text
+              tone={s.type === 'warmup' ? 'warmup' : s.type === 'normal' ? tone : 'danger'}
+              style={[styles.number, { fontFamily: Fonts.semibold }]}>
+              {label(s)}
+            </Text>
+            {values.map((v, k) => (
+              <Text key={k} tone={s.record && k === 0 ? 'record' : tone} style={styles.flex}>
+                {v}
+              </Text>
+            ))}
+            {s.record ? (
+              <Text variant="label" tone="record" style={{ fontFamily: Fonts.semibold }}>
+                {t('workout.recordShort')}
+              </Text>
+            ) : null}
+            <Ionicons name="checkmark" size={20} color={s.done ? theme.okText : theme.ghost} />
+          </Pressable>
+        );
+      })}
+
+      <Pressable
+        onPress={() => addSet(exercise.id)}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.add, pressed && { opacity: 0.6 }]}>
+        <Text variant="label" tone="accentText" style={{ fontFamily: Fonts.semibold }}>
+          {t('workout.addSet')}
+        </Text>
+      </Pressable>
+
+      <Sheet visible={!!options} onClose={() => setOptionsFor(null)} title={t('workout.setTypeTitle')}>
+        {SET_TYPES.map((type) => (
+          <SheetAction
+            key={type}
+            label={t(`workout.setTypes.${type}`)}
+            hint={t(`workout.setTypeHints.${type}`)}
+            selected={options?.type === type}
+            onPress={() => {
+              if (options) setType(exercise.id, options.id, type);
+              setOptionsFor(null);
+            }}
+          />
+        ))}
+        <SheetAction
+          label={t('workout.removeSet')}
+          icon="trash-outline"
+          danger
+          onPress={() => {
+            if (options) removeSet(exercise.id, options.id);
+            setOptionsFor(null);
+          }}
+        />
+      </Sheet>
+
+      <ExerciseMenu exercise={exercise} name={name} view={view} onView={setView} position={position} warmups={warmups} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  wrap: { paddingTop: Spacing.two, paddingBottom: Spacing.two },
+  head: { flexDirection: 'row', alignItems: 'center', marginRight: -10 },
+  headPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: TouchTarget, paddingVertical: Spacing.one },
+  image: { width: 68, height: 86 },
+  target: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
+  apply: { minHeight: TouchTarget, justifyContent: 'center', paddingLeft: Spacing.two },
+  note: { fontFamily: Fonts.regular, fontSize: 15, lineHeight: 20, paddingVertical: Spacing.two },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 },
+  number: { width: 26 },
+  add: { minHeight: TouchTarget, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: Spacing.three },
+});

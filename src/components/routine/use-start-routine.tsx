@@ -12,22 +12,25 @@ import type { Routine } from '@/lib/routines';
 import { useWorkout } from '@/lib/workout-store';
 
 /**
- * Lance une séance depuis une routine, puis ouvre la séance en plein écran.
+ * Lance une séance depuis une routine (ou vide), puis ouvre la séance en plein écran.
  * Si une séance est déjà en cours, on demande quoi faire au lieu de l'écraser.
  */
 export function useStartRoutine() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const userId = useAuth().session?.user.id;
-  const [pending, setPending] = useState<Routine | null>(null);
+  const [pending, setPending] = useState<Routine | 'empty' | null>(null);
 
-  const launch = (routine: Routine) => {
+  const launch = (routine: Routine | 'empty') => {
     if (!userId) return;
-    useWorkout.getState().startFromRoutine(userId, routine, useExerciseLibrary.getState().exercises);
+    if (routine === 'empty') {
+      const day = new Intl.DateTimeFormat(i18n.language, { weekday: 'long' }).format(new Date());
+      useWorkout.getState().start(userId, t('workout.defaultName', { day }));
+    } else useWorkout.getState().startFromRoutine(userId, routine, useExerciseLibrary.getState().exercises);
     router.push('/workout');
   };
 
-  const start = (routine: Routine) => {
+  const start = (routine: Routine | 'empty') => {
     const active = useWorkout.getState().active;
     if (active && active.userId === userId) setPending(routine);
     else launch(routine);
@@ -59,7 +62,7 @@ export function useStartRoutine() {
     </Sheet>
   );
 
-  return { start, sheet };
+  return { start, startEmpty: () => start('empty'), sheet };
 }
 
 const styles = StyleSheet.create({

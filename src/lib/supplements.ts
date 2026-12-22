@@ -48,15 +48,15 @@ export const CATALOG: CatalogItem[] = [
     // ANSES : 0,83 g/kg/j pour l'adulte ; sportifs de force : 1,6 g/kg/j repère courant (ISSN)
     dose: ({ weightKg }): DoseHint =>
       weightKg
-        ? { key: 'wheyWeight', params: { g: 25, total: Math.round(weightKg * 1.6) }, source: 'ANSES · ISSN' }
-        : { key: 'whey', params: { g: 25 }, source: 'ANSES · ISSN' },
+        ? { key: 'wheyWeight', params: { g: 25, total: Math.round(weightKg * 1.6) }, source: 'ANSES, ISSN' }
+        : { key: 'whey', params: { g: 25 }, source: 'ANSES, ISSN' },
   },
   {
     kind: 'vitamin_d',
     icon: 'sunny-outline',
     time: 'noon',
     // EFSA et ANSES : apport satisfaisant 15 µg/j ; limite de sécurité 100 µg/j
-    dose: () => ({ key: 'vitaminD', params: { ug: 15, iu: 600, max: 100 }, source: 'EFSA · ANSES' }),
+    dose: () => ({ key: 'vitaminD', params: { ug: 15, iu: 600, max: 100 }, source: 'EFSA, ANSES' }),
   },
   {
     kind: 'omega_3',
@@ -73,7 +73,7 @@ export const CATALOG: CatalogItem[] = [
     dose: ({ sex }) => ({
       key: sex ? 'magnesiumSex' : 'magnesium',
       params: { total: sex === 'female' ? 360 : 420, max: 250 },
-      source: 'ANSES · EFSA',
+      source: 'ANSES, EFSA',
     }),
   },
   {

@@ -128,9 +128,9 @@ export function BarcodeCamera({ onFound, onError }: { onFound: (code: string) =>
           <Pressable
             onPress={toggleTorch}
             accessibilityRole="button"
-            accessibilityState={{ selected: torch === 'on' }}
+            aria-pressed={torch === 'on'}
             accessibilityLabel={t('nutrition.scan.torch')}
-            style={[styles.torch, { backgroundColor: torch === 'on' ? theme.primary : theme.tabBar }]}>
+            style={[styles.torch, { backgroundColor: torch === 'on' ? theme.primary : theme.bg }]}>
             <Ionicons name={torch === 'on' ? 'flash' : 'flash-outline'} size={20} color={torch === 'on' ? theme.onPrimary : theme.ink} />
           </Pressable>
         ) : null}

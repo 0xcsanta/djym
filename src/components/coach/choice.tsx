@@ -4,20 +4,23 @@ import { Text } from '@/components/ui/text';
 import { Fonts, Radius, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+type Props = { label: string; selected: boolean; disabled?: boolean; role?: 'radio' | 'checkbox'; onPress: () => void };
+
 /** Pastille à choisir parmi d'autres. */
-export function Choice({ label, selected, disabled, onPress }: { label: string; selected: boolean; disabled?: boolean; onPress: () => void }) {
+export function Choice({ label, selected, disabled, role = 'radio', onPress }: Props) {
   const theme = useTheme();
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ selected, disabled: !!disabled }}
+      accessibilityRole={role}
+      aria-checked={selected}
+      aria-disabled={!!disabled}
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: selected ? theme.primary : theme.surface2, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
+        { backgroundColor: selected ? theme.ink : theme.surface2, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
       ]}>
-      <Text variant="label" style={{ color: selected ? theme.onPrimary : theme.ink, fontFamily: selected ? Fonts.bold : Fonts.semibold }}>
+      <Text variant="label" style={{ color: selected ? theme.bg : theme.ink, fontFamily: Fonts.semibold }}>
         {label}
       </Text>
     </Pressable>

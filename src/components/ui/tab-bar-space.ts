@@ -1,14 +1,17 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-/** Hauteur de la barre d'onglets flottante (pilule en verre). */
-export const TAB_BAR_HEIGHT = 64;
+import { Spacing } from '@/constants/theme';
 
-/** Écart entre la pilule et le bas de l'écran. */
-export function useTabBarOffset(): number {
-  return Math.max(useSafeAreaInsets().bottom, 12);
+/** Hauteur de la barre d'onglets, sans la marge du bas de l'iPhone. */
+export const TAB_BAR_HEIGHT = 56;
+
+/** Marge sous les libellés : la barre de geste de l'iPhone, ou un petit écart. */
+export function useTabBarInset(): number {
+  // l'iPhone réserve 34 px : un peu moins suffit pour ne pas gêner le geste
+  return Math.max(useSafeAreaInsets().bottom - 10, 6);
 }
 
-/** Marge à laisser sous le contenu des onglets pour qu'il ne passe pas sous la pilule. */
+/** Marge à laisser sous le contenu des onglets pour qu'il ne passe pas sous la barre. */
 export function useTabBarSpace(): number {
-  return TAB_BAR_HEIGHT + useTabBarOffset() + 24;
+  return TAB_BAR_HEIGHT + useTabBarInset() + Spacing.four;
 }

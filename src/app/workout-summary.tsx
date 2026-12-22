@@ -1,15 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CoachPrompt } from '@/components/coach/coach-prompt';
 import { Button } from '@/components/ui/button';
-import { GlassCard, ScreenGlow, useGlow } from '@/components/ui/glass';
+import { Row, Rows } from '@/components/ui/list';
+import { Page } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
-import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
@@ -28,9 +28,7 @@ const MAX_MINUTES = 180;
 export default function WorkoutSummaryScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const glow = useGlow(36);
   const lang = i18n.language;
   const userId = useAuth().session?.user.id;
   const summary = useWorkout((s) => (s.lastFinished?.userId === userId ? s.lastFinished : null));
@@ -53,12 +51,12 @@ export default function WorkoutSummaryScreen() {
 
   const close = () => {
     useWorkout.getState().clearLastFinished();
-    router.dismissTo({ pathname: '/train', params: { section: 'workout' } });
+    router.dismissTo('/train');
   };
 
   // ouverte sans séance (rechargement de la page) : retour à l'entraînement
   useEffect(() => {
-    if (!summary) router.dismissTo({ pathname: '/train', params: { section: 'workout' } });
+    if (!summary) router.dismissTo('/train');
   }, [summary, router]);
 
   if (!summary) return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
@@ -69,31 +67,24 @@ export default function WorkoutSummaryScreen() {
   const volume = `${formatNumber(Math.round(summary.volume), lang)} kg`;
   const duration = formatElapsed(ms);
   const name = (r: { names: { fr: string; en: string } }) => (lang.startsWith('fr') ? r.names.fr : r.names.en);
-  const date = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(
-    new Date(summary.startedAt),
-  );
-
-  const stats = [
-    { icon: 'time-outline' as const, value: duration, label: t('workout.duration') },
-    { icon: 'barbell-outline' as const, value: volume, label: t('workout.volume') },
-    { icon: 'layers-outline' as const, value: String(summary.sets), label: t('workout.sets') },
-    kcal
-      ? { icon: 'flame-outline' as const, value: `≈ ${formatNumber(kcal, lang)}`, label: t('summary.kcal') }
-      : { icon: 'trophy-outline' as const, value: String(summary.records.length), label: t('workout.records') },
-  ];
+  const date = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(summary.startedAt));
 
   const share = async () => {
     setSharing(true);
-    const records = summary.records.map(
-      (r) => `${name(r)} · ${t('summary.e1rm', { value: formatNumber(r.e1rm, lang) })}`,
-    );
     await shareCard(
       {
         title: summary.name,
         caption: t('summary.caption'),
         date,
-        stats: stats.map((s) => ({ value: s.value, label: s.label })),
-        records,
+        stats: [
+          { value: duration, label: t('workout.duration') },
+          { value: volume, label: t('workout.volume') },
+          { value: String(summary.sets), label: t('workout.sets') },
+          kcal
+            ? { value: `≈ ${formatNumber(kcal, lang)}`, label: t('summary.kcal') }
+            : { value: String(summary.records.length), label: t('workout.records') },
+        ],
+        records: summary.records.map((r) => `${name(r)}, ${t('summary.e1rm', { value: formatNumber(r.e1rm, lang) })}`),
         recordsTitle: t('summary.records'),
         footer: t('summary.footer'),
         colors: { bg: theme.bg, primary: theme.primary, ink: theme.ink, ink2: theme.ink2, tile: theme.surface },
@@ -104,101 +95,55 @@ export default function WorkoutSummaryScreen() {
   };
 
   return (
-    <View style={[styles.flex, { backgroundColor: theme.bg }]}>
-      <ScreenGlow />
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + Spacing.five, paddingBottom: insets.bottom + Spacing.five },
-        ]}>
-        <View style={styles.hero}>
-          <View style={[styles.badge, glow, { backgroundColor: theme.primary }]}>
-            <Ionicons name={summary.records.length ? 'trophy' : 'checkmark'} size={40} color={theme.onPrimary} />
-          </View>
-          <Text variant="caption" tone="ink2" style={styles.upper}>
-            {t('summary.caption')}
-          </Text>
-          <Text variant="title" style={styles.center} accessibilityRole="header">
+    <>
+      <Page
+        footer={
+          <>
+            <Button label={t('summary.done')} onPress={close} />
+            <Button variant="ghost" label={t('summary.share')} onPress={share} loading={sharing} />
+          </>
+        }>
+        <View style={styles.head}>
+          <Text tone="ink2">{t('summary.caption')}</Text>
+          <Text variant="hero" accessibilityRole="header">
             {summary.name}
           </Text>
-          <Text tone="ink2" style={styles.capitalize}>
-            {date}
-          </Text>
-        </View>
-
-        <View style={styles.grid}>
-          {stats.map((s) => (
-            <GlassCard key={s.label} style={styles.tile}>
-              <Ionicons name={s.icon} size={20} color={theme.accentText} />
-              <Text variant="number">{s.value}</Text>
-              <Text variant="caption" tone="ink2">
-                {s.label}
-              </Text>
-            </GlassCard>
-          ))}
         </View>
 
         {summary.records.length ? (
-          <GlassCard>
-            <Text variant="heading" style={styles.bold}>
-              {t('summary.recordsCount', { count: summary.records.length })}
-            </Text>
+          <Rows title={t('summary.recordsCount', { count: summary.records.length })}>
             {summary.records.map((r, i) => (
-              <View key={i} style={styles.record}>
-                <Ionicons name="trophy" size={18} color={theme.warmup} />
-                <Text style={styles.flex} numberOfLines={2}>
-                  {name(r)}
-                </Text>
-                <Text variant="label" style={{ color: theme.accentText, fontFamily: Fonts.bold }}>
-                  {t('summary.e1rm', { value: formatNumber(r.e1rm, lang) })}
-                </Text>
-              </View>
+              <Row
+                key={i}
+                leading={<Ionicons name="trophy" size={18} color={theme.record} />}
+                label={name(r)}
+                value={t('summary.e1rm', { value: formatNumber(r.e1rm, lang) })}
+                valueTone="record"
+              />
             ))}
-          </GlassCard>
+          </Rows>
         ) : null}
 
+        <Rows>
+          <Row label={t('workout.duration')} value={duration} valueTone="ink" />
+          <Row label={t('workout.sets')} value={String(summary.sets)} valueTone="ink" />
+          <Row label={t('workout.volume')} hint={t('summary.volumeHint')} value={volume} valueTone="ink" />
+          {kcal ? (
+            <Row label={t('summary.kcal')} hint={t('summary.kcalNote')} value={`≈ ${formatNumber(kcal, lang)}`} valueTone="ink" />
+          ) : null}
+        </Rows>
         {weight === null ? (
-          <Text variant="caption" tone="ink2" style={styles.center}>
+          <Text variant="caption" tone="ink2">
             {t('summary.kcalHint')}
           </Text>
-        ) : kcal ? (
-          <Text variant="caption" tone="ink2" style={styles.center}>
-            {t('summary.kcalNote')}
-          </Text>
         ) : null}
-
-        <View style={styles.actions}>
-          <Button
-            label={t('summary.share')}
-            icon={<Ionicons name="share-outline" size={20} color={theme.onPrimary} />}
-            onPress={share}
-            loading={sharing}
-          />
-          <Button variant="secondary" label={t('summary.done')} onPress={close} />
-        </View>
-      </ScrollView>
+      </Page>
       <CoachPrompt kind="stretch" visible={stretch === 'open'} zones={zones} onClose={() => setStretch('answered')} />
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  bold: { fontFamily: Fonts.bold },
-  center: { textAlign: 'center' },
-  upper: { textTransform: 'uppercase', letterSpacing: 0.8 },
-  capitalize: { textTransform: 'capitalize' },
-  content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.three,
-    gap: Spacing.three,
-  },
-  hero: { alignItems: 'center', gap: Spacing.two, paddingBottom: Spacing.two },
-  badge: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.two },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
-  tile: { flexGrow: 1, flexBasis: '40%', gap: 6, padding: 16 },
-  record: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  actions: { gap: Spacing.two, marginTop: Spacing.two },
+  head: { gap: Spacing.one, paddingTop: Spacing.five },
 });

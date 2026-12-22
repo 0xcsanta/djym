@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/ui/text';
-import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Reading } from '@/lib/morpho-measure';
 import type { Level, Trait } from '@/lib/morpho-rules';
@@ -38,22 +38,15 @@ export function TraitRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t('morpho.profile.gauge', { name, value })}
-      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
+      style={({ pressed }) => [styles.row, { borderTopColor: theme.line, opacity: pressed ? 0.6 : 1 }]}>
       <View style={styles.body}>
         <View style={styles.head}>
           <Text variant="bodyStrong" style={styles.flex}>
             {name}
           </Text>
-          {reading?.unsure ? (
-            <Text variant="caption" tone="ink2">
-              {t('morpho.profile.unsure')}
-            </Text>
-          ) : null}
-          <View style={[styles.pill, { backgroundColor: marked ? theme.tabActive : theme.surface2 }]}>
-            <Text variant="label" style={{ color: marked ? theme.accentText : theme.ink2, fontFamily: Fonts.semibold }}>
-              {value}
-            </Text>
-          </View>
+          <Text variant="label" tone={marked ? 'accentText' : 'ink2'} style={marked && { fontFamily: Fonts.semibold }}>
+            {reading?.unsure ? `${value} (${t('morpho.profile.unsure').toLowerCase()})` : value}
+          </Text>
         </View>
         {level ? (
           <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
@@ -61,7 +54,7 @@ export function TraitRow({
             <View
               style={[
                 styles.dot,
-                { left: `${spot(level, reading) * 100}%`, backgroundColor: marked ? theme.primary : theme.ink, borderColor: theme.surface },
+                { left: `${spot(level, reading) * 100}%`, backgroundColor: marked ? theme.primary : theme.ink, borderColor: theme.bg },
               ]}
             />
           </View>
@@ -74,10 +67,9 @@ export function TraitRow({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: TouchTarget + 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 56, paddingVertical: 10, borderTopWidth: 1 },
   body: { flex: 1, gap: 8 },
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  pill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill },
   track: { height: 6, borderRadius: 3 },
   // 0,6 écart-type de part et d'autre du centre, comme THRESHOLD dans morpho-measure
   middle: { position: 'absolute', left: '33%', width: '34%', height: 6, borderRadius: 3 },

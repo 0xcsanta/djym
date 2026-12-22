@@ -7,10 +7,14 @@ import { useTranslation } from 'react-i18next';
 import { BarcodeCamera, type CameraError } from '@/components/nutrition/barcode-camera';
 import { LabelMode } from '@/components/nutrition/label-mode';
 import { Button } from '@/components/ui/button';
+import { Choices } from '@/components/ui/choices';
+import { Row, Rows } from '@/components/ui/list';
+import { IconButton } from '@/components/ui/page';
+import { SearchField } from '@/components/ui/search-field';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Radius, Spacing } from '@/constants/theme';
+import { PagePadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { canScanBarcode, scanBarcodePhoto } from '@/lib/barcode';
 import { parseNum } from '@/lib/parse-num';
@@ -77,9 +81,9 @@ export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
   const diary = 'day' in props ? props : null;
   const ingredient = 'onIngredient' in props;
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr';
   const [mode, setMode] = useState<Mode>('search');
+  // journal : le repas est celui qu'on a touché ; repas prévu : on le choisit avec la quantité
   const [meal, setMeal] = useState<Meal>(diary?.meal ?? 'lunch');
   const [picked, setPicked] = useState<Picked | null>(null);
   // d'où vient l'aliment choisi, pour y revenir avec « retour »
@@ -95,7 +99,10 @@ export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
     if (!diary) return;
     const { day, onNotice } = diary;
     setBusy(true);
-    const res = await useNutrition.getState().add(userId, entries.map((e) => ({ ...e, eatenOn: day, meal })));
+    const res = await useNutrition.getState().add(
+      userId,
+      entries.map((e) => ({ ...e, eatenOn: day, meal })),
+    );
     setBusy(false);
     if (res.ok) {
       onNotice(t('nutrition.saved'), false);
@@ -143,26 +150,18 @@ export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
             ? t('nutrition.recipes.title')
             : mode === 'photo' || mode === 'review'
               ? t('nutrition.ai.title')
-              : diary
-                ? t('nutrition.addTo', { meal: t(`nutrition.meals.${meal}`) })
-                : 'title' in props
-                  ? props.title
-                  : t('nutrition.recipes.addIngredient');
+              : mode === 'portion' && picked
+                ? picked.name
+                : diary
+                  ? t(`nutrition.meals.${meal}`)
+                  : 'title' in props
+                    ? props.title
+                    : t('nutrition.recipes.addIngredient');
+  const back = mode === 'search' || mode === 'review' ? undefined : () => setMode(mode === 'portion' ? from : 'search');
 
   return (
-    <Sheet visible onClose={onClose} title={title}>
+    <Sheet visible onClose={onClose} title={title} onBack={back}>
       <View style={styles.body}>
-        {mode !== 'search' && mode !== 'review' ? (
-          <Pressable onPress={() => setMode(mode === 'portion' ? from : 'search')} accessibilityRole="button" style={styles.back}>
-            <Ionicons name="chevron-back" size={18} color={theme.accentText} />
-            <Text variant="label" tone="accentText">
-              {t(mode === 'portion' && from !== 'search' ? 'common.back' : 'nutrition.search')}
-            </Text>
-          </Pressable>
-        ) : null}
-
-        {!ingredient ? <MealChips value={meal} onChange={setMeal} /> : null}
-
         {mode === 'search' && addedName ? (
           <Text variant="label" tone="okText" accessibilityLiveRegion="polite">
             {t('nutrition.recipes.added', { name: addedName })}
@@ -173,11 +172,19 @@ export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
           <SearchMode
             userId={userId}
             lang={lang}
-            aiRemaining={diary?.aiRemaining ?? null}
             photo={!!diary}
             recipes={!ingredient}
             onPick={pick}
             onMode={(m) => (m === 'label' ? openLabel(null) : setMode(m))}
+          />
+        ) : null}
+
+        {mode === 'portion' && 'onPlan' in props ? (
+          <Choices
+            label={t('nutrition.meal')}
+            items={MEALS.map((m) => ({ key: m, label: t(`nutrition.meals.${m}`) }))}
+            selected={(m) => m === meal}
+            onSelect={setMeal}
           />
         ) : null}
 
@@ -194,11 +201,7 @@ export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
         {mode === 'barcode' ? <BarcodeMode lang={lang} onPick={pick} onUnknown={openLabel} /> : null}
 
         {mode === 'label' ? (
-          <LabelMode
-            lang={lang}
-            initial={picked}
-            onDone={(v) => pick({ ...v, source: 'manual', foodCode: null, barcode: unknownCode })}
-          />
+          <LabelMode lang={lang} initial={picked} onDone={(v) => pick({ ...v, source: 'manual', foodCode: null, barcode: unknownCode })} />
         ) : null}
 
         {mode === 'recipes' ? <RecipesMode userId={userId} onPick={pick} onLeave={onClose} /> : null}
@@ -206,9 +209,7 @@ export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
         {mode === 'manual' ? (
           <ManualMode
             busy={busy}
-            onSave={(name, v) =>
-              save([{ name, grams: null, ...v, source: 'manual', foodCode: null, barcode: null }])
-            }
+            onSave={(name, v) => save([{ name, grams: null, ...v, source: 'manual', foodCode: null, barcode: null }])}
           />
         ) : null}
 
@@ -252,51 +253,15 @@ export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
   );
 }
 
-function MealChips({ value, onChange }: { value: Meal; onChange: (m: Meal) => void }) {
-  const { t } = useTranslation();
+/** Une autre façon d'ajouter : dessin et mot, sans cadre. */
+function Method({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('nutrition.meal')}>
-      {MEALS.map((m) => {
-        const on = m === value;
-        return (
-          <Pressable
-            key={m}
-            onPress={() => onChange(m)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
-            style={[styles.chip, { backgroundColor: on ? theme.primary : theme.surface2 }]}>
-            <Text variant="label" style={{ color: on ? theme.onPrimary : theme.ink }}>
-              {t(`nutrition.meals.${m}`)}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-function MethodButton({ icon, label, hint, disabled, onPress }: { icon: IconName; label: string; hint?: string; disabled?: boolean; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [
-        styles.method,
-        { backgroundColor: pressed ? theme.line : theme.surface2, opacity: disabled ? 0.5 : 1 },
-      ]}>
-      <Ionicons name={icon} size={22} color={theme.accentText} />
-      <Text variant="label" numberOfLines={1}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.method, { opacity: pressed ? 0.6 : 1 }]}>
+      <Ionicons name={icon} size={26} color={theme.accentText} />
+      <Text variant="caption" style={styles.center}>
         {label}
       </Text>
-      {hint ? (
-        <Text variant="caption" tone="ink2" numberOfLines={2} style={styles.center}>
-          {hint}
-        </Text>
-      ) : null}
     </Pressable>
   );
 }
@@ -304,7 +269,6 @@ function MethodButton({ icon, label, hint, disabled, onPress }: { icon: IconName
 function SearchMode({
   userId,
   lang,
-  aiRemaining,
   photo,
   recipes,
   onPick,
@@ -312,7 +276,6 @@ function SearchMode({
 }: {
   userId: string;
   lang: 'fr' | 'en';
-  aiRemaining: number | null;
   /** photo du repas : seulement pour le journal */
   photo: boolean;
   /** pas de recette dans une recette */
@@ -349,53 +312,29 @@ function SearchMode({
 
   return (
     <>
-      <TextField
-        label={t('nutrition.search')}
-        placeholder={t('nutrition.searchPlaceholder')}
-        value={query}
-        onChangeText={(v) => setQuery(v.slice(0, 60))}
-        autoCorrect={false}
-        returnKeyType="search"
-      />
+      <SearchField value={query} onChangeText={(v) => setQuery(v.slice(0, 60))} placeholder={t('nutrition.search')} />
 
       {q.length < 2 ? (
         <>
           <View style={styles.methods}>
-            {!photo ? null : (
-              <MethodButton
-                icon="camera-outline"
-                label={t('nutrition.photo')}
-                hint={
-                  aiRemaining === null
-                    ? undefined
-                    : aiRemaining > 0
-                      ? t('nutrition.photoLeft', { count: aiRemaining })
-                      : t('nutrition.photoNone')
-                }
-                disabled={aiRemaining === 0}
-                onPress={() => onMode('photo')}
-              />
-            )}
-            <MethodButton icon="barcode-outline" label={t('nutrition.barcode')} onPress={() => onMode('barcode')} />
-            {!recipes ? null : (
-              <MethodButton icon="restaurant-outline" label={t('nutrition.recipes.title')} onPress={() => onMode('recipes')} />
-            )}
-            <MethodButton icon="create-outline" label={t('nutrition.manual')} onPress={() => onMode(photo ? 'manual' : 'label')} />
+            {photo ? <Method icon="camera-outline" label={t('nutrition.photo')} onPress={() => onMode('photo')} /> : null}
+            <Method icon="barcode-outline" label={t('nutrition.barcode')} onPress={() => onMode('barcode')} />
+            {recipes ? <Method icon="restaurant-outline" label={t('nutrition.recipes.title')} onPress={() => onMode('recipes')} /> : null}
+            <Method icon="create-outline" label={t('nutrition.manual')} onPress={() => onMode(photo ? 'manual' : 'label')} />
           </View>
           {recent.length ? (
-            <View style={styles.list}>
-              <Text variant="label" tone="ink2">
-                {t('nutrition.recent')}
-              </Text>
+            <Rows title={t('nutrition.recent')}>
               {recent.map((r) => (
-                <ResultRow
+                <Row
                   key={r.key}
-                  title={r.name}
-                  subtitle={`${t('nutrition.grams', { n: fmt(r.grams) })} · ${t('nutrition.kcal', { n: Math.round(portion(r, r.grams).kcal) })}`}
+                  label={r.name}
+                  hint={t('nutrition.grams', { n: fmt(r.grams) })}
+                  value={t('nutrition.kcal', { n: Math.round(portion(r, r.grams).kcal) })}
+                  trailing={<Ionicons name="add" size={22} color={theme.accentText} />}
                   onPress={() => onPick({ ...r })}
                 />
               ))}
-            </View>
+            </Rows>
           ) : null}
         </>
       ) : loading ? (
@@ -405,17 +344,21 @@ function SearchMode({
       ) : results && results.length === 0 ? (
         <Text tone="ink2">{t('nutrition.noResult')}</Text>
       ) : (
-        <View style={styles.list}>
-          {results?.map((f) => (
-            <ResultRow
-              key={f.code}
-              title={name(f)}
-              subtitle={t('nutrition.kcal', { n: Math.round(f.kcal) }) + ' / 100 g'}
-              onPress={() =>
-                onPick({ ...f, name: name(f), grams: 100, source: 'ciqual', foodCode: f.code, barcode: null })
-              }
-            />
-          ))}
+        <View style={styles.block}>
+          <Rows>
+            {results?.map((f) => (
+              <Row
+                key={f.code}
+                label={name(f)}
+                value={t('nutrition.kcal', { n: Math.round(f.kcal) })}
+                trailing={<Ionicons name="add" size={22} color={theme.accentText} />}
+                onPress={() => onPick({ ...f, name: name(f), grams: 100, source: 'ciqual', foodCode: f.code, barcode: null })}
+              />
+            ))}
+          </Rows>
+          <Text variant="caption" tone="ink2">
+            {t('nutrition.valuesPer100')}
+          </Text>
         </View>
       )}
     </>
@@ -432,7 +375,10 @@ function RecipesMode({ userId, onPick, onLeave }: { userId: string; onPick: (p: 
 
   useEffect(() => {
     let alive = true;
-    void useRecipes.getState().load(userId).then((ok) => alive && setState(ok ? 'ok' : 'offline'));
+    void useRecipes
+      .getState()
+      .load(userId)
+      .then((ok) => alive && setState(ok ? 'ok' : 'offline'));
     return () => {
       alive = false;
     };
@@ -445,19 +391,21 @@ function RecipesMode({ userId, onPick, onLeave }: { userId: string; onPick: (p: 
 
   return (
     <>
-      <Text variant="caption" tone="ink2">
-        {t('nutrition.recipes.intro')}
-      </Text>
       {recipes.length ? (
-        <View style={styles.list}>
+        <Rows>
           {recipes.map((r) => {
             const p = recipePer100(r.items, r.cookedGrams);
             return (
-              <View key={r.id} style={styles.recipeRow}>
+              <View key={r.id} style={styles.recipe}>
                 <View style={styles.flex}>
-                  <ResultRow
-                    title={r.name}
-                    subtitle={p ? t('nutrition.recipes.row', { kcal: Math.round(p.kcal), n: Math.round(r.cookedGrams) }) : t('nutrition.recipes.badWeight')}
+                  <Row
+                    label={r.name}
+                    hint={
+                      p
+                        ? t('nutrition.recipes.row', { kcal: Math.round(p.kcal), n: Math.round(r.cookedGrams) })
+                        : t('nutrition.recipes.badWeight')
+                    }
+                    trailing={null}
                     onPress={() =>
                       p
                         ? onPick({
@@ -474,17 +422,17 @@ function RecipesMode({ userId, onPick, onLeave }: { userId: string; onPick: (p: 
                     }
                   />
                 </View>
-                <Pressable
+                <IconButton
+                  icon="pencil-outline"
+                  size={20}
+                  tone="ink2"
+                  label={t('nutrition.recipes.edit', { name: r.name })}
                   onPress={() => open(r)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('nutrition.recipes.edit', { name: r.name })}
-                  style={styles.iconBtn}>
-                  <Ionicons name="pencil-outline" size={20} color={theme.ink2} />
-                </Pressable>
+                />
               </View>
             );
           })}
-        </View>
+        </Rows>
       ) : state === 'loading' ? (
         <ActivityIndicator color={theme.ink2} />
       ) : null}
@@ -492,26 +440,6 @@ function RecipesMode({ userId, onPick, onLeave }: { userId: string; onPick: (p: 
       {state === 'ok' && !recipes.length ? <Text tone="ink2">{t('nutrition.recipes.empty')}</Text> : null}
       <Button label={t('nutrition.recipes.create')} variant={recipes.length ? 'secondary' : 'primary'} onPress={() => open(null)} />
     </>
-  );
-}
-
-function ResultRow({ title, subtitle, onPress }: { title: string; subtitle: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.result, { borderBottomColor: theme.line }, pressed && { backgroundColor: theme.surface2 }]}>
-      <View style={styles.flex}>
-        <Text variant="bodyStrong" numberOfLines={2}>
-          {title}
-        </Text>
-        <Text variant="caption" tone="ink2">
-          {subtitle}
-        </Text>
-      </View>
-      <Ionicons name="add-circle-outline" size={24} color={theme.accentText} />
-    </Pressable>
   );
 }
 
@@ -538,7 +466,6 @@ function PortionMode({
   onSave: () => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const [text, setText] = useState(fmt(picked.grams));
   const grams = parseNum(text);
   const valid = Number.isFinite(grams) && grams > 0 && grams <= 5000;
@@ -547,7 +474,10 @@ function PortionMode({
   const [first] = useState(picked.grams);
   const dish = picked.dishGrams;
   const presets = dish
-    ? PARTS.map((p) => ({ g: Math.round(dish / p.of), label: p.label ? t('nutrition.recipes.part', { part: p.label }) : t('nutrition.recipes.whole') })).filter((p) => p.g > 0 && p.g <= 5000)
+    ? PARTS.map((p) => ({
+        g: Math.round(dish / p.of),
+        label: p.label ? t('nutrition.recipes.part', { part: p.label }) : t('nutrition.recipes.whole'),
+      })).filter((p) => p.g > 0 && p.g <= 5000)
     : (PRESETS.includes(first) ? PRESETS : [first, ...PRESETS]).map((g) => ({ g, label: t('nutrition.grams', { n: fmt(g) }) }));
 
   const set = (g: number) => {
@@ -557,16 +487,9 @@ function PortionMode({
 
   return (
     <>
-      <View style={styles.gap1}>
-        <Text variant="heading">{picked.name}</Text>
-        <Text variant="caption" tone="ink2">
-          {t('nutrition.per100', { kcal: fmt(picked.kcal), p: fmt(picked.protein), c: fmt(picked.carbs), f: fmt(picked.fat) })}
-        </Text>
-        {picked.note ? (
-          <Text variant="caption" tone="ink2">
-            {picked.note}
-          </Text>
-        ) : null}
+      <View style={styles.total}>
+        <Text variant="display">{t('nutrition.kcal', { n: Math.round(v.kcal) })}</Text>
+        <Text tone="ink2">{t('nutrition.macroShort', { p: fmt(v.protein), c: fmt(v.carbs), f: fmt(v.fat) })}</Text>
       </View>
       <TextField
         label={t('nutrition.quantity')}
@@ -580,22 +503,16 @@ function PortionMode({
         keyboardType="decimal-pad"
         inputMode="decimal"
       />
-      <View style={styles.chips}>
-        {presets.map(({ g, label }) => (
-          <Pressable
-            key={label}
-            onPress={() => set(g)}
-            accessibilityRole="button"
-            style={[styles.chip, { backgroundColor: grams === g ? theme.primary : theme.surface2 }]}>
-            <Text variant="label" style={{ color: grams === g ? theme.onPrimary : theme.ink }}>
-              {label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <Text variant="bodyStrong">
-        {t('nutrition.total', { kcal: Math.round(v.kcal), p: fmt(v.protein), c: fmt(v.carbs), f: fmt(v.fat) })}
-      </Text>
+      <Choices
+        items={presets.map(({ g, label }) => ({ key: String(g), label }))}
+        selected={(g) => Number(g) === grams}
+        onSelect={(g) => set(Number(g))}
+      />
+      {picked.note ? (
+        <Text variant="caption" tone="ink2">
+          {picked.note}
+        </Text>
+      ) : null}
       <Button label={saveLabel} disabled={!valid} loading={busy} onPress={onSave} />
     </>
   );
@@ -696,7 +613,13 @@ function BarcodeMode({ lang, onPick, onUnknown }: { lang: 'fr' | 'en'; onPick: (
         inputMode="numeric"
         error={error}
       />
-      <Button variant={unknown === code ? 'secondary' : 'primary'} label={t('nutrition.scan.find')} disabled={!isBarcode(code)} loading={busy} onPress={() => find(code)} />
+      <Button
+        variant={unknown === code ? 'secondary' : 'primary'}
+        label={t('nutrition.scan.find')}
+        disabled={!isBarcode(code)}
+        loading={busy}
+        onPress={() => find(code)}
+      />
       {unknown && unknown === code ? (
         <Button
           label={t('nutrition.label.open')}
@@ -784,12 +707,9 @@ function PhotoMode({ lang, aiRemaining, onResult }: { lang: 'fr' | 'en'; aiRemai
   return (
     <>
       <Text>{t('nutrition.ai.intro')}</Text>
-      <View style={[styles.privacy, { backgroundColor: theme.surface2 }]}>
-        <Ionicons name="shield-checkmark-outline" size={18} color={theme.ink2} />
-        <Text variant="caption" tone="ink2" style={styles.flex}>
-          {t('nutrition.ai.privacy')}
-        </Text>
-      </View>
+      <Text variant="caption" tone="ink2">
+        {t('nutrition.ai.privacy')}
+      </Text>
       {busy ? (
         <View style={styles.busy}>
           <ActivityIndicator color={theme.accentText} />
@@ -797,21 +717,12 @@ function PhotoMode({ lang, aiRemaining, onResult }: { lang: 'fr' | 'en'; aiRemai
         </View>
       ) : (
         <>
-          <Button
-            label={t('nutrition.ai.camera')}
-            disabled={none}
-            icon={<Ionicons name="camera" size={20} color={theme.onPrimary} />}
-            onPress={() => run('camera')}
-          />
+          <Button label={t('nutrition.ai.camera')} disabled={none} onPress={() => run('camera')} />
           <Button variant="secondary" label={t('nutrition.ai.library')} disabled={none} onPress={() => run('library')} />
         </>
       )}
       <Text variant="caption" tone={none ? 'danger' : 'ink2'}>
-        {none
-          ? t('nutrition.photoNone')
-          : aiRemaining !== null
-            ? t('nutrition.photoLeft', { count: aiRemaining })
-            : ''}
+        {none ? t('nutrition.photoNone') : aiRemaining !== null ? t('nutrition.photoLeft', { count: aiRemaining }) : ''}
       </Text>
       {error ? (
         <Text variant="label" tone="danger" accessibilityLiveRegion="polite">
@@ -836,20 +747,12 @@ function ReviewMode({
   onSave: () => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const total = items.reduce((a, it) => a + portion(it, it.grams).kcal, 0);
   return (
     <>
-      <View style={[styles.badgeRow, { backgroundColor: theme.surface2 }]}>
-        <Ionicons name="sparkles-outline" size={18} color={theme.accentText} />
-        <Text variant="caption" tone="ink2" style={styles.flex}>
-          <Text variant="caption" tone="accentText">
-            {t('nutrition.ai.estimate')}
-          </Text>
-          {' · '}
-          {t('nutrition.ai.check')}
-        </Text>
-      </View>
+      <Text tone="ink2">
+        {t('nutrition.ai.estimate')} {t('nutrition.ai.check')}
+      </Text>
       {items.map((it, i) => (
         <ReviewItem
           key={`${i}-${it.name}`}
@@ -858,8 +761,13 @@ function ReviewMode({
           onRemove={() => onChange(items.filter((_, j) => j !== i))}
         />
       ))}
-      <Text variant="bodyStrong">{t('nutrition.kcal', { n: Math.round(total) })}</Text>
-      <Button label={t('nutrition.ai.addAll')} disabled={!items.length || items.some((x) => !(x.grams > 0))} loading={busy} onPress={onSave} />
+      <Text variant="heading">{t('nutrition.kcal', { n: Math.round(total) })}</Text>
+      <Button
+        label={t('nutrition.ai.addAll')}
+        disabled={!items.length || items.some((x) => !(x.grams > 0))}
+        loading={busy}
+        onPress={onSave}
+      />
       {left !== null ? (
         <Text variant="caption" tone="ink2">
           {t('nutrition.ai.left', { count: left })}
@@ -875,14 +783,12 @@ function ReviewItem({ item, onChange, onRemove }: { item: AiItem; onChange: (it:
   const [text, setText] = useState(fmt(item.grams));
   const v = portion(item, item.grams);
   return (
-    <View style={[styles.review, { borderColor: theme.line }]}>
+    <View style={[styles.review, { borderTopColor: theme.line }]}>
       <View style={styles.reviewHead}>
         <Text variant="bodyStrong" style={styles.flex} numberOfLines={2}>
           {item.name}
         </Text>
-        <Pressable onPress={onRemove} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('nutrition.ai.remove')}>
-          <Ionicons name="close-circle-outline" size={22} color={theme.ink2} />
-        </Pressable>
+        <IconButton icon="close" size={22} tone="ink2" label={t('nutrition.ai.remove')} onPress={onRemove} />
       </View>
       <View style={styles.reviewRow}>
         <View style={styles.gramsBox}>
@@ -912,23 +818,16 @@ function ReviewItem({ item, onChange, onRemove }: { item: AiItem; onChange: (it:
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  body: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 32 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { minHeight: 36, paddingHorizontal: 12, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
-  methods: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  method: { flexGrow: 1, flexBasis: '45%', alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 6, borderRadius: Radius.md, minHeight: 84 },
-  list: { gap: 2 },
-  result: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  recipeRow: { flexDirection: 'row', alignItems: 'center' },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  gap1: { gap: 4 },
+  body: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingTop: Spacing.one, paddingBottom: Spacing.two },
+  block: { gap: Spacing.two },
+  recipe: { flexDirection: 'row', alignItems: 'center' },
+  methods: { flexDirection: 'row', justifyContent: 'space-between' },
+  method: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: Spacing.two, minHeight: 64 },
+  total: { gap: 2 },
   row2: { flexDirection: 'row', gap: Spacing.two },
-  privacy: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: Radius.md, alignItems: 'flex-start' },
   busy: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', minHeight: 56 },
-  badgeRow: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: Radius.md, alignItems: 'flex-start' },
-  review: { borderWidth: 1, borderRadius: Radius.md, padding: 12, gap: 8 },
-  reviewHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  review: { borderTopWidth: 1, paddingTop: Spacing.two, gap: Spacing.two },
+  reviewHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   reviewRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.three },
   gramsBox: { width: 120 },
 });

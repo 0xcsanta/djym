@@ -17,7 +17,8 @@ type Props = {
 };
 
 const HEIGHT = 160;
-const PAD = { top: 12, bottom: 12, left: 6, right: 6 };
+const PAD = { top: 12, bottom: 12, left: 6 };
+const LABEL_LINE = 16;
 
 /** Courbe simple : une valeur par séance, de la plus ancienne à la plus récente. */
 export function ProgressChart({ points, lang, label }: Props) {
@@ -30,7 +31,10 @@ export function ProgressChart({ points, lang, label }: Props) {
   const span = max - min || Math.max(1, max * 0.1);
   const lo = min - span * 0.1;
   const hi = max + span * 0.1;
-  const innerW = Math.max(1, width - PAD.left - PAD.right);
+  const bounds = (max > min ? [max, min] : [max]).map((v) => ({ v, text: formatNumber(Math.round(v * 10) / 10, lang) }));
+  // colonne réservée aux chiffres, pour que ni la grille ni la courbe ne passent dessus
+  const gutter = Math.max(...bounds.map((b) => b.text.length)) * 7 + 14;
+  const innerW = Math.max(1, width - PAD.left - gutter);
   const innerH = HEIGHT - PAD.top - PAD.bottom;
   const x = (i: number) => PAD.left + (points.length === 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
   const y = (v: number) => PAD.top + (1 - (v - lo) / (hi - lo)) * innerH;
@@ -39,14 +43,6 @@ export function ProgressChart({ points, lang, label }: Props) {
 
   return (
     <View accessible accessibilityLabel={label}>
-      <View style={styles.axis}>
-        <Text variant="caption" tone="ink2">
-          {formatNumber(Math.round(max * 10) / 10, lang)}
-        </Text>
-        <Text variant="caption" tone="ink2">
-          {formatNumber(Math.round(min * 10) / 10, lang)}
-        </Text>
-      </View>
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.plot}>
         {width > 0 ? (
           <Svg width={width} height={HEIGHT}>
@@ -54,7 +50,7 @@ export function ProgressChart({ points, lang, label }: Props) {
               <Line
                 key={f}
                 x1={PAD.left}
-                x2={width - PAD.right}
+                x2={width - gutter}
                 y1={PAD.top + f * innerH}
                 y2={PAD.top + f * innerH}
                 stroke={theme.line}
@@ -82,8 +78,13 @@ export function ProgressChart({ points, lang, label }: Props) {
             ))}
           </Svg>
         ) : null}
+        {bounds.map((b) => (
+          <Text key={b.v} variant="caption" tone="ink2" style={[styles.bound, { top: y(b.v) - LABEL_LINE / 2 }]}>
+            {b.text}
+          </Text>
+        ))}
       </View>
-      <View style={styles.dates}>
+      <View style={[styles.dates, { paddingRight: gutter - 6 }]}>
         <Text variant="caption" tone="ink2">
           {fmtDate.format(points[0].date)}
         </Text>
@@ -97,6 +98,6 @@ export function ProgressChart({ points, lang, label }: Props) {
 
 const styles = StyleSheet.create({
   plot: { height: HEIGHT },
-  axis: { position: 'absolute', right: 0, top: 0, bottom: 22, justifyContent: 'space-between', zIndex: 1 },
+  bound: { position: 'absolute', right: 0, lineHeight: LABEL_LINE },
   dates: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing.one },
 });

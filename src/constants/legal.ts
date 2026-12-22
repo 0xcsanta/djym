@@ -93,7 +93,7 @@ export const TERMS: Record<'fr' | 'en', LegalDoc> = {
         body: [
           'Il faut avoir 15 ans ou plus pour créer un compte.',
           'Un compte est personnel. Garde ton mot de passe pour toi : tu es responsable de ce qui est fait avec ton compte.',
-          'Tu peux supprimer ton compte à tout moment dans Profil > Supprimer mon compte : toutes tes données sont alors effacées.',
+          'Tu peux supprimer ton compte à tout moment dans Profil > Données et confidentialité > Supprimer mon compte : toutes tes données sont alors effacées.',
         ],
       },
       {
@@ -118,7 +118,7 @@ export const TERMS: Record<'fr' | 'en', LegalDoc> = {
         title: 'Disponibilité',
         body: [
           'djym est fourni « tel quel », par un particulier, sans garantie de disponibilité permanente ni d’absence d’erreur. Le service peut évoluer, être interrompu pour maintenance ou s’arrêter ; dans ce dernier cas, tu seras prévenu pour pouvoir exporter tes données.',
-          'Pense à exporter tes données de temps en temps (Profil > Exporter mes données).',
+          'Pense à exporter tes données de temps en temps (Profil > Données et confidentialité > Exporter mes données).',
         ],
       },
       {
@@ -158,7 +158,7 @@ export const TERMS: Record<'fr' | 'en', LegalDoc> = {
         body: [
           'You must be 15 or older to create an account.',
           'An account is personal. Keep your password to yourself: you are responsible for what is done with your account.',
-          'You can delete your account at any time in Profile > Delete my account: all your data is then erased.',
+          'You can delete your account at any time in Profile > Data and privacy > Delete my account: all your data is then erased.',
         ],
       },
       {
@@ -183,7 +183,7 @@ export const TERMS: Record<'fr' | 'en', LegalDoc> = {
         title: 'Availability',
         body: [
           'djym is provided “as is”, by a private individual, with no guarantee of permanent availability or freedom from errors. The service may change, be interrupted for maintenance or shut down; in that case you will be notified so you can export your data.',
-          'Remember to export your data from time to time (Profile > Export my data).',
+          'Remember to export your data from time to time (Profile > Data and privacy > Export my data).',
         ],
       },
       {

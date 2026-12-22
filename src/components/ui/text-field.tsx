@@ -44,11 +44,7 @@ export function TextField({ label, error, hint, password, style, ...rest }: Prop
           {...rest}
         />
         {password ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setVisible((v) => !v)}
-            hitSlop={8}
-            style={styles.toggle}>
+          <Pressable accessibilityRole="button" onPress={() => setVisible((v) => !v)} hitSlop={8} style={styles.toggle}>
             <Text variant="label" tone="accentText">
               {visible ? t('auth.hide') : t('auth.show')}
             </Text>
@@ -71,6 +67,6 @@ export function TextField({ label, error, hint, password, style, ...rest }: Prop
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.one + 2 },
   box: { flexDirection: 'row', alignItems: 'center', borderRadius: Radius.md, borderWidth: 2, minHeight: 52 },
-  input: { flex: 1, fontFamily: Fonts.regular, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  input: { flex: 1, fontFamily: Fonts.regular, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12, outlineStyle: 'solid', outlineWidth: 0 },
   toggle: { paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' },
 });

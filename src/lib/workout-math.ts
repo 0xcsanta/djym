@@ -28,6 +28,15 @@ export function formatElapsed(ms: number): string {
   return `${m} min ${String(s).padStart(2, '0')} s`;
 }
 
+/** Chrono de la séance : « 24:10 », « 1:05:09 ». */
+export function formatTimer(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
 /** Compte à rebours « 1:12 ». */
 export function formatClock(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));

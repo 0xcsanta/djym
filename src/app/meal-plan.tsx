@@ -1,7 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Choice } from '@/components/coach/choice';
@@ -10,18 +9,28 @@ import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
 import { WeekChoice } from '@/components/nutrition/week-choice';
 import { Button } from '@/components/ui/button';
-import { GlassCard } from '@/components/ui/glass';
+import { Row } from '@/components/ui/list';
+import { IconButton } from '@/components/ui/page';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Fonts, Spacing, TouchTarget } from '@/constants/theme';
+import { PagePadding, Spacing, TouchTarget } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTargets } from '@/hooks/use-targets';
-import { useTheme } from '@/hooks/use-theme';
 import { useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { addDays } from '@/lib/feed';
-import { byMeal, dayName, resolveDish, sameDish, useMealPlan, usePlanItems, weekDays, type NewPlanItem, type PlanItem } from '@/lib/meal-plan';
+import {
+  byMeal,
+  dayName,
+  resolveDish,
+  sameDish,
+  useMealPlan,
+  usePlanItems,
+  weekDays,
+  type NewPlanItem,
+  type PlanItem,
+} from '@/lib/meal-plan';
 import { kcalStatus, localDay, portion, sum } from '@/lib/nutrition';
 import { parseNum } from '@/lib/parse-num';
 import { useRecipes, useUserRecipes, type Recipe } from '@/lib/recipes';
@@ -29,7 +38,6 @@ import { useRecipes, useUserRecipes, type Recipe } from '@/lib/recipes';
 /** Repas de la semaine : on place ses recettes et ses aliments sur les jours à venir. */
 export default function MealPlanScreen() {
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const userId = useAuth().session?.user.id;
   const account = useUserAccount(userId);
@@ -54,7 +62,7 @@ export default function MealPlanScreen() {
 
   if (!userId || !consented)
     return (
-      <CoachScreen title={t('nutrition.plan.title')} intro={t('nutrition.plan.intro')}>
+      <CoachScreen title={t('nutrition.plan.title')} intro={t('nutrition.plan.intro')} fallback="/nutrition">
         <HealthConsentCard userId={userId} />
       </CoachScreen>
     );
@@ -81,13 +89,10 @@ export default function MealPlanScreen() {
   return (
     <CoachScreen
       title={t('nutrition.plan.title')}
-      intro={t('nutrition.plan.intro')}
+      intro={known.length ? undefined : t('nutrition.plan.intro')}
+      fallback="/nutrition"
       footer={
-        <Button
-          label={t('nutrition.shopping.title')}
-          icon={<Ionicons name="cart-outline" size={20} color={theme.onPrimary} />}
-          onPress={() => router.push(next ? '/shopping-list?week=next' : '/shopping-list')}
-        />
+        <Button label={t('nutrition.shopping.title')} onPress={() => router.push(next ? '/shopping-list?week=next' : '/shopping-list')} />
       }>
       <WeekChoice next={next} onChange={setNext} />
       {canCopy ? <Button variant="secondary" label={t('nutrition.plan.copy')} onPress={copyWeek} /> : null}
@@ -97,35 +102,29 @@ export default function MealPlanScreen() {
         const totals = sum(list.map((it) => portion(resolveDish(it, recipes)!, it.grams)));
         const status = target && list.length ? kcalStatus(totals.kcal, target) : null;
         return (
-          <GlassCard key={day} style={styles.day}>
+          <View key={day}>
             <View style={styles.head}>
-              <View style={styles.flex}>
-                <Text variant="heading">
-                  {day === today ? t('nutrition.today') : label(day)}
+              <Text variant="heading" accessibilityRole="header" style={styles.flex}>
+                {day === today ? t('nutrition.today') : label(day)}
+              </Text>
+              {list.length ? (
+                <Text variant="label" tone={status === 'over' ? 'danger' : 'ink2'}>
+                  {t('nutrition.kcal', { n: Math.round(totals.kcal) })}
+                  {status === 'over' ? `, ${t('nutrition.plan.over')}` : ''}
                 </Text>
-                {list.length ? (
-                  <Text variant="caption" tone={status === 'over' ? 'danger' : status === 'in' ? 'okText' : 'ink2'}>
-                    {t('nutrition.plan.dayTotal', { kcal: Math.round(totals.kcal), p: Math.round(totals.protein) })}
-                    {status === 'in' ? ` · ${t('nutrition.inTarget')}` : status === 'over' ? ` · ${t('nutrition.plan.over')}` : ''}
-                  </Text>
-                ) : (
-                  <Text variant="caption" tone="ink2">
-                    {t('nutrition.plan.empty')}
-                  </Text>
-                )}
-              </View>
-              <Pressable
+              ) : null}
+              <IconButton
+                icon="add"
+                size={24}
+                tone="accentText"
+                label={t('nutrition.plan.addTo', { day: label(day) })}
                 onPress={() => setAdding(day)}
-                accessibilityRole="button"
-                accessibilityLabel={t('nutrition.plan.addTo', { day: label(day) })}
-                style={[styles.add, { backgroundColor: theme.surface2 }]}>
-                <Ionicons name="add" size={22} color={theme.accentText} />
-              </Pressable>
+              />
             </View>
             {list.map((it) => (
               <PlanRow key={it.id} item={it} recipes={recipes} onPress={() => setEditing(it)} />
             ))}
-          </GlassCard>
+          </View>
         );
       })}
 
@@ -157,27 +156,16 @@ export default function MealPlanScreen() {
 
 function PlanRow({ item, recipes, onPress }: { item: PlanItem; recipes: Recipe[]; onPress: () => void }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const dish = resolveDish(item, recipes);
   if (!dish) return null;
   return (
-    <Pressable
+    <Row
+      label={dish.name}
+      hint={`${t(`nutrition.meals.${item.meal}`)}, ${t('nutrition.grams', { n: Math.round(item.grams) })}`}
+      value={item.done ? t('nutrition.plan.eaten') : t('nutrition.kcal', { n: Math.round(portion(dish, item.grams).kcal) })}
+      valueTone={item.done ? 'okText' : 'ink2'}
       onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.row, { borderTopColor: theme.line, opacity: pressed ? 0.7 : 1 }]}>
-      <View style={styles.flex}>
-        <Text variant="bodyStrong" numberOfLines={2}>
-          {dish.name}
-        </Text>
-        <Text variant="caption" tone="ink2">
-          {t(`nutrition.meals.${item.meal}`)} · {t('nutrition.grams', { n: Math.round(item.grams) })}
-        </Text>
-      </View>
-      {item.done ? <Ionicons name="checkmark-circle" size={18} color={theme.okText} accessibilityLabel={t('nutrition.plan.eaten')} /> : null}
-      <Text variant="label" style={{ fontFamily: Fonts.bold }}>
-        {Math.round(portion(dish, item.grams).kcal)}
-      </Text>
-    </Pressable>
+    />
   );
 }
 
@@ -203,7 +191,8 @@ function ItemSheet({
   const grams = parseNum(text);
   const valid = grams > 0 && grams <= 5000;
   const same = items.filter((it) => days.includes(it.day) && !it.done && sameDish(it, item));
-  const short = (day: string) => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: 'numeric' }).format(new Date(`${day}T12:00:00`));
+  const short = (day: string) =>
+    new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: 'numeric' }).format(new Date(`${day}T12:00:00`));
 
   const toggle = (day: string) => {
     const there = same.filter((it) => it.day === day).map((it) => it.id);
@@ -221,7 +210,7 @@ function ItemSheet({
         <Text variant="bodyStrong">{t('nutrition.plan.days', { meal: t(`nutrition.meals.${item.meal}`) })}</Text>
         <View style={styles.chips}>
           {days.map((d) => (
-            <Choice key={d} label={short(d)} selected={same.some((it) => it.day === d)} onPress={() => toggle(d)} />
+            <Choice key={d} label={short(d)} role="checkbox" selected={same.some((it) => it.day === d)} onPress={() => toggle(d)} />
           ))}
         </View>
         <TextField
@@ -231,7 +220,11 @@ function ItemSheet({
             const clean = s.replace(/[^0-9.,]/g, '').slice(0, 6);
             setText(clean);
             const g = parseNum(clean);
-            if (g > 0 && g <= 5000) useMealPlan.getState().setGrams(same.map((it) => it.id), g);
+            if (g > 0 && g <= 5000)
+              useMealPlan.getState().setGrams(
+                same.map((it) => it.id),
+                g,
+              );
           }}
           keyboardType="decimal-pad"
           inputMode="decimal"
@@ -255,10 +248,7 @@ function ItemSheet({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  day: { gap: Spacing.two },
-  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  add: { width: TouchTarget, height: TouchTarget, borderRadius: TouchTarget / 2, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TouchTarget, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two },
-  sheet: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
+  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: TouchTarget, marginRight: -10 },
+  sheet: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });

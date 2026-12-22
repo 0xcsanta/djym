@@ -27,7 +27,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
         body: [
           'Certaines informations sont des données de santé au sens du RGPD (article 9) : ton sexe, ton année de naissance, ta taille, ton poids et tes mensurations, les compléments alimentaires que tu suis, ton journal alimentaire et tes recettes. Le planning de tes repas, ta liste de courses et les heures du minuteur de jeûne restent sur ton téléphone et ne nous sont jamais envoyés.',
           'djym ne les enregistre que si tu donnes ton accord explicite, séparé du reste (écran « Données de santé » au démarrage ou dans Profil). Sans cet accord, l’app marche quand même, sans ces fonctions. La base de données refuse elle-même de les enregistrer tant que l’accord n’est pas donné.',
-          'Tu peux retirer ton accord à tout moment dans Profil > Données de santé : tes mensurations, ton sexe, ton année de naissance, ta taille, tes compléments, ton journal alimentaire, tes recettes, ton planning de repas et le minuteur de jeûne sont alors effacés tout de suite.',
+          'Tu peux retirer ton accord à tout moment dans Profil > Données et confidentialité > Données de santé : tes mensurations, ton sexe, ton année de naissance, ta taille, tes compléments, ton journal alimentaire, tes recettes, ton planning de repas et le minuteur de jeûne sont alors effacés tout de suite.',
           'Les doses de compléments affichées sont des repères généraux (sources publiques EFSA et ANSES), pas un avis médical.',
         ],
       },
@@ -100,10 +100,10 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
       {
         title: 'Tes droits',
         body: [
-          'Accès et portabilité : Profil > Exporter mes données te donne des fichiers CSV avec tes séries, tes mensurations, ton profil, tes compléments, ton journal alimentaire et tes recettes.',
+          'Accès et portabilité : Profil > Données et confidentialité > Exporter mes données te donne des fichiers CSV avec tes séries, tes mensurations, ton profil, tes compléments, ton journal alimentaire et tes recettes.',
           'Rectification : tu peux modifier ou supprimer une séance, une routine, une mesure, un complément, un aliment du journal, une recette, ton profil, ton nom ou ta photo directement dans l’app.',
-          'Retrait du consentement : Profil > Données de santé.',
-          'Effacement : Profil > Supprimer mon compte efface ton compte et toutes tes données.',
+          'Retrait du consentement : Profil > Données et confidentialité > Données de santé.',
+          'Effacement : Profil > Données et confidentialité > Supprimer mon compte efface ton compte et toutes tes données.',
           'Si tu penses que tes droits ne sont pas respectés, tu peux contacter la CNIL (cnil.fr).',
         ],
       },
@@ -135,7 +135,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
         body: [
           'Some information is health data under the GDPR (article 9): your sex, birth year, height, weight and body measurements, the supplements you track, your food diary and your recipes. Your meal plan, your shopping list and the fasting timer’s times stay on your phone and are never sent to us.',
           'djym only stores it if you give explicit consent, separate from everything else (“Health data” screen at the start or in Profile). Without it, the app still works, without these features. The database itself refuses to store this data until consent is given.',
-          'You can withdraw consent at any time in Profile > Health data: your measurements, sex, birth year, height, supplements, food diary, recipes, meal plan and fasting timer are then deleted immediately.',
+          'You can withdraw consent at any time in Profile > Data and privacy > Health data: your measurements, sex, birth year, height, supplements, food diary, recipes, meal plan and fasting timer are then deleted immediately.',
           'Supplement doses shown are general guidelines (public EFSA and ANSES sources), not medical advice.',
         ],
       },
@@ -208,10 +208,10 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
       {
         title: 'Your rights',
         body: [
-          'Access and portability: Profile > Export my data gives you CSV files with your sets, measurements, profile, supplements, food diary and recipes.',
+          'Access and portability: Profile > Data and privacy > Export my data gives you CSV files with your sets, measurements, profile, supplements, food diary and recipes.',
           'Correction: you can edit or delete a workout, routine, measurement, supplement, diary entry, recipe, your profile, your name or your photo directly in the app.',
-          'Withdrawing consent: Profile > Health data.',
-          'Erasure: Profile > Delete my account removes your account and all your data.',
+          'Withdrawing consent: Profile > Data and privacy > Health data.',
+          'Erasure: Profile > Data and privacy > Delete my account removes your account and all your data.',
           'If you believe your rights are not respected, you can contact your data protection authority (in France, the CNIL: cnil.fr).',
         ],
       },

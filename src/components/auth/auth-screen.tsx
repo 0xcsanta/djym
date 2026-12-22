@@ -1,11 +1,11 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackButton } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
-import { MaxContentWidth, Spacing, TouchTarget } from '@/constants/theme';
+import { MaxContentWidth, PagePadding, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -22,29 +22,19 @@ export function AuthScreen({ title, subtitle, back, header, children }: Props) {
   const insets = useSafeAreaInsets();
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: theme.bg }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: theme.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + Spacing.three, paddingBottom: insets.bottom + Spacing.four },
-        ]}>
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.three, paddingBottom: insets.bottom + Spacing.four }]}>
         {back ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Retour"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))}
-            style={styles.back}
-            hitSlop={8}>
-            <Ionicons name="chevron-back" size={26} color={theme.ink} />
-          </Pressable>
+          <View style={styles.back}>
+            <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />
+          </View>
         ) : null}
         {header}
         {title ? (
           <View style={styles.head}>
-            <Text variant="title" accessibilityRole="header">
+            <Text variant="display" accessibilityRole="header">
               {title}
             </Text>
             {subtitle ? <Text tone="ink2">{subtitle}</Text> : null}
@@ -86,14 +76,14 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     gap: Spacing.four,
-    paddingHorizontal: Spacing.three + 4,
+    paddingHorizontal: PagePadding,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  back: { width: TouchTarget, height: TouchTarget, justifyContent: 'center', marginLeft: -8 },
+  back: { marginLeft: -10 },
   head: { gap: Spacing.two },
   divider: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   line: { flex: 1, height: StyleSheet.hairlineWidth * 2 },
-  error: { borderRadius: 12, padding: 12 },
+  error: { borderRadius: Radius.md, padding: 12 },
 });

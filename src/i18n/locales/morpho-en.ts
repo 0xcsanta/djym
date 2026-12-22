@@ -3,13 +3,10 @@ import type { MorphoTexts } from './morpho-fr';
 /** Body proportion analysis texts (English). Same keys as morpho-fr.ts. */
 export const morphoEn: MorphoTexts = {
   title: 'Your proportions',
-  back: 'Back',
   entry: 'Proportions and exercises',
-  entryHint: 'Arm, thigh and collarbone length: what it changes for you.',
   entryDone: 'View',
 
   intro: {
-    title: 'Exercises picked for your build',
     body: 'Two people of the same height do not have the same levers. Long thighs change the squat, long forearms change the curl. djym spots your proportions and explains what to adjust.',
     points: {
       private: 'The photo is analysed on your phone. It is never sent or saved.',
@@ -24,7 +21,6 @@ export const morphoEn: MorphoTexts = {
   },
 
   guide: {
-    title: 'The photo',
     steps: {
       place: 'Set your phone at hip height, upright, about 3 metres away. Use the timer or ask someone.',
       stand: 'Stand tall, facing the camera, feet under your hips, arms straight and slightly away from your body.',
@@ -77,7 +73,6 @@ export const morphoEn: MorphoTexts = {
     small: 'You are too far away or the photo is too small. Move closer while staying fully visible.',
     unstable: 'The measurement is not stable enough on this photo. Try a plain background and more light.',
   },
-  retry: 'Take another photo',
 
   profile: {
     title: 'Your profile',
@@ -96,7 +91,6 @@ export const morphoEn: MorphoTexts = {
   tests: {
     title: 'Quick tests',
     hint: 'A photo does not show everything. These tests take a minute each and are optional.',
-    progress: '{{done}} of {{total}}',
   },
 
   traits: {
@@ -240,9 +234,7 @@ export const morphoEn: MorphoTexts = {
     empty: 'Nothing stands out in your profile. Good news: classic settings suit you, so pick the exercises you enjoy.',
     neutral: 'Nothing to change for: {{list}}.',
     toTry: 'Worth trying',
-    more: 'Why and how',
-    less: 'Show less',
-    how: 'How to adjust',
+    start: 'Add a photo or fill in your proportions to see which exercises suit you.',
   },
   verdicts: { good: 'Natural fit', mixed: 'Pros and cons', adapt: 'Adjust it', neutral: 'Good to know' },
   evidence: {

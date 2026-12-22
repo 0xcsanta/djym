@@ -1,28 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { ProgressChart } from '@/components/exercise/progress-chart';
 import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { Button } from '@/components/ui/button';
+import { Row, Rows } from '@/components/ui/list';
+import { Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { StepperNav } from '@/components/ui/stepper-nav';
+import { TextTabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
-import { Fonts, MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Fonts, PagePadding, Radius, Spacing } from '@/constants/theme';
+import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
-import {
-  addMeasurement,
-  deleteMeasurement,
-  fetchMeasurements,
-  MEASURE_FIELDS,
-  type Measurement,
-  type MeasureField,
-} from '@/lib/body';
+import { addMeasurement, deleteMeasurement, fetchMeasurements, MEASURE_FIELDS, type Measurement, type MeasureField } from '@/lib/body';
 import { formatNumber, parseNumber } from '@/lib/workout-math';
+
+const PAGE = 8;
 
 const LIMITS: Record<MeasureField, [number, number]> = {
   weight_kg: [20, 400],
@@ -41,8 +39,7 @@ function isoDay(d: Date): string {
 export default function BodyScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const back = useBack('/progress');
   const userId = useAuth().session?.user.id;
   const account = useUserAccount(userId);
   // mensurations = données de santé : il faut l'accord explicite pour en ajouter
@@ -52,6 +49,7 @@ export default function BodyScreen() {
   const [failed, setFailed] = useState(false);
   const [field, setField] = useState<MeasureField>('weight_kg');
   const [addOpen, setAddOpen] = useState(false);
+  const [shown, setShown] = useState(PAGE);
   const [menuFor, setMenuFor] = useState<Measurement | null>(null);
 
   useEffect(() => {
@@ -61,10 +59,7 @@ export default function BodyScreen() {
     });
   }, []);
 
-  const available = useMemo(
-    () => MEASURE_FIELDS.filter((f) => (items ?? []).some((m) => m[f] !== null)),
-    [items],
-  );
+  const available = useMemo(() => MEASURE_FIELDS.filter((f) => (items ?? []).some((m) => m[f] !== null)), [items]);
   const current: MeasureField = available.includes(field) ? field : (available[0] ?? 'weight_kg');
   const points = useMemo(
     () =>
@@ -84,33 +79,17 @@ export default function BodyScreen() {
     if (await deleteMeasurement(m.id)) setItems((list) => (list ?? []).filter((x) => x.id !== m.id));
   };
 
-  return (
-    <View style={[styles.flex, { backgroundColor: theme.bg }]}>
-      <View style={[styles.header, { paddingTop: insets.top + Spacing.two, backgroundColor: theme.surface, borderBottomColor: theme.line }]}>
-        <View style={styles.headerInner}>
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('body.back')}
-            style={styles.headerBtn}>
-            <Ionicons name="chevron-back" size={26} color={theme.accentText} />
-          </Pressable>
-          <Text variant="bodyStrong" style={styles.headerTitle} accessibilityRole="header">
-            {t('body.title')}
-          </Text>
-          <Pressable
-            onPress={() => setAddOpen(true)} disabled={!consented}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('body.add')}
-            style={[styles.headerBtn, styles.headerRight]}>
-            <Ionicons name="add" size={28} color={theme.accentText} />
-          </Pressable>
-        </View>
-      </View>
+  const latest = points[points.length - 1];
+  const first = points[0];
+  const diff = latest && points.length > 1 ? Math.round((latest.value - first.value) * 10) / 10 : null;
+  const shortDate = (d: Date) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(d);
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.six }]}>
+  return (
+    <>
+      <Page
+        title={t('body.title')}
+        onBack={back}
+        footer={consented ? <Button label={t('body.add')} onPress={() => setAddOpen(true)} /> : undefined}>
         {account?.loaded && !consented ? <HealthConsentCard userId={userId} /> : null}
         {items === null ? (
           failed ? (
@@ -119,84 +98,57 @@ export default function BodyScreen() {
             <ActivityIndicator color={theme.ink2} style={styles.loader} />
           )
         ) : !items.length ? (
-          <View style={[styles.empty, { borderColor: theme.line }]}>
-            <Ionicons name="body-outline" size={30} color={theme.ink2} />
-            <Text tone="ink2" style={styles.center}>
-              {t('body.empty')}
-            </Text>
-            <Button label={t('body.add')} onPress={() => setAddOpen(true)} disabled={!consented} />
-          </View>
+          consented ? (
+            <Text tone="ink2">{t('body.empty')}</Text>
+          ) : null
         ) : (
           <>
-            <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-              <Text variant="heading">{t('body.chart')}</Text>
-              {available.length > 1 ? (
-                <View style={styles.chips}>
-                  {available.map((f) => {
-                    const on = f === current;
-                    return (
-                      <Pressable
-                        key={f}
-                        onPress={() => setField(f)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: on }}
-                        style={[styles.chip, { backgroundColor: on ? theme.ink : theme.surface2 }]}>
-                        <Text variant="label" style={{ color: on ? theme.bg : theme.ink2, fontFamily: Fonts.semibold }}>
-                          {t(`body.short.${f}`)}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ) : null}
-              {points.length >= 2 ? (
-                <ProgressChart points={points} lang={lang} label={t(`body.fields.${current}`)} />
-              ) : (
-                <Text tone="ink2">{t('body.fewPoints')}</Text>
-              )}
-            </View>
-
-            <Text variant="heading" accessibilityRole="header">
-              {t('body.history')}
-            </Text>
-            {items.map((m) => (
-              <Pressable
-                key={m.id}
-                onPress={() => setMenuFor(m)}
-                accessibilityRole="button"
-                style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-                <Text variant="bodyStrong" style={styles.capitalize}>
-                  {dateFmt.format(new Date(`${m.measured_on}T12:00:00`))}
+            {available.length > 1 ? (
+              <TextTabs items={available.map((f) => ({ key: f, label: t(`body.short.${f}`) }))} value={current} onChange={setField} />
+            ) : null}
+            {latest ? (
+              <View>
+                <Text variant="hero">
+                  {formatNumber(latest.value, lang, 1)} {unit(current)}
                 </Text>
-                <View style={styles.values}>
-                  {MEASURE_FIELDS.filter((f) => m[f] !== null).map((f) => (
-                    <View key={f} style={[styles.value, { backgroundColor: theme.surface2 }]}>
-                      <Text variant="caption" tone="ink2">
-                        {t(`body.short.${f}`)}
-                      </Text>
-                      <Text variant="bodyStrong">
-                        {formatNumber(m[f] as number, lang, 1)} {unit(f)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </Pressable>
-            ))}
+                <Text tone="ink2">
+                  {diff === null
+                    ? shortDate(latest.date)
+                    : t('body.since', {
+                        change: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${formatNumber(Math.abs(diff), lang, 1)} ${unit(current)}`,
+                        date: shortDate(first.date),
+                      })}
+                </Text>
+              </View>
+            ) : null}
+            {points.length >= 2 ? <ProgressChart points={points} lang={lang} label={t(`body.fields.${current}`)} /> : null}
+
+            <Rows title={t('body.history')}>
+              {items.slice(0, shown).map((m) => (
+                <Row
+                  key={m.id}
+                  label={dateFmt.format(new Date(`${m.measured_on}T12:00:00`))}
+                  hint={MEASURE_FIELDS.filter((f) => m[f] !== null)
+                    .map((f) => `${t(`body.short.${f}`)} ${formatNumber(m[f] as number, lang, 1)} ${unit(f)}`)
+                    .join(', ')}
+                  trailing={<Ionicons name="ellipsis-horizontal" size={20} color={theme.ink2} />}
+                  onPress={() => setMenuFor(m)}
+                />
+              ))}
+              {items.length > shown ? (
+                <Row label={t('exercises.detail.showMore')} tone="accentText" trailing={null} onPress={() => setShown((n) => n + PAGE)} />
+              ) : null}
+            </Rows>
           </>
         )}
-        <Text variant="caption" tone="ink2">
-          {t('body.healthNote')}
-        </Text>
-      </ScrollView>
+      </Page>
 
       {addOpen && userId ? (
         <AddSheet
           userId={userId}
           onClose={() => setAddOpen(false)}
           onAdded={(m) => {
-            setItems((list) =>
-              [...(list ?? []), m].sort((a, b) => b.measured_on.localeCompare(a.measured_on)),
-            );
+            setItems((list) => [...(list ?? []), m].sort((a, b) => b.measured_on.localeCompare(a.measured_on)));
             setAddOpen(false);
           }}
         />
@@ -205,7 +157,7 @@ export default function BodyScreen() {
       <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)}>
         <SheetAction label={t('body.delete')} icon="trash-outline" danger onPress={() => menuFor && remove(menuFor)} />
       </Sheet>
-    </View>
+    </>
   );
 }
 
@@ -264,27 +216,15 @@ function AddSheet({ userId, onClose, onAdded }: { userId: string; onClose: () =>
   return (
     <Sheet visible onClose={onClose} title={t('body.addTitle')}>
       <View style={styles.form}>
-        <View style={styles.dateRow}>
-          <Pressable onPress={() => shift(-1)} accessibilityRole="button" accessibilityLabel={t('body.prevDay')} style={[styles.dayBtn, { backgroundColor: theme.surface2 }]}>
-            <Ionicons name="chevron-back" size={20} color={theme.ink} />
-          </Pressable>
-          <Text variant="bodyStrong" style={[styles.flex, styles.center, styles.capitalize]}>
-            {isToday
+        <StepperNav
+          title={
+            isToday
               ? t('body.today')
-              : new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' }).format(day)}
-          </Text>
-          <Pressable
-            onPress={() => shift(1)}
-            disabled={isToday}
-            accessibilityRole="button"
-            accessibilityLabel={t('body.nextDay')}
-            style={[styles.dayBtn, { backgroundColor: theme.surface2, opacity: isToday ? 0.4 : 1 }]}>
-            <Ionicons name="chevron-forward" size={20} color={theme.ink} />
-          </Pressable>
-        </View>
-        <Text variant="caption" tone="ink2">
-          {t('body.optional')}
-        </Text>
+              : new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' }).format(day)
+          }
+          previous={{ label: t('body.prevDay'), onPress: () => shift(-1) }}
+          next={{ label: t('body.nextDay'), onPress: () => shift(1), disabled: isToday }}
+        />
         {MEASURE_FIELDS.map((f) => (
           <View key={f} style={styles.fieldRow}>
             <Text variant="label" style={styles.flex}>
@@ -315,32 +255,8 @@ function AddSheet({ userId, onClose, onAdded }: { userId: string; onClose: () =>
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  center: { textAlign: 'center' },
-  capitalize: { textTransform: 'capitalize' },
-  header: { borderBottomWidth: 1 },
-  headerInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: TouchTarget + 8,
-    paddingHorizontal: Spacing.two,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  headerBtn: { width: 56, minHeight: TouchTarget, justifyContent: 'center' },
-  headerRight: { alignItems: 'flex-end' },
-  headerTitle: { flex: 1, textAlign: 'center' },
-  content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   loader: { marginTop: Spacing.five },
-  empty: { alignItems: 'center', gap: Spacing.three, padding: Spacing.four, borderWidth: 1, borderStyle: 'dashed', borderRadius: Radius.lg },
-  card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.two },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { minHeight: 32, paddingHorizontal: 12, borderRadius: Radius.pill, justifyContent: 'center' },
-  values: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  value: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.sm },
-  form: { paddingHorizontal: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.two },
-  dateRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  dayBtn: { width: TouchTarget, height: TouchTarget, borderRadius: TouchTarget / 2, alignItems: 'center', justifyContent: 'center' },
+  form: { paddingHorizontal: PagePadding, gap: Spacing.two, paddingBottom: Spacing.two },
   fieldRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  input: { width: 96, height: 44, borderRadius: Radius.sm, textAlign: 'center', fontFamily: Fonts.displayBold, fontSize: 17 },
+  input: { width: 104, height: 46, borderRadius: Radius.md, textAlign: 'center', fontFamily: Fonts.displayBold, fontSize: 18 },
 });

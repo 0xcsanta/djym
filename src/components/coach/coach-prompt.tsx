@@ -1,13 +1,11 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { PagePadding, Spacing, TouchTarget } from '@/constants/theme';
 import { primeBeep } from '@/lib/beep';
 import { guidedMinutes, stretchSteps, warmupSteps, type GuidedKind } from '@/lib/guided';
 import { usePrefs } from '@/lib/prefs';
@@ -38,7 +36,6 @@ export function useOpenGuided() {
  */
 export function CoachPrompt({ kind, visible, zones, onClose }: { kind: GuidedKind; visible: boolean; zones: Zone[]; onClose: () => void }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const open = useOpenGuided();
   const region = regionOf(zones);
   const warmup = kind === 'warmup';
@@ -64,28 +61,29 @@ export function CoachPrompt({ kind, visible, zones, onClose }: { kind: GuidedKin
               {t('coach.prompt.chooseRegion')}
             </Text>
             {REGIONS.map((r) => (
-              <Button key={r} variant="secondary" label={`${t('coach.prompt.yes')}, ${t(`coach.prompt.regionIn.${r}`)}`} onPress={() => go(r)} />
+              <Button
+                key={r}
+                variant="secondary"
+                label={`${t('coach.prompt.yes')}, ${t(`coach.prompt.regionIn.${r}`)}`}
+                onPress={() => go(r)}
+              />
             ))}
           </View>
         ) : (
-          <Button
-            label={t('coach.prompt.yes')}
-            icon={<Ionicons name={warmup ? 'flame' : 'body'} size={20} color={theme.onPrimary} />}
-            onPress={() => go()}
-          />
+          <Button label={t('coach.prompt.yes')} onPress={() => go()} />
         )}
-        <Button variant={warmup && !region ? 'ghost' : 'secondary'} label={t('coach.prompt.no')} onPress={onClose} />
-        <Button
-          variant="ghost"
-          label={t('coach.prompt.never')}
+        <Button variant="ghost" label={t('coach.prompt.no')} onPress={onClose} />
+        <Pressable
+          accessibilityRole="button"
           onPress={() => {
             usePrefs.getState().setPrompt(warmup ? 'warmupPrompt' : 'stretchPrompt', false);
             onClose();
           }}
-        />
-        <Text variant="caption" tone="ink2" style={styles.center}>
-          {t('coach.prompt.neverHint')}
-        </Text>
+          style={({ pressed }) => [styles.never, pressed && { opacity: 0.6 }]}>
+          <Text variant="caption" tone="ink2" style={styles.center}>
+            {t('coach.prompt.never')}
+          </Text>
+        </Pressable>
       </View>
     </Sheet>
   );
@@ -112,7 +110,8 @@ export function RegionSheet({ kind, onClose }: { kind: GuidedKind | null; onClos
 }
 
 const styles = StyleSheet.create({
-  body: { gap: 12, paddingHorizontal: Spacing.three, paddingTop: Spacing.one },
+  body: { gap: 12, paddingHorizontal: PagePadding, paddingTop: Spacing.one },
+  never: { minHeight: TouchTarget, justifyContent: 'center' },
   regions: { gap: Spacing.two },
   center: { textAlign: 'center' },
 });

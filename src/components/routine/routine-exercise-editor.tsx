@@ -8,6 +8,7 @@ import { TechniqueSheet } from '@/components/coach/technique-sheet';
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
+import { IconButton } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
@@ -39,6 +40,9 @@ const SET_COL = 40;
 
 type Props = {
   exercise: DraftExercise;
+  /** déplié : on règle ses séries */
+  open: boolean;
+  onToggle: () => void;
   onChange: (fn: (ex: DraftExercise) => DraftExercise) => void;
   onRemove: () => void;
   onMove: (delta: -1 | 1) => void;
@@ -55,9 +59,11 @@ type Props = {
   onPartner: (partner: Partner, note: string) => void;
 };
 
-/** Un exercice dans l'éditeur de routine : repos, note et séries cibles. */
+/** Un exercice dans l'éditeur de routine : une ligne, qui s'ouvre sur ses séries cibles. */
 export function RoutineExerciseEditor({
   exercise,
+  open,
+  onToggle,
   onChange,
   onRemove,
   onMove,
@@ -87,9 +93,7 @@ export function RoutineExerciseEditor({
   const selected = exercise.sets.find((s) => s.key === typeFor);
 
   const labels = exercise.sets.map((s, i) =>
-    s.type !== 'normal'
-      ? t(`workout.setShort.${s.type}`)
-      : String(exercise.sets.slice(0, i + 1).filter((x) => x.type !== 'warmup').length),
+    s.type !== 'normal' ? t(`workout.setShort.${s.type}`) : String(exercise.sets.slice(0, i + 1).filter((x) => x.type !== 'warmup').length),
   );
 
   const updateSet = (key: string, fn: (s: DraftSet) => DraftSet) =>
@@ -102,123 +106,131 @@ export function RoutineExerciseEditor({
       return { ...ex, sets: [...ex.sets, newDraftSet('normal', last ? { ...last.values } : {})] };
     });
 
+  // « 3 séries de 8 », ou « 3 séries » si elles diffèrent
+  const work = exercise.sets.filter((s) => s.type !== 'warmup');
+  const reps = work[0]?.values.reps;
+  const summary =
+    reps && work.every((s) => s.values.reps === reps)
+      ? t('programs.sets', { sets: work.length, reps })
+      : t('today.sets', { count: work.length });
+
   return (
-    <View style={[styles.card, { borderColor: theme.line }]}>
-      <View style={styles.titleRow}>
+    <View style={[styles.item, { borderTopColor: theme.line }]}>
+      <View style={styles.head}>
         <Pressable
-          onPress={() => setInfoOpen(true)}
-          disabled={!lib}
+          onPress={onToggle}
           accessibilityRole="button"
-          accessibilityHint={t('exercise.details')}
-          style={styles.titlePress}>
-          {media.length ? <ExerciseAnimation urls={media} label="" animate={false} style={styles.thumb} /> : null}
-          <Text variant="heading" style={[styles.title, { color: theme.accentText }]} numberOfLines={2}>
+          aria-expanded={open}
+          style={({ pressed }) => [styles.headPress, pressed && { opacity: 0.6 }]}>
+          {open && media.length ? <ExerciseAnimation urls={media} label="" animate={false} style={styles.thumb} /> : null}
+          <Text variant={open ? 'heading' : 'bodyStrong'} style={styles.flex}>
             <MorphoMark slug={lib?.slug} marks={marks} size={16} />
             {name}
           </Text>
+          {open ? null : (
+            <>
+              <Text variant="label" tone="ink2">
+                {summary}
+              </Text>
+              <Ionicons name="chevron-down" size={18} color={theme.ink2} />
+            </>
+          )}
         </Pressable>
-        <Pressable
-          onPress={() => setMenuOpen(true)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('workout.exerciseMenu')}, ${name}`}
-          style={styles.iconBtn}>
-          <Ionicons name="ellipsis-vertical" size={20} color={theme.ink2} />
-        </Pressable>
+        {open ? (
+          <IconButton
+            icon="ellipsis-horizontal"
+            size={22}
+            label={`${t('workout.exerciseMenu')}, ${name}`}
+            onPress={() => setMenuOpen(true)}
+          />
+        ) : null}
       </View>
 
-      <View style={styles.chips}>
-        <Pressable onPress={() => setRestOpen(true)} accessibilityRole="button" style={[styles.chip, { backgroundColor: theme.surface2 }]}>
-          <Ionicons name="timer-outline" size={16} color={theme.ink} />
-          <Text variant="label">
-            {exercise.restSeconds ? `${t('workout.rest')} ${formatRest(exercise.restSeconds)}` : t('workout.restOff')}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => setShowNotes((v) => !v)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showNotes }}
-          style={[styles.chip, { backgroundColor: theme.surface2 }]}>
-          <Ionicons name="create-outline" size={16} color={theme.ink} />
-          <Text variant="label">{t('workout.note')}</Text>
-        </Pressable>
-      </View>
+      {open ? (
+        <>
+          <View style={styles.row}>
+            <View style={styles.setCell} />
+            {fields.map((f) => (
+              <Text key={f} variant="caption" tone="ink2" style={styles.headField}>
+                {t(`workout.fields.${f}`)}
+              </Text>
+            ))}
+          </View>
 
-      {showNotes || exercise.notes ? (
-        <TextInput
-          value={exercise.notes}
-          onChangeText={(v) => onChange((ex) => ({ ...ex, notes: v.slice(0, 500) }))}
-          placeholder={t('workout.notePlaceholder')}
-          placeholderTextColor={theme.ink2}
-          multiline
-          maxLength={500}
-          accessibilityLabel={t('workout.note')}
-          style={[styles.note, { color: theme.ink, backgroundColor: theme.input, minHeight: noteHeight(exercise.notes) }]}
-        />
-      ) : null}
-
-      <View style={styles.headRow}>
-        <Text variant="caption" tone="ink2" style={styles.headSet}>
-          {t('workout.set')}
-        </Text>
-        {fields.map((f) => (
-          <Text key={f} variant="caption" tone="ink2" style={styles.headField}>
-            {t(`workout.fields.${f}`)}
-          </Text>
-        ))}
-      </View>
-
-      {exercise.sets.map((s, i) => (
-        <View key={s.key} style={styles.row}>
-          <Pressable
-            onPress={() => setTypeFor(s.key)}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${t(`workout.setTypes.${s.type}`)}`}
-            style={styles.setCell}>
-            <Text
-              variant="heading"
-              style={[
-                styles.center,
-                {
-                  fontFamily: Fonts.displayBold,
-                  color: s.type === 'warmup' ? theme.warmup : s.type === 'normal' ? theme.ink : theme.danger,
-                },
-              ]}>
-              {labels[i]}
-            </Text>
-          </Pressable>
-          {fields.map((f: Field) => (
-            <TextInput
-              key={f}
-              value={s.values[f] ?? ''}
-              onChangeText={(v) =>
-                updateSet(s.key, (x) => ({ ...x, values: { ...x.values, [f]: v.replace(/[^0-9.,]/g, '').slice(0, 7) } }))
-              }
-              placeholder="–"
-              placeholderTextColor={theme.ink2}
-              keyboardType={f === 'reps' || f === 'seconds' ? 'number-pad' : 'decimal-pad'}
-              inputMode={f === 'reps' || f === 'seconds' ? 'numeric' : 'decimal'}
-              selectTextOnFocus
-              maxLength={7}
-              accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${t(`workout.fields.${f}`)}`}
-              style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
-            />
+          {exercise.sets.map((s, i) => (
+            <View key={s.key} style={styles.row}>
+              <Pressable
+                onPress={() => setTypeFor(s.key)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${t(`workout.setTypes.${s.type}`)}`}
+                style={[styles.setCell, styles.setPress]}>
+                <Text
+                  variant="heading"
+                  style={[
+                    styles.center,
+                    {
+                      fontFamily: Fonts.displayBold,
+                      color: s.type === 'warmup' ? theme.warmup : s.type === 'normal' ? theme.ink : theme.danger,
+                    },
+                  ]}>
+                  {labels[i]}
+                </Text>
+              </Pressable>
+              {fields.map((f: Field) => (
+                <TextInput
+                  key={f}
+                  value={s.values[f] ?? ''}
+                  onChangeText={(v) =>
+                    updateSet(s.key, (x) => ({ ...x, values: { ...x.values, [f]: v.replace(/[^0-9.,]/g, '').slice(0, 7) } }))
+                  }
+                  placeholder="–"
+                  placeholderTextColor={theme.ink2}
+                  keyboardType={f === 'reps' || f === 'seconds' ? 'number-pad' : 'decimal-pad'}
+                  inputMode={f === 'reps' || f === 'seconds' ? 'numeric' : 'decimal'}
+                  selectTextOnFocus
+                  maxLength={7}
+                  accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${t(`workout.fields.${f}`)}`}
+                  style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
+                />
+              ))}
+            </View>
           ))}
-        </View>
-      ))}
 
-      <Pressable
-        onPress={addSet}
-        disabled={exercise.sets.length >= MAX_ROUTINE_SETS}
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          styles.addSet,
-          { backgroundColor: theme.surface2, opacity: exercise.sets.length >= MAX_ROUTINE_SETS ? 0.5 : pressed ? 0.8 : 1 },
-        ]}>
-        <Ionicons name="add" size={20} color={theme.ink} />
-        <Text variant="bodyStrong">{t('workout.addSet')}</Text>
-      </Pressable>
+          <View style={styles.links}>
+            <Pressable
+              onPress={addSet}
+              disabled={exercise.sets.length >= MAX_ROUTINE_SETS}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.link, { opacity: exercise.sets.length >= MAX_ROUTINE_SETS ? 0.4 : pressed ? 0.6 : 1 }]}>
+              <Text variant="label" tone="accentText" style={styles.strong}>
+                {t('workout.addSet')}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setRestOpen(true)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+              <Text variant="label" tone="ink2">
+                {exercise.restSeconds ? t('workout.restOf', { time: formatRest(exercise.restSeconds) }) : t('workout.restOff')}
+              </Text>
+            </Pressable>
+          </View>
+
+          {showNotes || exercise.notes ? (
+            <TextInput
+              value={exercise.notes}
+              onChangeText={(v) => onChange((ex) => ({ ...ex, notes: v.slice(0, 500) }))}
+              placeholder={t('workout.notePlaceholder')}
+              placeholderTextColor={theme.ink2}
+              multiline
+              maxLength={500}
+              accessibilityLabel={t('workout.note')}
+              style={[styles.note, { color: theme.ink, backgroundColor: theme.input, minHeight: noteHeight(exercise.notes) }]}
+            />
+          ) : null}
+        </>
+      ) : null}
 
       <Sheet visible={!!selected} onClose={() => setTypeFor(null)} title={t('workout.setTypeTitle')}>
         {SET_TYPES.map((type) => (
@@ -272,6 +284,16 @@ export function RoutineExerciseEditor({
             }}
           />
         ) : null}
+        {exercise.notes ? null : (
+          <SheetAction
+            label={t(showNotes ? 'workout.noteHide' : 'workout.noteAdd')}
+            icon="create-outline"
+            onPress={() => {
+              setMenuOpen(false);
+              setShowNotes((v) => !v);
+            }}
+          />
+        )}
         {lib && techniquesFor(tracking).length ? (
           <SheetAction
             label={t('coach.techniques.add')}
@@ -361,49 +383,36 @@ export function RoutineExerciseEditor({
 }
 
 const styles = StyleSheet.create({
-  card: { paddingVertical: Spacing.three, borderBottomWidth: 1 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.three, paddingRight: Spacing.two },
-  titlePress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TouchTarget },
-  thumb: { width: 44, height: 44, borderRadius: Radius.sm },
-  title: { flex: 1, fontFamily: Fonts.bold },
-  iconBtn: { width: TouchTarget, height: TouchTarget, alignItems: 'center', justifyContent: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: 4 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 10, borderRadius: Radius.sm },
-  note: {
-    marginHorizontal: Spacing.three,
-    marginTop: Spacing.two,
-    borderRadius: Radius.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontFamily: Fonts.regular,
-    fontSize: 15,
-    minHeight: 44,
-  },
-  headRow: { flexDirection: 'row', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: Spacing.three, paddingBottom: 2 },
-  headSet: { width: SET_COL, textAlign: 'center' },
+  flex: { flex: 1 },
+  item: { borderTopWidth: 1 },
+  head: { flexDirection: 'row', alignItems: 'center' },
+  headPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingVertical: 6 },
+  thumb: { width: 48, height: 60 },
   headField: { flex: 1, textAlign: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: 5 },
-  setCell: { width: SET_COL, minHeight: 40, justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 4 },
+  setCell: { width: SET_COL, minHeight: 20, justifyContent: 'center' },
+  setPress: { minHeight: TouchTarget },
   center: { textAlign: 'center' },
+  strong: { fontFamily: Fonts.semibold },
   input: {
     // sur le web, un champ a une largeur minimale qui ferait sortir la dernière colonne de l'écran
     minWidth: 0,
     flex: 1,
-    height: 42,
-    borderRadius: Radius.sm + 1,
+    height: TouchTarget,
+    borderRadius: Radius.md,
     textAlign: 'center',
     fontFamily: Fonts.displayBold,
     fontSize: 18,
     paddingVertical: 0,
   },
-  addSet: {
-    marginHorizontal: Spacing.three,
-    marginTop: Spacing.two,
-    minHeight: TouchTarget,
-    borderRadius: Radius.md - 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
+  links: { flexDirection: 'row', justifyContent: 'space-between' },
+  link: { minHeight: TouchTarget, justifyContent: 'center' },
+  note: {
+    marginBottom: Spacing.three,
+    borderRadius: Radius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontFamily: Fonts.regular,
+    fontSize: 15,
   },
 });

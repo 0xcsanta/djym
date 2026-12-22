@@ -182,7 +182,8 @@ export function previousValues(history: ExerciseHistory | undefined, index: numb
   return v;
 }
 
-function isComplete(values: Values, tracking: Tracking): boolean {
+/** Assez de valeurs pour compter comme une série faite. */
+export function isComplete(values: Values, tracking: Tracking): boolean {
   const n = (f: Field) => parseNumber(values[f]);
   switch (tracking) {
     case 'weight_reps':

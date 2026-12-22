@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { TechniqueInfo } from '@/components/coach/technique-info';
+import { TechniqueInfo, useTechniqueGoals } from '@/components/coach/technique-info';
 import { useMorphoMarks } from '@/components/morphology/recommended';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
-import { Spacing } from '@/constants/theme';
+import { PagePadding, Spacing } from '@/constants/theme';
 import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { exerciseName, useExerciseLibrary, type LibraryExercise } from '@/lib/exercises';
@@ -35,6 +35,7 @@ export function TechniqueSheet({ visible, onClose, exercise, notes, usedIds, onA
   const library = useExerciseLibrary((s) => s.exercises);
   const equipment = useUserAccount(useAuth().session?.user.id)?.equipment;
   const marks = useMorphoMarks();
+  const goals = useTechniqueGoals();
   const list = techniquesFor(exercise.tracking);
   const technique = list.find((x) => x.id === openId);
   const applied = !!technique?.note && notes.includes(technique.note[lang]);
@@ -69,7 +70,7 @@ export function TechniqueSheet({ visible, onClose, exercise, notes, usedIds, onA
               </Text>
               <View style={styles.partners}>
                 {partners.map((p) => (
-                  <SheetAction key={p.exercise.id} icon="add-circle-outline" label={exerciseName(p.exercise, lang)} onPress={() => choose(p)} />
+                  <SheetAction key={p.exercise.id} label={exerciseName(p.exercise, lang)} onPress={() => choose(p)} />
                 ))}
               </View>
             </View>
@@ -86,22 +87,14 @@ export function TechniqueSheet({ visible, onClose, exercise, notes, usedIds, onA
           <Button variant="ghost" label={t('coach.techniques.back')} onPress={() => setOpenId(null)} />
         </View>
       ) : (
-        list.map((x) => (
-          <SheetAction
-            key={x.id}
-            icon={x.icon}
-            label={pick(x.name, lang)}
-            hint={x.goals.map((g) => t(`coach.techniques.goals.${g}`)).join(' · ')}
-            onPress={() => setOpenId(x.id)}
-          />
-        ))
+        list.map((x) => <SheetAction key={x.id} label={pick(x.name, lang)} hint={goals(x)} onPress={() => setOpenId(x.id)} />)
       )}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingTop: Spacing.one },
+  body: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingTop: Spacing.one },
   // SheetAction a déjà sa marge
-  partners: { marginHorizontal: -Spacing.three },
+  partners: { marginHorizontal: -PagePadding },
 });

@@ -1,17 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { Wordmark } from '@/components/brand/wordmark';
 import { MorphoConsent } from '@/components/morphology/morpho-consent';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { GlassCard, ScreenGlow } from '@/components/ui/glass';
+import { Choices } from '@/components/ui/choices';
+import { Row, Rows } from '@/components/ui/list';
+import { IconButton } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Fonts, MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Barbell } from '@/components/workout/barbell';
+import { MaxContentWidth, PagePadding, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   EQUIPMENTS,
@@ -36,11 +40,6 @@ import { parseNumber } from '@/lib/workout-math';
 
 type Step = 'welcome' | 'goal' | 'experience' | 'days' | 'equipment' | 'consent' | 'body' | 'morpho' | 'done';
 const DAYS = [2, 3, 4, 5, 6];
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
-const GOAL_ICON: Record<TrainingGoal, IconName> = { strength: 'barbell', hypertrophy: 'body', endurance: 'repeat' };
-const EQUIPMENT_ICON: Record<Equipment, IconName> = { gym: 'business', home: 'home', bodyweight: 'walk' };
-const EXPERIENCE_ICON: Record<Experience, IconName> = { beginner: 'leaf', intermediate: 'trending-up', advanced: 'flame' };
 
 /**
  * Questions de départ, juste après l'inscription (ou depuis le profil avec ?edit=1) :
@@ -179,8 +178,8 @@ export default function OnboardingScreen() {
       case 'welcome':
         return (
           <>
-            <View style={[styles.logo, { backgroundColor: theme.primary }]}>
-              <Ionicons name="barbell" size={34} color={theme.onPrimary} />
+            <View style={styles.brand}>
+              <Wordmark />
             </View>
             <Title title={t('onboarding.welcomeTitle')} hint={t('onboarding.welcomeHint')} />
             <Checkbox
@@ -209,126 +208,76 @@ export default function OnboardingScreen() {
         return (
           <>
             <Title title={t('onboarding.goalTitle')} hint={t('onboarding.goalHint')} />
-            {TRAINING_GOALS.map((g) => (
-              <Choice
-                key={g}
-                icon={GOAL_ICON[g]}
-                title={t(`profile.trainingGoalShort.${g}`)}
-                hint={t(`onboarding.goals.${g}`)}
-                selected={goal === g}
-                onPress={() => setGoal(g)}
-              />
-            ))}
+            <Options
+              items={TRAINING_GOALS.map((g) => ({ key: g, label: t(`profile.trainingGoalShort.${g}`), hint: t(`onboarding.goals.${g}`) }))}
+              value={goal}
+              onChange={setGoal}
+            />
           </>
         );
       case 'experience':
         return (
           <>
             <Title title={t('onboarding.experienceTitle')} />
-            {EXPERIENCES.map((x) => (
-              <Choice
-                key={x}
-                icon={EXPERIENCE_ICON[x]}
-                title={t(`onboarding.experiences.${x}`)}
-                hint={t(`onboarding.experienceHints.${x}`)}
-                selected={experience === x}
-                onPress={() => setExperience(x)}
-              />
-            ))}
+            <Options
+              items={EXPERIENCES.map((x) => ({
+                key: x,
+                label: t(`onboarding.experiences.${x}`),
+                hint: t(`onboarding.experienceHints.${x}`),
+              }))}
+              value={experience}
+              onChange={setExperience}
+            />
           </>
         );
       case 'days':
         return (
           <>
             <Title title={t('onboarding.daysTitle')} hint={t('onboarding.daysHint')} />
-            <View style={styles.chips}>
-              {DAYS.map((d) => {
-                const on = d === days;
-                return (
-                  <Pressable
-                    key={d}
-                    onPress={() => setDays(d)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={t('home.goalOption', { count: d })}
-                    style={[
-                      styles.dayChip,
-                      { backgroundColor: on ? theme.primary : theme.surface2, borderColor: on ? theme.primary : theme.line },
-                    ]}>
-                    <Text variant="title" style={{ color: on ? theme.onPrimary : theme.ink }}>
-                      {d}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Text tone="ink2" style={styles.center}>
-              {t('home.goalOption', { count: days })}
-            </Text>
+            <Options
+              items={DAYS.map((d) => ({ key: String(d), label: t('today.goalOption', { count: d }) }))}
+              value={String(days)}
+              onChange={(d) => setDays(Number(d))}
+            />
           </>
         );
       case 'equipment':
         return (
           <>
             <Title title={t('onboarding.equipmentTitle')} />
-            {EQUIPMENTS.map((x) => (
-              <Choice
-                key={x}
-                icon={EQUIPMENT_ICON[x]}
-                title={t(`onboarding.equipments.${x}`)}
-                hint={t(`onboarding.equipmentHints.${x}`)}
-                selected={equipment === x}
-                onPress={() => setEquipment(x)}
-              />
-            ))}
+            <Options
+              items={EQUIPMENTS.map((x) => ({
+                key: x,
+                label: t(`onboarding.equipments.${x}`),
+                hint: t(`onboarding.equipmentHints.${x}`),
+              }))}
+              value={equipment}
+              onChange={setEquipment}
+            />
           </>
         );
       case 'consent':
         return (
           <>
-            <View style={[styles.logo, { backgroundColor: theme.surface2 }]}>
-              <Ionicons name="shield-checkmark" size={32} color={theme.accentText} />
-            </View>
             <Title title={t('consent.title')} hint={t('consent.intro')} />
-            <GlassCard style={styles.consentCard}>
-              {(['what', 'why', 'where', 'withdrawInfo'] as const).map((k) => (
-                <View key={k} style={styles.consentRow}>
-                  <Ionicons name="checkmark-circle" size={18} color={theme.accentText} />
-                  <Text tone="ink2" style={styles.flex}>
-                    {t(`consent.${k}`)}
-                  </Text>
-                </View>
-              ))}
-            </GlassCard>
-            <Text variant="caption" tone="ink2">
-              {t('consent.optional')}
-            </Text>
+            {(['what', 'why', 'where', 'withdrawInfo'] as const).map((k) => (
+              <Text key={k} tone="ink2">
+                {t(`consent.${k}`)}
+              </Text>
+            ))}
+            <Text>{t('consent.optional')}</Text>
           </>
         );
       case 'body':
         return consent ? (
           <>
             <Title title={t('onboarding.bodyTitle')} hint={t('onboarding.bodyHint')} />
-            <Text variant="label" tone="ink2">
-              {t('onboarding.sex')}
-            </Text>
-            <View style={styles.segment}>
-              {SEXES.map((x) => {
-                const on = x === sex;
-                return (
-                  <Pressable
-                    key={x}
-                    onPress={() => setSex(on ? null : x)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    style={[styles.segmentItem, { backgroundColor: on ? theme.primary : theme.surface2 }]}>
-                    <Text variant="label" style={{ color: on ? theme.onPrimary : theme.ink, fontFamily: Fonts.semibold }}>
-                      {t(`onboarding.sexes.${x}`)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Choices
+              label={t('onboarding.sex')}
+              items={SEXES.map((x) => ({ key: x, label: t(`onboarding.sexes.${x}`) }))}
+              selected={(x) => x === sex}
+              onSelect={(x) => setSex(x === sex ? null : x)}
+            />
             <TextField
               label={t('onboarding.birthYear')}
               placeholder="1998"
@@ -368,20 +317,15 @@ export default function OnboardingScreen() {
       case 'morpho':
         return (
           <>
-            <View style={[styles.logo, { backgroundColor: theme.surface2 }]}>
-              <Ionicons name="star" size={32} color={theme.accentText} />
-            </View>
             <Title title={t('morpho.onboarding.title')} hint={t('morpho.onboarding.hint')} />
-            <GlassCard style={styles.consentCard}>
-              <MorphoConsent
-                agreed={morphoAgreed}
-                missing={morphoMissing}
-                onChange={(v) => {
-                  setMorphoAgreed(v);
-                  if (v) setMorphoMissing(false);
-                }}
-              />
-            </GlassCard>
+            <MorphoConsent
+              agreed={morphoAgreed}
+              missing={morphoMissing}
+              onChange={(v) => {
+                setMorphoAgreed(v);
+                if (v) setMorphoMissing(false);
+              }}
+            />
             <Text variant="caption" tone="ink2">
               {t('morpho.onboarding.where')}
             </Text>
@@ -390,21 +334,16 @@ export default function OnboardingScreen() {
       case 'done':
         return (
           <>
-            <View style={[styles.logo, { backgroundColor: theme.primary }]}>
-              <Ionicons name="sparkles" size={32} color={theme.onPrimary} />
-            </View>
+            <Barbell plates={[25, 20, 15, 10]} />
             <Title title={t('onboarding.doneTitle')} hint={t('onboarding.doneHint')} />
             {program ? (
-              <GlassCard style={styles.programCard}>
-                <Text variant="caption" tone="accentText" style={styles.upper}>
-                  {t('onboarding.recommended')}
-                </Text>
-                <Text variant="title">{pick(program.name, lang)}</Text>
+              <View style={styles.program}>
+                <Text variant="heading">{pick(program.name, lang)}</Text>
                 <Text tone="ink2">{pick(program.summary, lang)}</Text>
-                <Text variant="caption" tone="ink2">
-                  {t('programs.days', { count: program.days })} · {t('programs.minutes', { count: program.minutes })}
+                <Text tone="ink2">
+                  {t('programs.days', { count: program.days })}, {t('programs.minutes', { count: program.minutes })}
                 </Text>
-              </GlassCard>
+              </View>
             ) : null}
           </>
         );
@@ -463,21 +402,12 @@ export default function OnboardingScreen() {
 
   return (
     <KeyboardAvoidingView style={[styles.flex, { backgroundColor: theme.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScreenGlow />
       <View style={[styles.top, { paddingTop: insets.top + Spacing.two }]}>
-        <Pressable
-          onPress={back}
-          disabled={!canBack}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('body.back')}
-          style={[styles.backBtn, { opacity: canBack ? 1 : 0 }]}>
-          <Ionicons name="chevron-back" size={26} color={theme.accentText} />
-        </Pressable>
+        {canBack ? <IconButton icon="chevron-back" label={t('common.back')} onPress={back} /> : <View style={styles.side} />}
         <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
           <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: theme.primary }]} />
         </View>
-        <View style={styles.backBtn} />
+        <View style={styles.side} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {body}
@@ -495,7 +425,7 @@ export default function OnboardingScreen() {
 function Title({ title, hint }: { title: string; hint?: string }) {
   return (
     <View style={styles.title}>
-      <Text variant="title" accessibilityRole="header">
+      <Text variant="display" accessibilityRole="header">
         {title}
       </Text>
       {hint ? <Text tone="ink2">{hint}</Text> : null}
@@ -503,42 +433,39 @@ function Title({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
-function Choice({
-  icon,
-  title,
-  hint,
-  selected,
-  onPress,
+/** Une réponse par ligne, la coche montre celle qui est choisie. */
+function Options<T extends string>({
+  items,
+  value,
+  onChange,
 }: {
-  icon: IconName;
-  title: string;
-  hint: string;
-  selected: boolean;
-  onPress: () => void;
+  items: { key: T; label: string; hint?: string }[];
+  value: T;
+  onChange: (key: T) => void;
 }) {
   const theme = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }}>
-      <GlassCard style={[styles.choice, { borderColor: selected ? theme.primary : theme.glassLine }]}>
-        <View style={[styles.choiceIcon, { backgroundColor: selected ? theme.primary : theme.surface2 }]}>
-          <Ionicons name={icon} size={22} color={selected ? theme.onPrimary : theme.accentText} />
-        </View>
-        <View style={styles.flex}>
-          <Text variant="bodyStrong">{title}</Text>
-          <Text variant="caption" tone="ink2">
-            {hint}
-          </Text>
-        </View>
-        <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={22} color={selected ? theme.accentText : theme.ink2} />
-      </GlassCard>
-    </Pressable>
+    <View accessibilityRole="radiogroup">
+      <Rows>
+        {items.map((it) => (
+          <Row
+            key={it.key}
+            label={it.label}
+            hint={it.hint}
+            role="radio"
+            checked={it.key === value}
+            tone={it.key === value ? 'accentText' : 'ink'}
+            trailing={<Ionicons name="checkmark" size={24} color={theme.accentText} style={{ opacity: it.key === value ? 1 : 0 }} />}
+            onPress={() => onChange(it.key)}
+          />
+        ))}
+      </Rows>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  center: { textAlign: 'center' },
-  upper: { textTransform: 'uppercase', letterSpacing: 0.8, fontFamily: Fonts.bold },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -548,32 +475,25 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  backBtn: { width: TouchTarget, height: TouchTarget, alignItems: 'center', justifyContent: 'center' },
-  track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3 },
+  side: { width: TouchTarget, height: TouchTarget },
+  track: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2 },
   content: {
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    padding: Spacing.three,
+    paddingHorizontal: PagePadding,
     paddingTop: Spacing.four,
+    paddingBottom: Spacing.four,
     gap: Spacing.three,
   },
-  logo: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  brand: { paddingVertical: Spacing.four },
   title: { gap: Spacing.two },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1.5 },
-  choiceIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  chips: { flexDirection: 'row', gap: Spacing.two, justifyContent: 'center' },
-  dayChip: { width: 56, height: 64, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  consentCard: { gap: 12, padding: 16 },
-  consentRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  segment: { flexDirection: 'row', gap: Spacing.two },
-  segmentItem: { flex: 1, minHeight: TouchTarget, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
   pair: { flexDirection: 'row', gap: Spacing.three },
-  programCard: { gap: Spacing.two, padding: 18 },
+  program: { gap: Spacing.one },
   footer: {
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: PagePadding,
     paddingTop: Spacing.two,
     width: '100%',
     maxWidth: MaxContentWidth,

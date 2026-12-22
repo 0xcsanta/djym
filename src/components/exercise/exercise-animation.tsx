@@ -1,24 +1,30 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { Radius } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
   urls: string[];
   label: string;
   /** false : première image fixe (vignettes) */
   animate?: boolean;
+  /** backgroundColor à préciser si le dessin est posé sur autre chose que le fond de la page */
   style?: StyleProp<ViewStyle>;
 };
 
+/** Web : dessin noir sur blanc affiché en clair sur le fond de la page. Ailleurs, la carte reste blanche. */
+const INVERT = Platform.OS === 'web';
+const inverted = { filter: 'invert(1)', mixBlendMode: 'screen' } as unknown as ImageStyle;
+
 /**
  * Mini-animation d'un exercice : les deux positions (départ, effort) en alternance.
- * Les dessins sont noir sur blanc : la carte reste blanche, même en mode sombre.
  * Si l'utilisateur a demandé moins d'animations dans ses réglages, on montre la position d'effort, fixe.
  */
 export function ExerciseAnimation({ urls, label, animate = true, style }: Props) {
+  const theme = useTheme();
   const reduceMotion = useReducedMotion();
   const moving = animate && !reduceMotion && urls.length > 1;
   const [frame, setFrame] = useState(0);
@@ -34,7 +40,7 @@ export function ExerciseAnimation({ urls, label, animate = true, style }: Props)
 
   return (
     <View
-      style={[styles.card, style]}
+      style={[styles.box, { backgroundColor: INVERT ? theme.bg : '#FFFFFF' }, INVERT ? style : [style, styles.white]]}
       accessible={!!label}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label || undefined}
@@ -46,7 +52,7 @@ export function ExerciseAnimation({ urls, label, animate = true, style }: Props)
           contentFit="contain"
           cachePolicy="memory-disk"
           transition={0}
-          style={[StyleSheet.absoluteFill, styles.image, { opacity: i === shown ? 1 : 0 }]}
+          style={[StyleSheet.absoluteFill, INVERT ? inverted : styles.image, { opacity: i === shown ? 1 : 0 }]}
         />
       ))}
     </View>
@@ -54,6 +60,7 @@ export function ExerciseAnimation({ urls, label, animate = true, style }: Props)
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#FFFFFF', borderRadius: Radius.md, overflow: 'hidden' },
+  box: { borderRadius: Radius.md, overflow: 'hidden' },
+  white: { backgroundColor: '#FFFFFF' },
   image: { margin: 6 },
 });

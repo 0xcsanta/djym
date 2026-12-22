@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchLabelRemaining, plausible, readLabelPhoto, type Per100 } from '@/lib/nutrition';
 import { parseNum } from '@/lib/parse-num';
@@ -23,7 +22,12 @@ export function LabelMode({ lang, initial, onDone }: { lang: 'fr' | 'en'; initia
   const { t } = useTranslation();
   const theme = useTheme();
   const [name, setName] = useState(initial?.name ?? '');
-  const [vals, setVals] = useState({ kcal: str(initial?.kcal), protein: str(initial?.protein), carbs: str(initial?.carbs), fat: str(initial?.fat) });
+  const [vals, setVals] = useState({
+    kcal: str(initial?.kcal),
+    protein: str(initial?.protein),
+    carbs: str(initial?.carbs),
+    fat: str(initial?.fat),
+  });
   const [serving, setServing] = useState(initial?.grams ?? 100);
   // null = quota inconnu (hors ligne) : on garde la saisie à la main, sans proposer la photo
   const [left, setLeft] = useState<number | null>(null);
@@ -80,26 +84,13 @@ export function LabelMode({ lang, initial, onDone }: { lang: 'fr' | 'en'; initia
           <Text tone="ink2">{t('nutrition.label.reading')}</Text>
         </View>
       ) : state === 'read' ? (
-        <View style={[styles.box, { backgroundColor: theme.surface2 }]}>
-          <Ionicons name="sparkles-outline" size={18} color={theme.accentText} />
-          <Text variant="caption" style={styles.flex} accessibilityLiveRegion="polite">
-            {t('nutrition.label.check')}
-          </Text>
-        </View>
+        <Text accessibilityLiveRegion="polite">{t('nutrition.label.check')}</Text>
       ) : left ? (
         <>
-          <View style={[styles.box, { backgroundColor: theme.surface2 }]}>
-            <Ionicons name="shield-checkmark-outline" size={18} color={theme.ink2} />
-            <Text variant="caption" tone="ink2" style={styles.flex}>
-              {t('nutrition.label.privacy')}
-            </Text>
-          </View>
-          <Button
-            variant="secondary"
-            label={t('nutrition.label.camera')}
-            icon={<Ionicons name="camera" size={20} color={theme.ink} />}
-            onPress={() => read('camera')}
-          />
+          <Text variant="caption" tone="ink2">
+            {t('nutrition.label.privacy')}
+          </Text>
+          <Button variant="secondary" label={t('nutrition.label.camera')} onPress={() => read('camera')} />
           <Button variant="ghost" label={t('nutrition.ai.library')} onPress={() => read('library')} />
         </>
       ) : left === 0 ? (
@@ -150,6 +141,5 @@ export function LabelMode({ lang, initial, onDone }: { lang: 'fr' | 'en'; initia
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: Spacing.two },
-  box: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: Radius.md, alignItems: 'flex-start' },
   busy: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', minHeight: 56 },
 });

@@ -4,13 +4,10 @@
  */
 export const morphoFr = {
   title: 'Ta morphologie',
-  back: 'Retour',
   entry: 'Morphologie et exercices',
-  entryHint: 'Longueur des bras, des cuisses, des clavicules : ce que ça change pour toi.',
   entryDone: 'Voir',
 
   intro: {
-    title: 'Des exercices choisis pour ton corps',
     body: 'Deux personnes de même taille n’ont pas les mêmes leviers. Des cuisses longues changent le squat, des avant-bras longs changent le curl. djym repère tes proportions et t’explique quoi régler.',
     points: {
       private: 'La photo est analysée sur ton téléphone. Elle n’est ni envoyée, ni enregistrée.',
@@ -25,7 +22,6 @@ export const morphoFr = {
   },
 
   guide: {
-    title: 'La photo',
     steps: {
       place: 'Pose le téléphone à hauteur de hanche, bien vertical, à environ 3 mètres. Utilise le retardateur ou demande à quelqu’un.',
       stand: 'Tiens-toi droit, de face, pieds sous les hanches, bras tendus légèrement écartés du corps.',
@@ -78,7 +74,6 @@ export const morphoFr = {
     small: 'Tu es trop loin ou la photo est trop petite. Rapproche-toi en restant visible en entier.',
     unstable: 'La mesure n’est pas assez stable sur cette photo. Essaie avec un fond simple et plus de lumière.',
   },
-  retry: 'Refaire une photo',
 
   profile: {
     title: 'Ton profil',
@@ -97,7 +92,6 @@ export const morphoFr = {
   tests: {
     title: 'Les petits tests',
     hint: 'Une photo ne montre pas tout. Ces tests prennent une minute chacun et sont facultatifs.',
-    progress: '{{done}} sur {{total}}',
   },
 
   traits: {
@@ -241,9 +235,7 @@ export const morphoFr = {
     empty: 'Rien de particulier ne ressort de ton profil. Bonne nouvelle : les réglages classiques te vont, choisis les exercices que tu aimes.',
     neutral: 'Rien à changer pour : {{list}}.',
     toTry: 'À essayer',
-    more: 'Pourquoi et comment',
-    less: 'Réduire',
-    how: 'Comment régler',
+    start: 'Ajoute une photo ou remplis tes proportions pour voir les exercices qui te conviennent.',
   },
   verdicts: { good: 'À l’aise', mixed: 'Du pour et du contre', adapt: 'À adapter', neutral: 'À savoir' },
   evidence: {

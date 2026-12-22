@@ -1,13 +1,11 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useMorphoMarks } from '@/components/morphology/recommended';
 import { Text } from '@/components/ui/text';
-import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Fonts, Spacing, TouchTarget } from '@/constants/theme';
 import { useRecentLoads } from '@/hooks/use-recent-loads';
-import { useTheme } from '@/hooks/use-theme';
 import { useUserAccount } from '@/lib/account';
 import { useExerciseLibrary } from '@/lib/exercises';
 import { recovery } from '@/lib/muscle-load';
@@ -18,7 +16,6 @@ import { picksFor, type Zone } from '@/lib/zones';
 /** Pendant la séance : ce que le mode « point faible » a changé, ou une série de 100 si le muscle n'est pas prévu. */
 export function WeakPointBanner({ workout, zones }: { workout: ActiveWorkout; zones: Zone[] }) {
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
   const started = new Date(workout.startedAt).getTime();
   const weak = useUserWeakPoint(workout.userId);
   const status = weakStatus(weak, started);
@@ -43,9 +40,8 @@ export function WeakPointBanner({ workout, zones }: { workout: ActiveWorkout; zo
   if (!change && !pick) return null;
 
   return (
-    <View style={[styles.banner, { backgroundColor: theme.surface2 }]}>
-      <Ionicons name="trending-up-outline" size={18} color={theme.accentText} />
-      <Text variant="caption" tone="ink2" style={styles.flex}>
+    <View style={styles.banner}>
+      <Text variant="label" tone="ink2" style={styles.flex}>
         {change
           ? change.removed
             ? t('coach.weak.banner', { zone: name, added: change.added, removed: change.removed })
@@ -68,15 +64,6 @@ export function WeakPointBanner({ workout, zones }: { workout: ActiveWorkout; zo
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginHorizontal: Spacing.three,
-    marginTop: Spacing.two,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: Radius.md,
-  },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingTop: 12 },
   add: { minHeight: TouchTarget, justifyContent: 'center' },
 });

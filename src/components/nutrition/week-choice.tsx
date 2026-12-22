@@ -1,18 +1,18 @@
-import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Choice } from '@/components/coach/choice';
-import { Spacing } from '@/constants/theme';
+import { TextTabs } from '@/components/ui/tabs';
 
 /** Cette semaine / semaine prochaine. */
 export function WeekChoice({ next, onChange }: { next: boolean; onChange: (next: boolean) => void }) {
   const { t } = useTranslation();
   return (
-    <View style={styles.row}>
-      <Choice label={t('nutrition.plan.thisWeek')} selected={!next} onPress={() => onChange(false)} />
-      <Choice label={t('nutrition.plan.nextWeek')} selected={next} onPress={() => onChange(true)} />
-    </View>
+    <TextTabs
+      items={[
+        { key: 'this', label: t('nutrition.plan.thisWeek') },
+        { key: 'next', label: t('nutrition.plan.nextWeek') },
+      ]}
+      value={next ? 'next' : 'this'}
+      onChange={(k) => onChange(k === 'next')}
+    />
   );
 }
-
-const styles = StyleSheet.create({ row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two } });

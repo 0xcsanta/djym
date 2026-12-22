@@ -581,6 +581,18 @@ export function repRange(item: Item): string | null {
   return max && max !== min ? `${min}–${max}` : String(min);
 }
 
+/** Nom complet, quand la personne a déjà une routine « Push » : « Push (PPL) ». */
+const fullName = (p: Program, name: string) => `${name} (${p.short})`;
+
+/** Les routines du programme sont-elles déjà dans la liste ? (« PPL · Push » : anciens noms) */
+export function hasProgram(p: Program, routines: { name: string }[], lang: string): boolean {
+  const names = new Set(routines.map((r) => r.name));
+  return p.routines.every((r) => {
+    const name = pick(r.name, lang);
+    return [name, fullName(p, name), `${p.short} · ${name}`].some((n) => names.has(n));
+  });
+}
+
 /**
  * Transforme les séances d'un programme en routines prêtes à enregistrer.
  * Un exercice absent de la bibliothèque est ignoré (la routine reste utilisable).
@@ -590,12 +602,14 @@ export function programToRoutines(
   library: LibraryExercise[],
   lang: string,
   rangeNote: (range: string) => string,
+  /** noms déjà pris */
+  taken: string[] = [],
 ): Routine[] {
   const bySlug = new Map(library.filter((e) => e.slug).map((e) => [e.slug as string, e]));
   return program.routines
     .map((r): Routine => ({
       id: randomUUID(),
-      name: `${program.short} · ${pick(r.name, lang)}`.slice(0, 80),
+      name: (taken.includes(pick(r.name, lang)) ? fullName(program, pick(r.name, lang)) : pick(r.name, lang)).slice(0, 80),
       notes: '',
       exercises: r.items.flatMap((item) => {
         const ex = bySlug.get(item.slug);

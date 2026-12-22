@@ -22,7 +22,7 @@ export default function WorkoutRoute() {
   useEffect(() => {
     if (active) return;
     if (finished) router.replace('/workout-summary');
-    else router.dismissTo({ pathname: '/train', params: { section: 'workout' } });
+    else router.dismissTo('/train');
   }, [active, finished, router]);
 
   if (!active) return <View style={{ flex: 1, backgroundColor: theme.bg }} />;

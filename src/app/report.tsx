@@ -1,17 +1,18 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Choice } from '@/components/coach/choice';
 import { CoachScreen } from '@/components/coach/coach-screen';
-import { AreaChart } from '@/components/home/area-chart';
 import { MuscleBars } from '@/components/home/muscle-bars';
+import { Bars } from '@/components/ui/bars';
 import { Button } from '@/components/ui/button';
-import { GlassCard } from '@/components/ui/glass';
+import { Row, Rows } from '@/components/ui/list';
+import { IconButton } from '@/components/ui/page';
+import { StepperNav } from '@/components/ui/stepper-nav';
+import { TextTabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
-import { Fonts, Spacing, TouchTarget } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
@@ -133,7 +134,7 @@ export default function ReportScreen() {
           { value: formatMinutes(report.stats.minutes), label: t('home.stats.duration') },
           { value: String(report.records.length), label: t('workout.records') },
         ],
-        records: report.records.map((r) => `${nameOf(r.exerciseId)} · ${setText(r)}`),
+        records: report.records.map((r) => `${nameOf(r.exerciseId)}, ${setText(r)}`),
         recordsTitle: t('report.records'),
         footer: t('summary.footer'),
         colors: { bg: theme.bg, primary: theme.primary, ink: theme.ink, ink2: theme.ink2, tile: theme.surface },
@@ -143,201 +144,174 @@ export default function ReportScreen() {
     setSharing(false);
   };
 
-  const line = (c: ExerciseChange, value: string, tone: 'okText' | 'ink2') => (
-    <Pressable
+  const line = (c: ExerciseChange, value: string, tone: 'okText' | 'record' | 'ink2') => (
+    <Row
       key={c.exerciseId}
+      label={nameOf(c.exerciseId)}
+      hint={setText(c)}
+      value={value}
+      valueTone={tone}
+      trailing={null}
       onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: c.exerciseId } })}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.line, { borderTopColor: theme.line, opacity: pressed ? 0.6 : 1 }]}>
-      <View style={styles.flex}>
-        <Text variant="bodyStrong">{nameOf(c.exerciseId)}</Text>
-        <Text variant="caption" tone="ink2">
-          {setText(c)}
-          {c.measure === 'e1rm' ? ` · ${t('report.e1rm', { value: fmt(c.value) })}` : ''}
-        </Text>
-      </View>
-      <Text variant="label" tone={tone} style={styles.gain}>
-        {value}
-      </Text>
-    </Pressable>
+    />
   );
 
   const body = () => {
     if (!report) return null;
-    const { stats, before, records, changes, muscles, biggest, goalWeeks, firstTimes } = report;
-    const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b - 1) * 100) : null);
-    const delta = (d: number | null, suffix = '') => (d === null ? null : { text: d === 0 ? '=' : signed(d, `${Math.abs(d)}${suffix}`), up: d > 0 });
-    const big = stats.volume >= 10000;
-    const tiles: { label: string; value: string; unit?: string; delta: ReturnType<typeof delta> }[] = [
-      { label: t('home.stats.workouts'), value: String(stats.workouts), delta: delta(before.workouts ? stats.workouts - before.workouts : null) },
-      { label: t('home.stats.volume'), value: big ? fmt(stats.volume / 1000) : fmt(stats.volume, 0), unit: big ? 't' : 'kg', delta: delta(pct(stats.volume, before.volume), ' %') },
-      { label: t('home.stats.sets'), value: String(stats.sets), delta: delta(pct(stats.sets, before.sets), ' %') },
-      { label: t('home.stats.duration'), value: formatMinutes(stats.minutes), delta: delta(pct(stats.minutes, before.minutes), ' %') },
-    ];
-    const compared = t(`report.${kind}.${report.current ? 'vsSoFar' : 'vs'}`);
-
+    const { stats, before, records, changes, muscles, biggest, goalWeeks } = report;
     if (!stats.workouts)
       return (
-        <GlassCard style={styles.card}>
-          <Text variant="heading">{t(`report.${kind}.${report.current ? 'emptyCurrent' : 'empty'}`)}</Text>
+        <View style={styles.empty}>
+          <Text variant="title">{t(`report.${kind}.${report.current ? 'emptyCurrent' : 'empty'}`)}</Text>
           <Text tone="ink2">{t(report.current ? 'report.emptyHint' : 'report.emptyPastHint')}</Text>
           {latest ? (
-            <Button variant="secondary" label={t('report.seeLast')} onPress={() => go(kind, offsetOf(kind, now, new Date(latest.started_at)))} />
+            <Button
+              variant="secondary"
+              label={t('report.seeLast')}
+              onPress={() => go(kind, offsetOf(kind, now, new Date(latest.started_at)))}
+            />
           ) : null}
-        </GlassCard>
+        </View>
       );
 
+    const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b - 1) * 100) : null);
+    const delta = (d: number | null, suffix = '') =>
+      d === null ? undefined : d === 0 ? t('report.same') : signed(d, `${Math.abs(d)}${suffix}`);
+    const totals = [
+      {
+        label: t('home.stats.workouts'),
+        value: String(stats.workouts),
+        change: delta(before.workouts ? stats.workouts - before.workouts : null),
+      },
+      { label: t('home.stats.sets'), value: String(stats.sets), change: delta(pct(stats.sets, before.sets), ' %') },
+      { label: t('home.stats.duration'), value: formatMinutes(stats.minutes), change: delta(pct(stats.minutes, before.minutes), ' %') },
+    ];
+    const byVolume = stats.volume > 0;
+    const gap = byVolume ? pct(stats.volume, before.volume) : null;
+    const main = gap ? delta(gap, ' %') : undefined;
     const change = (c: ExerciseChange) => c.value / (c.before ?? c.value) - 1;
-    const up = changes.filter((c) => change(c) >= STABLE).length;
-    const down = changes.filter((c) => change(c) <= -STABLE).length;
-    const byVolume = report.trend.some((p) => p.stats.volume > 0);
-    const facts: { icon: 'flag-outline' | 'barbell-outline' | 'sparkles-outline'; text: string; onPress?: () => void }[] = [];
-    if (kind === 'week')
-      facts.push({ icon: 'flag-outline', text: t(stats.workouts >= goal ? 'report.goalDone' : 'report.goalNot', { done: stats.workouts, goal }) });
-    else if (goalWeeks.total)
-      facts.push({ icon: 'flag-outline', text: t('report.goalWeeks', { count: goalWeeks.total, reached: goalWeeks.reached, goal }) });
-    if (biggest && stats.workouts > 1)
-      facts.push({
-        icon: 'barbell-outline',
-        text: t('report.biggest', {
-          name: biggest.workout.name,
-          date: date(new Date(biggest.workout.started_at), { weekday: 'long', day: 'numeric', month: 'long' }),
-          volume: kg(biggest.volume),
-        }),
-        onPress: () => router.push({ pathname: '/workout-log/[id]', params: { id: biggest.workout.id } }),
-      });
-    if (firstTimes) facts.push({ icon: 'sparkles-outline', text: t('report.firstTimes', { count: firstTimes }) });
+    const goalText =
+      kind === 'week'
+        ? t(stats.workouts >= goal ? 'report.goalDone' : 'report.goalNot', { done: stats.workouts, goal })
+        : goalWeeks.total
+          ? t('report.goalWeeks', { count: goalWeeks.total, reached: goalWeeks.reached, goal })
+          : null;
 
     return (
       <>
-        <GlassCard style={styles.card}>
-          <View style={styles.tiles}>
-            {tiles.map((s) => (
-              <View key={s.label} style={styles.tile}>
-                <Text variant="caption" tone="ink2">
-                  {s.label}
-                </Text>
-                <Text style={[styles.value, { color: theme.ink }]} numberOfLines={1} adjustsFontSizeToFit>
-                  {s.value}
-                  {s.unit ? <Text style={[styles.unit, { color: theme.ink2 }]}> {s.unit}</Text> : null}
-                </Text>
-                {s.delta ? (
-                  <Text variant="label" tone={s.delta.up ? 'okText' : 'ink2'}>
-                    {s.delta.text}
-                  </Text>
-                ) : null}
-              </View>
-            ))}
-          </View>
-          <Text variant="caption" tone="ink2">
-            {before.workouts ? compared : t('report.nothingBefore')}
+        <View>
+          <Text variant="hero" accessibilityRole="header">
+            {byVolume ? kg(stats.volume) : t('progress.workouts', { count: stats.workouts })}
           </Text>
-        </GlassCard>
+          <Text tone="ink2">
+            {byVolume ? t('report.lifted') : ''}
+            {main ? `, ${main} ${t(`report.${kind}.${report.current ? 'vsSoFar' : 'vs'}`)}` : ''}
+          </Text>
+        </View>
 
-        <GlassCard style={styles.card}>
-          <Text variant="heading">{t('home.insightTitle')}</Text>
-          {facts.map((f) => (
-            <Pressable key={f.icon} disabled={!f.onPress} onPress={f.onPress} accessibilityRole={f.onPress ? 'button' : undefined} style={styles.fact}>
-              <Ionicons name={f.icon} size={20} color={theme.accentText} />
-              <Text style={styles.flex}>{f.text}</Text>
-              {f.onPress ? <Ionicons name="chevron-forward" size={18} color={theme.ink2} /> : null}
-            </Pressable>
+        <Bars
+          values={report.trend.map((p) => (byVolume ? p.stats.volume : p.stats.workouts))}
+          labels={report.trend.map(
+            (p) => `${date(p.start, { day: 'numeric', month: 'long' })}, ${byVolume ? kg(p.stats.volume) : p.stats.workouts}`,
+          )}
+          from={date(report.trend[0].start, kind === 'month' ? { month: 'short' } : { day: 'numeric', month: 'short' })}
+          to={date(period.start, kind === 'month' ? { month: 'short' } : { day: 'numeric', month: 'short' })}
+          selected={report.trend.length - 1}
+          onSelect={(i) => go(kind, offset - (report.trend.length - 1 - i))}
+          label={t(byVolume ? `report.${kind}.trendVolume` : `report.${kind}.trendWorkouts`)}
+        />
+
+        <Rows>
+          {totals.map((s) => (
+            <Row key={s.label} label={s.label} hint={s.change} value={s.value} valueTone="ink" />
           ))}
-        </GlassCard>
-
-        <GlassCard style={styles.card}>
-          <View style={styles.head}>
-            <Ionicons name="trophy" size={20} color={records.length ? theme.record : theme.ink2} />
-            <Text variant="heading" style={styles.flex}>
-              {records.length ? t('report.recordsCount', { count: records.length }) : t('report.records')}
-            </Text>
-          </View>
-          <Text variant="caption" tone="ink2">
-            {t(records.length ? 'report.recordsHint' : report.hasHistory ? `report.${kind}.noRecord` : 'report.noHistory')}
-          </Text>
-          {records.length ? <View>{(allRecords ? records : records.slice(0, SHOWN)).map((r) => line(r, gainText(r), 'okText'))}</View> : null}
-          {records.length > SHOWN && !allRecords ? (
-            <Button variant="secondary" label={t('report.showAll', { count: records.length })} onPress={() => setAllRecords(true)} />
+          {biggest && stats.workouts > 1 ? (
+            <Row
+              label={t('report.biggest')}
+              hint={date(new Date(biggest.workout.started_at), { weekday: 'long', day: 'numeric', month: 'long' })}
+              value={kg(biggest.volume)}
+              valueTone="ink"
+              onPress={() => router.push({ pathname: '/workout-log/[id]', params: { id: biggest.workout.id } })}
+            />
           ) : null}
-        </GlassCard>
+        </Rows>
+        {goalText ? <Text tone="ink2">{goalText}</Text> : null}
+
+        {records.length ? (
+          <Rows title={t('report.recordsCount', { count: records.length })}>
+            {(allRecords ? records : records.slice(0, SHOWN)).map((r) => line(r, gainText(r), 'record'))}
+            {records.length > SHOWN && !allRecords ? (
+              <Row
+                label={t('report.showAll', { count: records.length })}
+                tone="accentText"
+                trailing={null}
+                onPress={() => setAllRecords(true)}
+              />
+            ) : null}
+          </Rows>
+        ) : (
+          <Text tone="ink2">{t(report.hasHistory ? `report.${kind}.noRecord` : 'report.noHistory')}</Text>
+        )}
 
         {changes.length ? (
-          <GlassCard style={styles.card}>
-            <Text variant="heading">{t('report.changes')}</Text>
-            <Text variant="caption" tone="ink2">
-              {t(`report.${kind}.changesHint`)} {t('report.changesCount', { up, stable: changes.length - up - down, down })}
-            </Text>
-            <View>
-              {(allChanges ? changes : changes.slice(0, SHOWN)).map((c) => {
-                const d = change(c);
-                const stable = Math.abs(d) < STABLE;
-                return line(c, stable ? t('report.stable') : signed(d, `${fmt(Math.abs(d) * 100, 0)} %`), !stable && d > 0 ? 'okText' : 'ink2');
-              })}
-            </View>
+          <Rows title={t(`report.${kind}.changesHint`)}>
+            {(allChanges ? changes : changes.slice(0, SHOWN)).map((c) => {
+              const d = change(c);
+              const stable = Math.abs(d) < STABLE;
+              return line(
+                c,
+                stable ? t('report.stable') : signed(d, `${fmt(Math.max(1, Math.abs(d) * 100), 0)} %`),
+                !stable && d > 0 ? 'okText' : 'ink2',
+              );
+            })}
             {changes.length > SHOWN && !allChanges ? (
-              <Button variant="secondary" label={t('report.showAll', { count: changes.length })} onPress={() => setAllChanges(true)} />
+              <Row
+                label={t('report.showAll', { count: changes.length })}
+                tone="accentText"
+                trailing={null}
+                onPress={() => setAllChanges(true)}
+              />
             ) : null}
-          </GlassCard>
+          </Rows>
         ) : null}
 
         {muscles.length ? (
-          <GlassCard style={styles.card}>
-            <Text variant="heading">{t('report.muscles')}</Text>
-            <Text variant="caption" tone="ink2">
-              {before.workouts ? t('report.musclesHint') : t('home.musclesHint')}
+          <View style={styles.muscles}>
+            <Text variant="label" tone="ink2" accessibilityRole="header">
+              {t('report.muscles')}
             </Text>
             <MuscleBars muscles={before.workouts ? muscles : muscles.map(({ muscle, sets }) => ({ muscle, sets }))} />
-          </GlassCard>
+          </View>
         ) : null}
-
-        <GlassCard style={styles.card}>
-          <Text variant="heading">{t(byVolume ? `report.${kind}.trendVolume` : `report.${kind}.trendWorkouts`)}</Text>
-          <AreaChart
-            values={report.trend.map((p) => (byVolume ? p.stats.volume : p.stats.workouts))}
-            labels={report.trend.map((p, i) =>
-              kind === 'month' ? date(p.start, { month: 'short' }) : i % 2 ? date(p.start, { day: 'numeric', month: 'short' }) : '',
-            )}
-            lastLabel={byVolume ? kg(stats.volume) : String(stats.workouts)}
-            label={t(byVolume ? `report.${kind}.trendVolume` : `report.${kind}.trendWorkouts`)}
-          />
-        </GlassCard>
-
-        <Button
-          variant="secondary"
-          label={t('report.share')}
-          loading={sharing}
-          onPress={share}
-          icon={<Ionicons name="share-outline" size={20} color={theme.ink} />}
-        />
       </>
     );
   };
 
   return (
-    <CoachScreen title={t('report.title')} intro={t('report.intro')}>
-      <View style={styles.choices}>
-        <Choice label={t('report.week.name')} selected={kind === 'week'} onPress={() => go('week', kind === 'week' ? offset : 0)} />
-        <Choice label={t('report.month.name')} selected={kind === 'month'} onPress={() => go('month', kind === 'month' ? offset : 0)} />
-      </View>
-      <View style={styles.nav}>
-        <Arrow icon="chevron-back" label={t(`report.${kind}.previous`)} disabled={!hasOlder} onPress={() => go(kind, offset - 1)} />
-        <View style={styles.flex} accessibilityLiveRegion="polite">
-          <Text variant="heading" style={styles.center}>
-            {label}
-          </Text>
-          {relative ? (
-            <Text variant="caption" tone="ink2" style={styles.center}>
-              {relative}
-            </Text>
-          ) : null}
-        </View>
-        <Arrow icon="chevron-forward" label={t(`report.${kind}.next`)} disabled={offset >= 0} onPress={() => go(kind, offset + 1)} />
-      </View>
+    <CoachScreen
+      title={t('report.title')}
+      fallback="/progress"
+      right={
+        report?.stats.workouts ? (
+          <IconButton icon="share-outline" size={24} label={t('report.share')} disabled={sharing} onPress={share} />
+        ) : undefined
+      }>
+      <TextTabs
+        items={(['week', 'month'] as const).map((k) => ({ key: k, label: t(`report.${k}.name`) }))}
+        value={kind}
+        onChange={(k) => go(k, k === kind ? offset : 0)}
+      />
+      <StepperNav
+        title={relative ?? label}
+        hint={relative ? label : undefined}
+        previous={{ label: t(`report.${kind}.previous`), disabled: !hasOlder, onPress: () => go(kind, offset - 1) }}
+        next={{ label: t(`report.${kind}.next`), disabled: offset >= 0, onPress: () => go(kind, offset + 1) }}
+      />
       {pending ? <Text tone="ink2">{t('home.pending', { count: pending })}</Text> : null}
       {report ? (
         body()
       ) : failed ? (
-        <GlassCard style={styles.card}>
+        <>
           <Text tone="ink2">{t('home.loadError')}</Text>
           <Button
             variant="secondary"
@@ -347,7 +321,7 @@ export default function ReportScreen() {
               void fetchAllWorkouts().then(receive);
             }}
           />
-        </GlassCard>
+        </>
       ) : (
         <ActivityIndicator color={theme.ink2} style={styles.loader} />
       )}
@@ -362,42 +336,8 @@ function seconds(s: number): string {
   return rest ? `${Math.floor(s / 60)} min ${String(rest).padStart(2, '0')}` : `${s / 60} min`;
 }
 
-function Arrow({ icon, label, disabled, onPress }: { icon: 'chevron-back' | 'chevron-forward'; label: string; disabled: boolean; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      aria-disabled={disabled}
-      style={({ pressed }) => [styles.arrow, { backgroundColor: theme.surface2, opacity: disabled ? 0.35 : pressed ? 0.7 : 1 }]}>
-      <Ionicons name={icon} size={20} color={theme.ink} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  center: { textAlign: 'center' },
   loader: { marginTop: Spacing.five },
-  choices: { flexDirection: 'row', gap: Spacing.two },
-  nav: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 52 },
-  arrow: { width: TouchTarget, height: TouchTarget, borderRadius: TouchTarget / 2, alignItems: 'center', justifyContent: 'center' },
-  card: { gap: Spacing.two },
-  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', rowGap: Spacing.three },
-  tile: { width: '50%', paddingRight: Spacing.two },
-  value: { fontFamily: Fonts.display, fontSize: 24, lineHeight: 30 },
-  unit: { fontFamily: Fonts.medium, fontSize: 13 },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 36 },
-  line: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    minHeight: TouchTarget + 8,
-    paddingVertical: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  gain: { fontFamily: Fonts.semibold },
+  empty: { gap: Spacing.two },
+  muscles: { gap: Spacing.two, marginTop: Spacing.two },
 });

@@ -3,7 +3,7 @@ import { StyleSheet, Text as RNText, type TextProps as RNTextProps } from 'react
 import { Fonts, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export type TextVariant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'label' | 'caption' | 'number';
+export type TextVariant = 'hero' | 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'label' | 'caption' | 'number';
 
 export type TextProps = RNTextProps & {
   variant?: TextVariant;
@@ -17,8 +17,10 @@ export function Text({ variant = 'body', tone = 'ink', style, ...rest }: TextPro
 }
 
 const styles = StyleSheet.create({
-  display: { fontFamily: Fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.3 },
-  title: { fontFamily: Fonts.display, fontSize: 26, lineHeight: 30 },
+  /** une seule fois par écran : le nom de la séance, le chiffre du jour */
+  hero: { fontFamily: Fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -0.6 },
+  display: { fontFamily: Fonts.display, fontSize: 25, lineHeight: 30 },
+  title: { fontFamily: Fonts.display, fontSize: 21, lineHeight: 26 },
   heading: { fontFamily: Fonts.bold, fontSize: 17, lineHeight: 22 },
   body: { fontFamily: Fonts.regular, fontSize: 16, lineHeight: 23 },
   bodyStrong: { fontFamily: Fonts.semibold, fontSize: 16, lineHeight: 23 },

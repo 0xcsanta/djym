@@ -1,21 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
-import { FastingCard } from '@/components/nutrition/fasting-card';
+import { FastingRow } from '@/components/nutrition/fasting-row';
 import { PlannedMeals } from '@/components/nutrition/planned-meals';
 import { Button } from '@/components/ui/button';
-import { GlassCard, ScreenGlow } from '@/components/ui/glass';
+import { Row, Rows } from '@/components/ui/list';
+import { IconButton, Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
-import { useTabBarSpace } from '@/components/ui/tab-bar-space';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ageFrom, useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
@@ -26,7 +25,6 @@ import {
   KCAL_MARGIN,
   kcalStatus,
   localDay,
-  mealForNow,
   MEALS,
   NUTRITION_GOALS,
   sum,
@@ -38,6 +36,7 @@ import {
   type Targets,
 } from '@/lib/nutrition';
 import { parseNum } from '@/lib/parse-num';
+import { formatNumber } from '@/lib/workout-math';
 
 const DAY_MS = 24 * 3600 * 1000;
 /** On peut remonter 7 jours en arrière (comme la base l'accepte pour les compléments). */
@@ -49,8 +48,6 @@ const dayFromOffset = (offset: number) => localDay(new Date(Date.now() - offset 
 export default function NutritionScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const tabSpace = useTabBarSpace();
   const router = useRouter();
   const userId = useAuth().session?.user.id;
   const account = useUserAccount(userId);
@@ -129,205 +126,137 @@ export default function NutritionScreen() {
         ? t('nutrition.yesterday')
         : dayName(day, lang);
 
-  return (
-    <View style={[styles.flex, { backgroundColor: theme.bg }]}>
-      <ScreenGlow />
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.three, paddingBottom: tabSpace }]}
-        refreshControl={consented ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.ink2} /> : undefined}>
-        <Text variant="display" accessibilityRole="header">
-          {t('nutrition.title')}
-        </Text>
+  const missing = !target && account;
+  const fmt = (n: number) => formatNumber(Math.round(n), i18n.language);
+  const hero = !target
+    ? { value: totals.kcal, label: t('nutrition.kcalEaten') }
+    : status === 'over'
+      ? { value: totals.kcal - target.high, label: t('nutrition.kcalOver') }
+      : status === 'in'
+        ? { value: totals.kcal, label: t('nutrition.kcalIn') }
+        : { value: target.kcal - totals.kcal, label: t('nutrition.kcalLeft') };
 
+  return (
+    <>
+      <Page refreshing={refreshing} onRefresh={consented ? refresh : undefined}>
         {!account ? (
           <ActivityIndicator color={theme.ink2} />
         ) : !consented ? (
-          <HealthConsentCard userId={userId} />
+          <>
+            <Text variant="display" accessibilityRole="header">
+              {t('nutrition.title')}
+            </Text>
+            <HealthConsentCard userId={userId} />
+          </>
         ) : (
           <>
-            {/* Jour affiché */}
             <View style={styles.dayRow}>
-              <Pressable
-                onPress={() => goTo(offset + 1)}
-                disabled={offset >= MAX_BACK}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('nutrition.prevDay')}
-                style={[styles.dayBtn, { opacity: offset >= MAX_BACK ? 0.3 : 1 }]}>
-                <Ionicons name="chevron-back" size={22} color={theme.accentText} />
-              </Pressable>
-              <Text variant="bodyStrong" style={styles.dayLabel}>
+              <IconButton icon="chevron-back" size={24} label={t('nutrition.prevDay')} disabled={offset >= MAX_BACK} onPress={() => goTo(offset + 1)} />
+              <Text variant="title" style={styles.dayLabel} accessibilityRole="header">
                 {dayLabel}
               </Text>
-              <Pressable
-                onPress={() => goTo(offset - 1)}
-                disabled={offset === 0}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('nutrition.nextDay')}
-                style={[styles.dayBtn, { opacity: offset === 0 ? 0.3 : 1 }]}>
-                <Ionicons name="chevron-forward" size={22} color={theme.accentText} />
-              </Pressable>
+              <IconButton icon="chevron-forward" size={24} label={t('nutrition.nextDay')} disabled={offset === 0} onPress={() => goTo(offset - 1)} />
             </View>
 
-            {/* Bilan du jour */}
-            <GlassCard style={styles.summary}>
+            <Pressable
+              onPress={() => setGoalOpen(true)}
+              accessibilityRole="button"
+              accessibilityHint={t('nutrition.goals.title')}
+              style={({ pressed }) => [styles.summary, pressed && { opacity: 0.7 }]}>
               <View style={styles.kcalRow}>
-                <View style={styles.flex}>
-                  <Text variant="caption" tone="ink2">
-                    {t('nutrition.eaten')}
-                  </Text>
-                  <Text variant="display">{Math.round(totals.kcal)}</Text>
-                  <Text variant="caption" tone="ink2">
-                    {target ? t('nutrition.ofTarget', { low: target.low, high: target.high }) : t('nutrition.noTarget')}
-                  </Text>
-                </View>
-                {target && status === 'in' ? (
-                  <View style={styles.inBox}>
-                    <Ionicons name="checkmark-circle" size={20} color={theme.okText} />
-                    <Text variant="label" tone="okText">
-                      {t('nutrition.inTarget')}
-                    </Text>
-                  </View>
-                ) : target ? (
-                  <View style={styles.leftBox}>
-                    <Text variant="number" tone={status === 'over' ? 'danger' : 'okText'}>
-                      {Math.round(status === 'over' ? totals.kcal - target.high : target.kcal - totals.kcal)}
-                    </Text>
-                    <Text variant="caption" tone="ink2">
-                      {t(status === 'over' ? 'nutrition.over' : 'nutrition.left')}
-                    </Text>
-                  </View>
-                ) : null}
+                <Text variant="hero" tone={status === 'over' ? 'danger' : status === 'in' ? 'okText' : 'ink'}>
+                  {fmt(hero.value)}
+                </Text>
+                <Text tone="ink2" style={styles.shrink}>
+                  {hero.label}
+                </Text>
               </View>
               {target ? <RangeBar kcal={totals.kcal} target={target} /> : null}
               <View style={styles.macros}>
                 {(['protein', 'carbs', 'fat'] as const).map((k) => (
                   <View key={k} style={styles.macro}>
+                    <Text variant="bodyStrong" numberOfLines={1}>
+                      {Math.round(totals[k])}
+                      <Text variant="caption" tone="ink2">
+                        {target ? ` / ${target[k]} g` : ' g'}
+                      </Text>
+                    </Text>
+                    {target ? <Bar value={totals[k]} max={target[k]} color={MACRO_COLORS[k]} /> : null}
                     <Text variant="caption" tone="ink2">
                       {t(`nutrition.macros.${k}`)}
                     </Text>
-                    <Text variant="label" style={{ fontFamily: Fonts.bold }}>
-                      {Math.round(totals[k])}
-                      {target ? ` / ${target[k]}` : ''} g
-                    </Text>
-                    {target ? <Bar value={totals[k]} max={target[k]} color={MACRO_COLORS[k]} /> : null}
                   </View>
                 ))}
               </View>
-              <Pressable onPress={() => setGoalOpen(true)} accessibilityRole="button" style={[styles.goalRow, { borderTopColor: theme.line }]}>
-                <Ionicons name="flag-outline" size={18} color={theme.accentText} />
-                <Text variant="label" style={styles.flex}>
-                  {t('nutrition.goals.title')} · {t(`nutrition.goals.${goal}`)}
+            </Pressable>
+
+            {missing ? (
+              <View style={styles.missing}>
+                <Text variant="label" tone="ink2">
+                  {t('nutrition.goals.missing')}
                 </Text>
-                <Ionicons name="chevron-forward" size={18} color={theme.ink2} />
-              </Pressable>
-              {!target ? (
-                <View style={styles.missing}>
-                  <Text variant="caption" tone="ink2">
-                    {t('nutrition.goals.missing')}
-                  </Text>
-                  <View style={styles.missingBtns}>
-                    {!account.heightCm || !account.birthYear ? (
-                      <Button variant="secondary" label={t('nutrition.goals.complete')} onPress={() => router.push('/onboarding?edit=1')} />
-                    ) : null}
-                    {!weight ? (
-                      <Button variant="secondary" label={t('nutrition.goals.addWeight')} onPress={() => router.push('/body')} />
-                    ) : null}
-                  </View>
-                </View>
-              ) : null}
-            </GlassCard>
+                {!account.heightCm || !account.birthYear ? (
+                  <Button variant="secondary" label={t('nutrition.goals.complete')} onPress={() => router.push('/onboarding?edit=1')} />
+                ) : null}
+                {!weight ? <Button variant="secondary" label={t('nutrition.goals.addWeight')} onPress={() => router.push('/body')} /> : null}
+              </View>
+            ) : null}
 
-            <View style={styles.links}>
-              <LinkCard icon="calendar-outline" label={t('nutrition.plan.title')} onPress={() => router.push('/meal-plan')} />
-              <LinkCard icon="cart-outline" label={t('nutrition.shopping.title')} onPress={() => router.push('/shopping-list')} />
-            </View>
+            {notice ? (
+              <Text variant="label" tone={notice.error ? 'danger' : 'okText'} accessibilityLiveRegion="polite">
+                {notice.text}
+              </Text>
+            ) : null}
 
-            {/* Repas */}
-            {MEALS.map((m) => {
-              const list = byMeal[m];
-              const kcal = Math.round(sum(list).kcal);
-              return (
-                <GlassCard key={m} style={styles.mealCard}>
-                  <View style={styles.mealHead}>
-                    <Text variant="heading" style={styles.flex}>
-                      {t(`nutrition.meals.${m}`)}
-                    </Text>
-                    {list.length ? (
-                      <Text variant="label" tone="ink2">
-                        {t('nutrition.kcal', { n: kcal })}
-                      </Text>
-                    ) : null}
+            <View>
+              {MEALS.map((m) => {
+                const list = byMeal[m];
+                const name = t(`nutrition.meals.${m}`);
+                return (
+                  <View key={m} style={[styles.meal, { borderTopColor: theme.line }]}>
                     <Pressable
                       onPress={() => setAdding(m)}
-                      hitSlop={8}
                       accessibilityRole="button"
-                      accessibilityLabel={t('nutrition.addTo', { meal: t(`nutrition.meals.${m}`) })}
-                      style={[styles.addBtn, { backgroundColor: theme.primary }]}>
-                      <Ionicons name="add" size={22} color={theme.onPrimary} />
+                      accessibilityLabel={t('nutrition.addTo', { meal: name })}
+                      style={({ pressed }) => [styles.mealHead, pressed && { opacity: 0.6 }]}>
+                      <Text variant="bodyStrong" style={styles.flex}>
+                        {name}
+                      </Text>
+                      {list.length ? <Text tone="ink2">{fmt(sum(list).kcal)}</Text> : null}
+                      <Ionicons name="add" size={24} color={theme.accentText} />
                     </Pressable>
-                  </View>
-                  {list.length === 0 ? (
-                    <Text variant="caption" tone="ink2">
-                      {t('nutrition.emptyMeal')}
-                    </Text>
-                  ) : (
-                    list.map((e) => (
+                    {list.map((e) => (
                       <Pressable
                         key={e.id}
                         onPress={() => setEditing(e)}
                         accessibilityRole="button"
-                        style={({ pressed }) => [styles.entry, { borderTopColor: theme.line }, pressed && { opacity: 0.7 }]}>
-                        <View style={styles.flex}>
-                          <Text numberOfLines={2}>
-                            {e.name}
-                            {e.source === 'ai' ? (
-                              <Text variant="caption" tone="accentText">
-                                {'  '}
-                                {t('nutrition.aiBadge')}
-                              </Text>
-                            ) : null}
-                          </Text>
-                          <Text variant="caption" tone="ink2">
-                            {[e.grams ? t('nutrition.grams', { n: Math.round(e.grams) }) : null, t('nutrition.macroShort', { p: Math.round(e.protein), c: Math.round(e.carbs), f: Math.round(e.fat) })]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </Text>
-                        </View>
-                        <Text variant="label" style={{ fontFamily: Fonts.bold }}>
-                          {Math.round(e.kcal)}
+                        style={({ pressed }) => [styles.entry, pressed && { opacity: 0.6 }]}>
+                        <Text style={styles.flex} numberOfLines={2}>
+                          {e.name}
+                          {e.grams ? (
+                            <Text variant="label" tone="ink2">
+                              {'  '}
+                              {t('nutrition.grams', { n: Math.round(e.grams) })}
+                            </Text>
+                          ) : null}
                         </Text>
+                        <Text tone="ink2">{fmt(e.kcal)}</Text>
                       </Pressable>
-                    ))
-                  )}
-                  {userId ? (
-                    <PlannedMeals userId={userId} day={day} meal={m} onNotice={(text, error) => setNotice({ text, error })} />
-                  ) : null}
-                </GlassCard>
-              );
-            })}
+                    ))}
+                    {userId ? <PlannedMeals userId={userId} day={day} meal={m} onNotice={(text, error) => setNotice({ text, error })} /> : null}
+                  </View>
+                );
+              })}
+            </View>
 
-            {offset === 0 && userId ? <FastingCard userId={userId} birthYear={account.birthYear} heightCm={account.heightCm} weightKg={weight} /> : null}
-
-            <Button
-              label={t('nutrition.add')}
-              icon={<Ionicons name="add" size={22} color={theme.onPrimary} />}
-              onPress={() => setAdding(offset === 0 ? mealForNow() : 'lunch')}
-            />
-
-            <Text variant="caption" tone="ink2">
-              {t('nutrition.disclaimer')}
-            </Text>
+            <Rows>
+              <Row label={t('nutrition.plan.title')} onPress={() => router.push('/meal-plan')} />
+              <Row label={t('nutrition.shopping.title')} onPress={() => router.push('/shopping-list')} />
+              {userId ? <FastingRow userId={userId} birthYear={account.birthYear} heightCm={account.heightCm} weightKg={weight} /> : null}
+            </Rows>
           </>
         )}
-
-        {notice ? (
-          <Text variant="label" tone={notice.error ? 'danger' : 'okText'} accessibilityLiveRegion="polite">
-            {notice.text}
-          </Text>
-        ) : null}
-      </ScrollView>
+      </Page>
 
       {adding && userId ? (
         <AddFoodSheet
@@ -350,10 +279,16 @@ export default function NutritionScreen() {
       ) : null}
 
       <Sheet visible={goalOpen} onClose={() => setGoalOpen(false)} title={t('nutrition.goals.title')}>
+        {target ? (
+          <Text tone="ink2" style={styles.sheetTop}>
+            {t('nutrition.goals.day', { eaten: fmt(totals.kcal), low: fmt(target.low), high: fmt(target.high) })}
+          </Text>
+        ) : null}
         {NUTRITION_GOALS.map((g) => (
           <SheetAction
             key={g}
             label={t(`nutrition.goals.${g}`)}
+            hint={t(`nutrition.goals.${g}Hint`)}
             selected={g === goal}
             onPress={() => {
               useNutrition.getState().setGoal(g);
@@ -363,37 +298,18 @@ export default function NutritionScreen() {
         ))}
         <View style={styles.sheetNote}>
           <Text variant="caption" tone="ink2">
-            {t(`nutrition.goals.${goal}Hint`)}
-          </Text>
-          {age !== null && age < 18 ? (
-            <Text variant="caption" tone="ink2">
-              {t('nutrition.goals.minor')}
-            </Text>
-          ) : null}
-          <Text variant="caption" tone="ink2">
-            {t('nutrition.goals.how', { p: goal === 'lose' ? 2 : 1.6 })}
-          </Text>
-          <Text variant="caption" tone="ink2">
-            {t('nutrition.goals.margin', { n: KCAL_MARGIN })}
+            {[
+              age !== null && age < 18 ? t('nutrition.goals.minor') : null,
+              t('nutrition.goals.margin', { n: KCAL_MARGIN }),
+              t('nutrition.goals.how', { p: goal === 'lose' ? 2 : 1.6 }),
+              t('nutrition.disclaimer'),
+            ]
+              .filter(Boolean)
+              .join(' ')}
           </Text>
         </View>
       </Sheet>
-    </View>
-  );
-}
-
-function LinkCard({ icon, label, onPress }: { icon: 'calendar-outline' | 'cart-outline'; label: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.link, { backgroundColor: pressed ? theme.line : theme.surface2 }]}>
-      <Ionicons name={icon} size={20} color={theme.accentText} />
-      <Text variant="label" style={styles.flex}>
-        {label}
-      </Text>
-    </Pressable>
+    </>
   );
 }
 
@@ -444,11 +360,16 @@ function EntrySheet({ entry, onClose, onError }: { entry: MealEntry; onClose: ()
   return (
     <Sheet visible onClose={onClose} title={entry.name}>
       <View style={styles.sheetBody}>
-        <Text variant="caption" tone="ink2">
-          {t('nutrition.kcal', { n: Math.round(entry.kcal) })} ·{' '}
-          {t('nutrition.macroShort', { p: Math.round(entry.protein), c: Math.round(entry.carbs), f: Math.round(entry.fat) })}
-          {entry.source === 'ai' ? ` · ${t('nutrition.ai.estimate')}` : ''}
-        </Text>
+        <View>
+          <Text tone="ink2">
+            {t('nutrition.kcal', { n: Math.round(entry.kcal) })}, {t('nutrition.macroShort', { p: Math.round(entry.protein), c: Math.round(entry.carbs), f: Math.round(entry.fat) })}
+          </Text>
+          {entry.source === 'ai' ? (
+            <Text variant="caption" tone="ink2">
+              {t('nutrition.ai.estimate')}
+            </Text>
+          ) : null}
+        </View>
         {canResize ? (
           <>
             <TextField
@@ -478,7 +399,7 @@ function EntrySheet({ entry, onClose, onError }: { entry: MealEntry; onClose: ()
             ))}
           </View>
         ) : (
-          <Button variant="secondary" label={t('nutrition.edit.move')} onPress={() => setMoving(true)} />
+          <Button variant="ghost" label={t('nutrition.edit.move')} onPress={() => setMoving(true)} />
         )}
         {confirm ? (
           <Button
@@ -497,29 +418,22 @@ function EntrySheet({ entry, onClose, onError }: { entry: MealEntry; onClose: ()
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.three },
-  dayRow: { flexDirection: 'row', alignItems: 'center' },
-  dayBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  shrink: { flexShrink: 1 },
+  dayRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -10 },
   dayLabel: { flex: 1, textAlign: 'center' },
   summary: { gap: Spacing.three },
-  kcalRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.three },
-  leftBox: { alignItems: 'flex-end' },
-  inBox: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  kcalRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   zone: { position: 'absolute', top: 0, bottom: 0, opacity: 0.45 },
   bar: { height: 10, borderRadius: Radius.pill, overflow: 'hidden' },
-  barThin: { height: 6, borderRadius: Radius.pill, overflow: 'hidden', marginTop: 4 },
+  barThin: { height: 4, borderRadius: Radius.pill, overflow: 'hidden', marginVertical: 5 },
   barFill: { height: '100%', borderRadius: Radius.pill },
   macros: { flexDirection: 'row', gap: Spacing.three },
-  macro: { flex: 1, gap: 2 },
-  goalRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, paddingTop: 12, minHeight: 40 },
+  macro: { flex: 1 },
   missing: { gap: Spacing.two },
-  missingBtns: { gap: Spacing.two },
-  links: { flexDirection: 'row', gap: Spacing.two },
-  link: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, paddingVertical: 8, borderRadius: Radius.md },
-  mealCard: { gap: Spacing.two },
-  mealHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  addBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  sheetBody: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
-  sheetNote: { gap: Spacing.two, padding: Spacing.three },
+  meal: { borderTopWidth: 1, paddingBottom: 2 },
+  mealHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50 },
+  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TouchTarget, paddingRight: 36, paddingBottom: 6 },
+  sheetTop: { paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
+  sheetBody: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
+  sheetNote: { padding: PagePadding },
 });

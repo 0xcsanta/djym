@@ -1,17 +1,19 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
-import { ExerciseGuide } from '@/components/exercise/exercise-guide';
+import { exerciseFacts, ExerciseGuide } from '@/components/exercise/exercise-guide';
 import { ProgressChart, type ChartPoint } from '@/components/exercise/progress-chart';
 import { ExerciseMorphoCard } from '@/components/morphology/exercise-morpho-card';
 import { Button } from '@/components/ui/button';
+import { Row, Rows } from '@/components/ui/list';
+import { IconButton, Page } from '@/components/ui/page';
+import { TextTabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
-import { Fonts, MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { exerciseName, mediaUrls, useLibraryExercise, type Tracking } from '@/lib/exercises';
 import { supabase } from '@/lib/supabase';
@@ -19,6 +21,8 @@ import { estimated1RM, formatNumber } from '@/lib/workout-math';
 import type { HistorySet } from '@/lib/workout-store';
 
 type Session = { workout_id: string; workout_name: string; started_at: string; sets: HistorySet[] };
+
+type Tab = 'results' | 'how';
 
 const PAGE = 10;
 
@@ -37,8 +41,7 @@ const METRICS: Record<Tracking, Metric[]> = {
 /** Valeur d'une séance pour une courbe (séries d'échauffement exclues). */
 function sessionValue(s: Session, metric: Metric): number | null {
   const work = s.sets.filter((x) => x.set_type !== 'warmup');
-  const each = (f: (x: HistorySet) => number | null) =>
-    work.map(f).filter((v): v is number => v !== null && v > 0);
+  const each = (f: (x: HistorySet) => number | null) => work.map(f).filter((v): v is number => v !== null && v > 0);
   const max = (vals: number[]) => (vals.length ? Math.max(...vals) : null);
   const sum = (vals: number[]) => (vals.length ? vals.reduce((a, b) => a + b, 0) : null);
   switch (metric) {
@@ -74,12 +77,13 @@ export default function ExerciseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
+  const back = useBack('/exercises');
   const exercise = useLibraryExercise(id);
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState(PAGE);
+  const [chosenTab, setChosenTab] = useState<Tab | null>(null);
   const lang = i18n.language;
 
   useFocusEffect(
@@ -144,255 +148,152 @@ export default function ExerciseScreen() {
       case 'weight_reps':
         return `${fmt(n(x.weight_kg) ?? 0, 2)} kg × ${n(x.reps) ?? 0}`;
       case 'reps':
-        return `× ${n(x.reps) ?? 0}`;
+        return t('report.reps', { count: n(x.reps) ?? 0 });
       case 'duration':
         return `${n(x.duration_seconds) ?? 0} s`;
       case 'distance_duration': {
         const km = n(x.distance_m);
         const sec = n(x.duration_seconds);
-        return [km !== null ? `${fmt(km / 1000, 2)} km` : null, sec !== null ? `${fmt(sec / 60)} min` : null]
-          .filter(Boolean)
-          .join(' · ');
+        return [km !== null ? `${fmt(km / 1000, 2)} km` : null, sec !== null ? `${fmt(sec / 60)} min` : null].filter(Boolean).join(', ');
       }
     }
   };
 
   if (!exercise) {
     return (
-      <View style={[styles.flex, styles.centered, { backgroundColor: theme.bg }]}>
+      <Page onBack={back}>
         <Text tone="ink2">{t('exercises.detail.notFound')}</Text>
-        <Button variant="secondary" label={t('exercises.detail.back')} onPress={() => router.replace({ pathname: '/train', params: { section: 'exercises' } })} />
-      </View>
+      </Page>
     );
   }
 
   const name = exerciseName(exercise, lang);
   const media = mediaUrls(exercise);
-  const secondary = exercise.secondary_muscles.filter((m) => m !== exercise.primary_muscle);
   const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  const sessionDate = (iso: string) => {
+    const text = dateFmt.format(new Date(iso));
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
 
-  const statCards: { label: string; value: string }[] = stats
+  const records: { label: string; value: string }[] = stats
     ? tracking === 'weight_reps'
       ? [
-          { label: t('exercises.detail.bestE1rm'), value: `${fmt(stats.bestE1rm)} kg` },
           { label: t('exercises.detail.bestWeight'), value: `${fmt(stats.bestWeight, 2)} kg` },
           { label: t('exercises.detail.bestSet'), value: stats.bestSet ? setText(stats.bestSet) : '–' },
-          { label: t('exercises.detail.sessions'), value: String(stats.count) },
+          { label: t('exercises.detail.bestE1rm'), value: `${fmt(stats.bestE1rm)} kg` },
         ]
       : tracking === 'reps'
-        ? [
-            { label: t('exercises.detail.maxReps'), value: String(stats.maxReps) },
-            { label: t('exercises.detail.sessions'), value: String(stats.count) },
-          ]
+        ? [{ label: t('exercises.detail.maxReps'), value: String(stats.maxReps) }]
         : tracking === 'duration'
-          ? [
-              { label: t('exercises.detail.maxDuration'), value: `${stats.maxDuration} s` },
-              { label: t('exercises.detail.sessions'), value: String(stats.count) },
-            ]
-          : [
-              { label: t('exercises.detail.maxDistance'), value: `${fmt(stats.maxDistance, 2)} km` },
-              { label: t('exercises.detail.sessions'), value: String(stats.count) },
-            ]
+          ? [{ label: t('exercises.detail.maxDuration'), value: `${stats.maxDuration} s` }]
+          : [{ label: t('exercises.detail.maxDistance'), value: `${fmt(stats.maxDistance, 2)} km` }]
     : [];
 
+  // jamais fait : on montre comment le faire. Déjà fait : où on en est.
+  const tab: Tab = chosenTab ?? (sessions?.length ? 'results' : 'how');
+
   return (
-    <View style={[styles.flex, { backgroundColor: theme.bg }]}>
-      <View style={[styles.header, { paddingTop: insets.top + Spacing.two, backgroundColor: theme.surface, borderBottomColor: theme.line }]}>
-        <View style={styles.headerInner}>
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/train', params: { section: 'exercises' } }))}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('exercises.detail.back')}
-            style={styles.headerBtn}>
-            <Ionicons name="chevron-back" size={26} color={theme.accentText} />
-          </Pressable>
-          <Text variant="bodyStrong" numberOfLines={1} style={styles.headerTitle} accessibilityRole="header">
-            {name}
-          </Text>
-          <View style={[styles.headerBtn, styles.headerRight]}>
-            {exercise.owner_id ? (
-              <Pressable
-                onPress={() => router.push({ pathname: '/exercise/edit', params: { id: exercise.id } })}
-                hitSlop={8}
-                accessibilityRole="button">
-                <Text variant="bodyStrong" style={{ color: theme.accentText, fontFamily: Fonts.bold }}>
-                  {t('exercises.detail.edit')}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-      </View>
+    <Page
+      title={name}
+      onBack={back}
+      right={
+        exercise.owner_id ? (
+          <IconButton
+            icon="create-outline"
+            label={t('exercises.detail.edit')}
+            onPress={() => router.push({ pathname: '/exercise/edit', params: { id: exercise.id } })}
+          />
+        ) : undefined
+      }>
+      <Text tone="ink2">{exerciseFacts(exercise, t)}</Text>
+      <TextTabs
+        items={[
+          { key: 'results', label: t('exercises.detail.records') },
+          { key: 'how', label: t('coach.guide.how') },
+        ]}
+        value={tab}
+        onChange={setChosenTab}
+      />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.six }]}>
-        {media.length ? (
-          <View style={styles.gap1}>
-            <ExerciseAnimation urls={media} label={name} style={styles.animation} />
-            <Text variant="caption" tone="ink2">
-              {t('exercise.credit')}
-            </Text>
-          </View>
-        ) : null}
-
-        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-          <Fact label={t('exercise.primary')} value={t(`muscles.${exercise.primary_muscle}`)} />
-          {secondary.length ? (
-            <Fact label={t('exercise.secondary')} value={secondary.map((m) => t(`muscles.${m}`)).join(', ')} />
-          ) : null}
-          <Fact label={t('exercise.equipment')} value={t(`equipment.${exercise.equipment}`)} />
-        </View>
-
-        <ExerciseMorphoCard slug={exercise.slug} />
-
-        <ExerciseGuide exercise={exercise} />
-
-        {sessions === null && !failed ? (
-          <ActivityIndicator color={theme.ink2} style={styles.loader} />
-        ) : failed && !sessions ? (
-          <Text tone="ink2">{t('exercises.detail.loadError')}</Text>
-        ) : !sessions?.length ? (
-          <View style={[styles.empty, { borderColor: theme.line }]}>
-            <Ionicons name="trending-up" size={28} color={theme.ink2} />
-            <Text tone="ink2" style={styles.center}>
-              {t('exercises.detail.empty')}
-            </Text>
-          </View>
-        ) : (
-          <>
-            <Text variant="heading" accessibilityRole="header">
-              {t('exercises.detail.records')}
-            </Text>
-            <View style={styles.stats}>
-              {statCards.map((c) => (
-                <View key={c.label} style={[styles.stat, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-                  <Text variant="caption" tone="ink2">
-                    {c.label}
-                  </Text>
-                  <Text variant="number" style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-                    {c.value}
-                  </Text>
-                </View>
-              ))}
+      {tab === 'how' ? (
+        <>
+          {media.length ? (
+            <View style={styles.media}>
+              <ExerciseAnimation urls={media} label={name} style={styles.animation} />
+              <Text variant="caption" tone="ink2">
+                {t('exercise.credit')}
+              </Text>
             </View>
+          ) : null}
+          <ExerciseMorphoCard slug={exercise.slug} />
+          <ExerciseGuide exercise={exercise} />
+        </>
+      ) : sessions === null && !failed ? (
+        <ActivityIndicator color={theme.ink2} style={styles.loader} />
+      ) : failed && !sessions ? (
+        <Text tone="ink2">{t('exercises.detail.loadError')}</Text>
+      ) : !sessions?.length ? (
+        <Text tone="ink2">{t('exercises.detail.empty')}</Text>
+      ) : (
+        <>
+          <Rows>
+            {records.map((r) => (
+              <Row key={r.label} label={r.label} value={r.value} valueTone="ink" />
+            ))}
+          </Rows>
 
+          <View style={styles.section}>
             <Text variant="heading" accessibilityRole="header">
               {t('exercises.detail.progress')}
             </Text>
-            <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-              {metrics.length > 1 ? (
-                <View style={styles.metrics}>
-                  {metrics.map((m) => {
-                    const on = m === metric;
-                    return (
-                      <Pressable
-                        key={m}
-                        onPress={() => setPicked(m)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: on }}
-                        style={[styles.metric, { backgroundColor: on ? theme.ink : theme.surface2 }]}>
-                        <Text variant="label" style={{ color: on ? theme.bg : theme.ink2, fontFamily: Fonts.semibold }}>
-                          {t(`exercises.detail.metrics.${m}`)}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ) : null}
-              <Text variant="label" tone="ink2">
-                {t(`exercises.detail.metricTitles.${metric}`)}
-              </Text>
-              {points.length >= 2 ? (
-                <ProgressChart points={points} lang={lang} label={t(`exercises.detail.metricTitles.${metric}`)} />
-              ) : (
-                <Text tone="ink2">{t('exercises.detail.fewPoints')}</Text>
-              )}
-            </View>
+            {metrics.length > 1 ? (
+              <TextTabs
+                items={metrics.map((m) => ({ key: m, label: t(`exercises.detail.metrics.${m}`) }))}
+                value={metric}
+                onChange={setPicked}
+              />
+            ) : null}
+            {points.length >= 2 ? (
+              <ProgressChart points={points} lang={lang} label={t(`exercises.detail.metricTitles.${metric}`)} />
+            ) : (
+              <Text tone="ink2">{t('exercises.detail.fewPoints')}</Text>
+            )}
+          </View>
 
-            <Text variant="heading" accessibilityRole="header">
+          <View style={styles.section}>
+            <Text variant="heading" accessibilityRole="header" style={styles.historyTitle}>
               {t('exercises.detail.history')}
             </Text>
             {sessions.slice(0, shown).map((s) => (
-              <View key={s.workout_id} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-                <View>
-                  <Text variant="bodyStrong" numberOfLines={1}>
-                    {s.workout_name}
-                  </Text>
-                  <Text variant="caption" tone="ink2">
-                    {dateFmt.format(new Date(s.started_at))}
-                  </Text>
-                </View>
-                {s.sets.map((x, i) => (
-                  <View key={i} style={styles.setLine}>
-                    <Text variant="label" tone={x.set_type === 'warmup' ? 'ink2' : 'ink'} style={styles.setIndex}>
-                      {x.set_type === 'warmup'
-                        ? t('workout.setShort.warmup')
-                        : String(s.sets.slice(0, i + 1).filter((y) => y.set_type !== 'warmup').length)}
+              <View key={s.workout_id} style={[styles.session, { borderTopColor: theme.line }]}>
+                <Text variant="label" tone="ink2">
+                  {sessionDate(s.started_at)}
+                </Text>
+                <Text>
+                  {s.sets.map((x, i) => (
+                    <Text key={i} tone={x.set_type === 'warmup' ? 'ink2' : 'ink'}>
+                      {i ? ', ' : ''}
+                      {setText(x)}
                     </Text>
-                    <Text tone={x.set_type === 'warmup' ? 'ink2' : 'ink'}>{setText(x)}</Text>
-                  </View>
-                ))}
+                  ))}
+                </Text>
               </View>
             ))}
             {sessions.length > shown ? (
-              <Button variant="secondary" label={t('exercises.detail.showMore')} onPress={() => setShown((v) => v + PAGE)} />
+              <Button variant="ghost" label={t('exercises.detail.showMore')} onPress={() => setShown((v) => v + PAGE)} />
             ) : null}
-          </>
-        )}
-      </ScrollView>
-    </View>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.fact}>
-      <Text variant="label" tone="ink2">
-        {label}
-      </Text>
-      <Text variant="bodyStrong" style={styles.factValue}>
-        {value}
-      </Text>
-    </View>
+          </View>
+        </>
+      )}
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  centered: { alignItems: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
-  center: { textAlign: 'center' },
-  header: { borderBottomWidth: 1 },
-  headerInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: TouchTarget + 8,
-    paddingHorizontal: Spacing.two,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  headerBtn: { minWidth: 80, minHeight: TouchTarget, justifyContent: 'center', paddingHorizontal: Spacing.one },
-  headerRight: { alignItems: 'flex-end' },
-  headerTitle: { flex: 1, textAlign: 'center' },
-  content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.three,
-    gap: Spacing.three,
-  },
-  gap1: { gap: Spacing.one },
-  animation: { width: '100%', aspectRatio: 1, maxHeight: 420 },
-  card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.two },
-  fact: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
-  factValue: { flexShrink: 1, textAlign: 'right' },
+  media: { alignItems: 'center', gap: Spacing.one },
+  animation: { width: '80%', aspectRatio: 1, maxHeight: 340 },
   loader: { marginTop: Spacing.four },
-  empty: { alignItems: 'center', gap: Spacing.two, padding: Spacing.four, borderWidth: 1, borderStyle: 'dashed', borderRadius: Radius.lg },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  stat: { flexGrow: 1, flexBasis: '45%', borderWidth: 1, borderRadius: Radius.md, padding: 12, gap: 4 },
-  statValue: { fontSize: 22 },
-  setLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  metric: { minHeight: 32, paddingHorizontal: 12, borderRadius: Radius.pill, justifyContent: 'center' },
-  setIndex: { width: 24, textAlign: 'center', fontFamily: Fonts.displayBold },
+  section: { marginTop: Spacing.two, gap: Spacing.two },
+  historyTitle: { paddingBottom: Spacing.one },
+  session: { borderTopWidth: 1, paddingTop: 10, paddingBottom: 4, gap: 2 },
 });

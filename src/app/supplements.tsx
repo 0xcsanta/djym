@@ -1,17 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { Button } from '@/components/ui/button';
-import { GlassCard, ScreenGlow } from '@/components/ui/glass';
+import { Choices } from '@/components/ui/choices';
+import { Row, Rows, Switch } from '@/components/ui/list';
+import { IconButton, Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Fonts, MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { PagePadding, Spacing } from '@/constants/theme';
+import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { ageFrom, useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
@@ -62,8 +64,6 @@ function defaultDose(kind: SupplementKind, c: DoseContext): string | null {
 export default function SupplementsScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
   const userId = useAuth().session?.user.id;
   const account = useUserAccount(userId);
   const { list, today } = useUserSupplements(userId);
@@ -101,7 +101,7 @@ export default function SupplementsScreen() {
     return () => clearTimeout(id);
   }, [notice]);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const leave = useBack('/');
 
   const add = async (kind: SupplementKind, name: string | null) => {
     if (!userId) return;
@@ -135,9 +135,7 @@ export default function SupplementsScreen() {
         return;
       }
       setPushOn(true);
-      const ok = await useAccount
-        .getState()
-        .update(userId, { remindersEnabled: true, reminderTime: account?.reminderTime ?? '09:00' });
+      const ok = await useAccount.getState().update(userId, { remindersEnabled: true, reminderTime: account?.reminderTime ?? '09:00' });
       if (!ok) setNotice({ text: t('reminders.error'), error: true });
     } else {
       await disablePush();
@@ -155,197 +153,132 @@ export default function SupplementsScreen() {
   };
 
   const label = (s: Supplement) => (s.kind === 'custom' ? (s.name ?? t('supplements.custom')) : t(`supplements.kinds.${s.kind}`));
-  const doneCount = list.filter((s) => today.includes(s.id)).length;
+  const doseText = (kind: Supplement['kind']) => {
+    const hint = catalogItem(kind)?.dose(ctx);
+    return hint ? `${t(`supplements.doses.${hint.key}`, hint.params ?? {})} (${hint.source})` : undefined;
+  };
   const remindersActive = !!account?.remindersEnabled && !!pushOn;
 
   return (
-    <View style={[styles.flex, { backgroundColor: theme.bg }]}>
-      <ScreenGlow />
-      <View style={[styles.header, { paddingTop: insets.top + Spacing.two }]}>
-        <View style={styles.headerInner}>
-          <Pressable onPress={leave} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('body.back')} style={styles.headerBtn}>
-            <Ionicons name="chevron-back" size={26} color={theme.accentText} />
-          </Pressable>
-          <Text variant="bodyStrong" style={styles.headerTitle} accessibilityRole="header">
-            {t('supplements.title')}
-          </Text>
-          <View style={styles.headerBtn} />
-        </View>
-      </View>
-
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.six }]}>
+    <>
+      <Page
+        title={t('supplements.title')}
+        onBack={leave}
+        footer={
+          notice ? (
+            <Text variant="label" tone={notice.error ? 'danger' : 'okText'} accessibilityLiveRegion="polite">
+              {notice.text}
+            </Text>
+          ) : undefined
+        }>
         {!account ? (
           <ActivityIndicator color={theme.ink2} />
         ) : !consented ? (
           <HealthConsentCard userId={userId} />
         ) : (
           <>
-            <View style={styles.titleRow}>
-              <Text variant="title" style={styles.flex}>
-                {t('supplements.today')}
-              </Text>
-              {list.length ? (
-                <Text variant="label" tone="accentText" style={{ fontFamily: Fonts.bold }}>
-                  {t('supplements.progress', { done: doneCount, total: list.length })}
-                </Text>
-              ) : null}
-            </View>
-
             {list.length === 0 ? (
               <Text tone="ink2">{t('supplements.empty')}</Text>
             ) : (
-              <GlassCard style={styles.listCard}>
-                {list.map((s, i) => {
+              <View style={[styles.list, { borderBottomColor: theme.line }]}>
+                {list.map((s) => {
                   const taken = today.includes(s.id);
-                  const hint = catalogItem(s.kind)?.dose(ctx);
                   return (
-                    <View key={s.id} style={[styles.row, i > 0 && { borderTopWidth: 1, borderTopColor: theme.line }]}>
+                    <View key={s.id} style={[styles.row, { borderTopColor: theme.line }]}>
                       <Pressable
                         onPress={() => toggle(s.id)}
-                        hitSlop={6}
                         accessibilityRole="checkbox"
-                        accessibilityState={{ checked: taken }}
+                        aria-checked={taken}
                         accessibilityLabel={label(s)}
-                        style={[
-                          styles.check,
-                          { borderColor: taken ? theme.ok : theme.ink2, backgroundColor: taken ? theme.ok : 'transparent' },
-                        ]}>
-                        {taken ? <Ionicons name="checkmark" size={20} color={theme.bg} /> : null}
-                      </Pressable>
-                      <Pressable onPress={() => setEditing(s)} accessibilityRole="button" style={styles.rowText}>
-                        <Text variant="bodyStrong" style={taken ? { color: theme.ink2 } : null}>
-                          {label(s)}
-                        </Text>
-                        <Text variant="caption" tone="ink2">
-                          {[s.dose, t(`supplements.times.${s.timeOfDay}`)].filter(Boolean).join(' · ')}
-                        </Text>
-                        {hint ? (
-                          <Text variant="caption" tone="ink2" style={styles.hint}>
-                            {t(`supplements.doses.${hint.key}`, hint.params ?? {})} ({hint.source})
+                        style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}>
+                        <Ionicons
+                          name={taken ? 'checkmark-circle' : 'ellipse-outline'}
+                          size={28}
+                          color={taken ? theme.okText : theme.ink2}
+                        />
+                        <View style={styles.flex}>
+                          <Text variant="bodyStrong" tone={taken ? 'ink2' : 'ink'}>
+                            {label(s)}
                           </Text>
-                        ) : null}
+                          <Text variant="caption" tone="ink2">
+                            {[s.dose, t(`supplements.times.${s.timeOfDay}`).toLowerCase()].filter(Boolean).join(', ')}
+                          </Text>
+                        </View>
                       </Pressable>
-                      <Ionicons name="chevron-forward" size={18} color={theme.ink2} />
+                      <IconButton
+                        icon="ellipsis-horizontal"
+                        size={20}
+                        tone="ink2"
+                        label={t('supplements.edit', { name: label(s) })}
+                        onPress={() => setEditing(s)}
+                      />
                     </View>
                   );
                 })}
-              </GlassCard>
+              </View>
             )}
 
             <Button
-              variant={list.length ? 'secondary' : 'primary'}
+              variant={list.length ? 'ghost' : 'primary'}
               label={t('supplements.add')}
-              icon={<Ionicons name="add" size={22} color={list.length ? theme.ink : theme.onPrimary} />}
               disabled={list.length >= MAX_SUPPLEMENTS}
               onPress={() => setCatalogOpen(true)}
             />
 
-            {/* Rappels */}
-            <View style={styles.section}>
-              <Text variant="heading" accessibilityRole="header">
-                {t('reminders.title')}
-              </Text>
-              <GlassCard style={styles.reminderCard}>
-                {support === 'ok' ? (
+            {support === 'ok' && list.length ? (
+              <Rows>
+                <Row
+                  label={t('reminders.daily')}
+                  hint={t('reminders.dailyHint')}
+                  role="switch"
+                  checked={remindersActive}
+                  busy={pushBusy}
+                  trailing={<Switch on={remindersActive} />}
+                  onPress={() => setReminders(!remindersActive)}
+                />
+                {remindersActive ? (
                   <>
-                    <View style={styles.reminderRow}>
-                      <Ionicons name="notifications-outline" size={22} color={theme.accentText} />
-                      <View style={styles.flex}>
-                        <Text variant="bodyStrong">{t('reminders.daily')}</Text>
-                        <Text variant="caption" tone="ink2">
-                          {t('reminders.dailyHint')}
-                        </Text>
-                      </View>
-                      {pushBusy ? (
-                        <ActivityIndicator color={theme.ink2} />
-                      ) : (
-                        <Switch
-                          value={remindersActive}
-                          onValueChange={setReminders}
-                          trackColor={{ true: theme.primary, false: theme.surface2 }}
-                          accessibilityLabel={t('reminders.daily')}
-                        />
-                      )}
-                    </View>
-                    {remindersActive ? (
-                      <>
-                        <Pressable
-                          onPress={() => setTimeOpen(true)}
-                          accessibilityRole="button"
-                          style={[styles.timeRow, { borderTopColor: theme.line }]}>
-                          <Text style={styles.flex}>{t('reminders.time')}</Text>
-                          <Text variant="bodyStrong" tone="accentText">
-                            {account.reminderTime ?? '09:00'}
-                          </Text>
-                          <Ionicons name="chevron-forward" size={18} color={theme.ink2} />
-                        </Pressable>
-                        <Button variant="ghost" label={t('reminders.test')} onPress={sendTest} />
-                      </>
-                    ) : null}
+                    <Row label={t('reminders.time')} value={account.reminderTime ?? '09:00'} onPress={() => setTimeOpen(true)} />
+                    <Row label={t('reminders.test')} onPress={sendTest} trailing={null} />
                   </>
-                ) : (
-                  <View style={styles.reminderRow}>
-                    <Ionicons name="information-circle-outline" size={22} color={theme.ink2} />
-                    <Text tone="ink2" style={styles.flex}>
-                      {t(`reminders.support.${support}`)}
-                    </Text>
-                  </View>
-                )}
-              </GlassCard>
-            </View>
+                ) : null}
+              </Rows>
+            ) : list.length ? (
+              <Text variant="label" tone="ink2">
+                {t(`reminders.support.${support}`)}
+              </Text>
+            ) : null}
 
             <Text variant="caption" tone="ink2">
               {t('supplements.disclaimer')}
             </Text>
           </>
         )}
-
-        {notice ? (
-          <Text variant="label" tone={notice.error ? 'danger' : 'okText'} accessibilityLiveRegion="polite">
-            {notice.text}
-          </Text>
-        ) : null}
-      </ScrollView>
+      </Page>
 
       <Sheet visible={catalogOpen} onClose={() => setCatalogOpen(false)} title={t('supplements.add')}>
-        <ScrollView style={styles.sheetScroll}>
-          {CATALOG.map((c) => {
-            const hint = c.dose(ctx);
-            const already = list.some((s) => s.kind === c.kind);
-            return (
-              <Pressable
-                key={c.kind}
-                disabled={already}
-                onPress={() => {
-                  setCatalogOpen(false);
-                  void add(c.kind, null);
-                }}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.catalogRow, { opacity: already ? 0.45 : 1 }, pressed && { backgroundColor: theme.surface2 }]}>
-                <View style={[styles.catalogIcon, { backgroundColor: theme.surface2 }]}>
-                  <Ionicons name={c.icon} size={20} color={theme.accentText} />
-                </View>
-                <View style={styles.flex}>
-                  <Text variant="bodyStrong">
-                    {t(`supplements.kinds.${c.kind}`)}
-                    {already ? ` · ${t('supplements.already')}` : ''}
-                  </Text>
-                  <Text variant="caption" tone="ink2">
-                    {t(`supplements.doses.${hint.key}`, hint.params ?? {})} ({hint.source})
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-          <SheetAction
-            label={t('supplements.customAdd')}
-            icon="create-outline"
-            onPress={() => {
-              setCatalogOpen(false);
-              setCustomOpen(true);
-            }}
-          />
-        </ScrollView>
+        {CATALOG.map((c) => {
+          const already = list.some((s) => s.kind === c.kind);
+          return (
+            <SheetAction
+              key={c.kind}
+              label={t(`supplements.kinds.${c.kind}`)}
+              hint={already ? t('supplements.already') : doseText(c.kind)}
+              disabled={already}
+              onPress={() => {
+                setCatalogOpen(false);
+                void add(c.kind, null);
+              }}
+            />
+          );
+        })}
+        <SheetAction
+          label={t('supplements.customAdd')}
+          onPress={() => {
+            setCatalogOpen(false);
+            setCustomOpen(true);
+          }}
+        />
       </Sheet>
 
       {customOpen ? (
@@ -362,30 +295,29 @@ export default function SupplementsScreen() {
         <EditSheet
           supplement={editing}
           title={label(editing)}
+          reference={doseText(editing.kind)}
           onClose={() => setEditing(null)}
           onError={() => setNotice({ text: t('supplements.offline'), error: true })}
         />
       ) : null}
 
       <Sheet visible={timeOpen} onClose={() => setTimeOpen(false)} title={t('reminders.time')}>
-        <ScrollView style={styles.sheetScroll}>
-          {REMINDER_TIMES.map((time) => (
-            <SheetAction
-              key={time}
-              label={time}
-              selected={(account?.reminderTime ?? '09:00') === time}
-              onPress={async () => {
-                setTimeOpen(false);
-                if (userId) {
-                  const ok = await useAccount.getState().update(userId, { reminderTime: time, remindersEnabled: true });
-                  if (!ok) setNotice({ text: t('reminders.error'), error: true });
-                }
-              }}
-            />
-          ))}
-        </ScrollView>
+        {REMINDER_TIMES.map((time) => (
+          <SheetAction
+            key={time}
+            label={time}
+            selected={(account?.reminderTime ?? '09:00') === time}
+            onPress={async () => {
+              setTimeOpen(false);
+              if (userId) {
+                const ok = await useAccount.getState().update(userId, { reminderTime: time, remindersEnabled: true });
+                if (!ok) setNotice({ text: t('reminders.error'), error: true });
+              }
+            }}
+          />
+        ))}
       </Sheet>
-    </View>
+    </>
   );
 }
 
@@ -412,16 +344,18 @@ function CustomSheet({ onClose, onSave }: { onClose: () => void; onSave: (name: 
 function EditSheet({
   supplement,
   title,
+  reference,
   onClose,
   onError,
 }: {
   supplement: Supplement;
   title: string;
+  /** repère de dose et sa source */
+  reference?: string;
   onClose: () => void;
   onError: () => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const [dose, setDose] = useState(supplement.dose ?? '');
   const [time, setTime] = useState<TimeOfDay>(supplement.timeOfDay);
   const [busy, setBusy] = useState(false);
@@ -448,31 +382,18 @@ function EditSheet({
       <View style={styles.sheetBody}>
         <TextField
           label={t('supplements.dose')}
+          hint={reference}
           placeholder={t('supplements.dosePlaceholder')}
           value={dose}
           onChangeText={(v) => setDose(v.slice(0, 40))}
           maxLength={40}
         />
-        <Text variant="label" tone="ink2">
-          {t('supplements.when')}
-        </Text>
-        <View style={styles.timeChips}>
-          {TIMES_OF_DAY.map((x) => {
-            const on = x === time;
-            return (
-              <Pressable
-                key={x}
-                onPress={() => setTime(x)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                style={[styles.timeChip, { backgroundColor: on ? theme.primary : theme.surface2 }]}>
-                <Text variant="label" style={{ color: on ? theme.onPrimary : theme.ink }}>
-                  {t(`supplements.times.${x}`)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Choices
+          label={t('supplements.when')}
+          items={TIMES_OF_DAY.map((x) => ({ key: x, label: t(`supplements.times.${x}`) }))}
+          selected={(x) => x === time}
+          onSelect={setTime}
+        />
         <Button label={t('supplements.save')} onPress={save} loading={busy} />
         {confirm ? (
           <Button variant="danger" label={t('supplements.removeConfirm')} onPress={remove} />
@@ -486,33 +407,8 @@ function EditSheet({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: {},
-  headerInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: TouchTarget + 8,
-    paddingHorizontal: Spacing.two,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  headerBtn: { width: 56, minHeight: TouchTarget, justifyContent: 'center' },
-  headerTitle: { flex: 1, textAlign: 'center' },
-  content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
-  titleRow: { flexDirection: 'row', alignItems: 'center' },
-  listCard: { padding: 0, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
-  check: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  rowText: { flex: 1, gap: 2 },
-  hint: { marginTop: 2 },
-  section: { gap: Spacing.two, marginTop: Spacing.two },
-  reminderCard: { gap: Spacing.two, padding: 14 },
-  reminderRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, paddingTop: 12, minHeight: TouchTarget },
-  sheetScroll: { maxHeight: 460 },
-  sheetBody: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
-  catalogRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: Spacing.three },
-  catalogIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  timeChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  timeChip: { minHeight: 38, paddingHorizontal: 12, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
+  list: { borderBottomWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, marginRight: -10 },
+  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 },
+  sheetBody: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
 });

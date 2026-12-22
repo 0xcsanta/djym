@@ -1,0 +1,103 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
+import { Button } from '@/components/ui/button';
+import { Row, Rows } from '@/components/ui/list';
+import { Page } from '@/components/ui/page';
+import { Text } from '@/components/ui/text';
+import { Spacing } from '@/constants/theme';
+import { useBack } from '@/hooks/use-back';
+import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/lib/auth-context';
+import { fetchWorkouts, formatMinutes, workoutMinutes, workoutVolume, type LoggedWorkout } from '@/lib/feed';
+import { formatNumber } from '@/lib/workout-math';
+import { useWorkout } from '@/lib/workout-store';
+
+const PAGE = 20;
+
+/** Toutes les séances, la plus récente d'abord, rangées par mois. */
+export default function HistoryScreen() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const theme = useTheme();
+  const router = useRouter();
+  const back = useBack('/progress');
+  const userId = useAuth().session?.user.id;
+  const pending = useWorkout((s) => s.pending.filter((p) => p.userId === userId).length);
+  const [list, setList] = useState<LoggedWorkout[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const limit = useRef(PAGE);
+
+  const load = useCallback(async () => {
+    const res = await fetchWorkouts({ limit: limit.current });
+    setFailed(!res);
+    if (res) setList(res);
+  }, []);
+  // relu à chaque retour : une séance a pu être supprimée depuis sa fiche
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const more = async () => {
+    setBusy(true);
+    limit.current += PAGE;
+    await load();
+    setBusy(false);
+  };
+
+  const months: { key: string; title: string; items: LoggedWorkout[] }[] = [];
+  for (const w of list ?? []) {
+    const d = new Date(w.started_at);
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    if (months[months.length - 1]?.key !== key) {
+      const title = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(d);
+      months.push({ key, title: title.charAt(0).toUpperCase() + title.slice(1), items: [] });
+    }
+    months[months.length - 1].items.push(w);
+  }
+  const day = (w: LoggedWorkout) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric' }).format(new Date(w.started_at));
+  const detail = (w: LoggedWorkout) => {
+    const volume = workoutVolume(w);
+    return [formatMinutes(workoutMinutes(w)), volume > 0 ? `${formatNumber(Math.round(volume), lang)} kg` : null].filter(Boolean).join(', ');
+  };
+
+  return (
+    <Page title={t('progress.history')} onBack={back}>
+      {pending ? <Text tone="ink2">{t('home.pending', { count: pending })}</Text> : null}
+      {failed ? (
+        <View style={styles.state}>
+          <Text tone="ink2">{t('home.loadError')}</Text>
+          <Button variant="secondary" label={t('home.retry')} onPress={() => void load()} />
+        </View>
+      ) : null}
+      {!list && !failed ? <ActivityIndicator color={theme.ink2} style={styles.loader} /> : null}
+      {list && !list.length ? <Text tone="ink2">{t('progress.empty')}</Text> : null}
+      {months.map((m) => (
+        <Rows key={m.key} title={m.title}>
+          {m.items.map((w) => (
+            <Row
+              key={w.id}
+              label={w.name}
+              hint={detail(w)}
+              value={day(w)}
+              onPress={() => router.push({ pathname: '/workout-log/[id]', params: { id: w.id } })}
+            />
+          ))}
+        </Rows>
+      ))}
+      {list && list.length >= PAGE && list.length % PAGE === 0 ? (
+        <Button variant="secondary" label={t('home.loadMore')} loading={busy} onPress={more} />
+      ) : null}
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  state: { gap: Spacing.three },
+  loader: { marginVertical: Spacing.five },
+});

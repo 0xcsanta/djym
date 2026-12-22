@@ -1,21 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Choice } from '@/components/coach/choice';
 import { CoachScreen } from '@/components/coach/coach-screen';
 import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { GlassCard } from '@/components/ui/glass';
+import { Choices } from '@/components/ui/choices';
+import { Row, Rows, Switch } from '@/components/ui/list';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { TextTabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
 import { ExercisePicker } from '@/components/workout/exercise-picker';
-import { Spacing, TouchTarget } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useUserAccount } from '@/lib/account';
+import { useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { exerciseName, MUSCLE_FILTERS, useExerciseLibrary } from '@/lib/exercises';
 import {
@@ -59,7 +59,8 @@ export default function ImportHistoryScreen() {
   const router = useRouter();
   const lang = i18n.language;
   const userId = useAuth().session?.user.id;
-  const consented = !!useUserAccount(userId)?.healthConsentAt;
+  const account = useUserAccount(userId);
+  const consented = !!account?.healthConsentAt;
   const library = useExerciseLibrary((s) => s.exercises);
 
   const [imported, setImported] = useState<Imported | null>(null);
@@ -76,6 +77,7 @@ export default function ImportHistoryScreen() {
   /** séances déjà envoyées ; null quand aucun envoi n'est en cours */
   const [progress, setProgress] = useState<number | null>(null);
   const [done, setDone] = useState<Done | null>(null);
+  const [guide, setGuide] = useState<ImportSource>('hevy');
   const [removing, setRemoving] = useState<ImportSource | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
 
@@ -83,6 +85,11 @@ export default function ImportHistoryScreen() {
     void useExerciseLibrary.getState().load();
     void fetchImported().then(setImported);
   }, []);
+
+  useEffect(() => {
+    // page rouverte directement : l'accord déjà donné n'est pas encore connu
+    if (userId) void useAccount.getState().load(userId);
+  }, [userId]);
 
   // seulement les exercices des séances à envoyer
   const exercises = useMemo(() => fileExercises(data?.fresh ?? data?.workouts ?? []), [data]);
@@ -188,58 +195,62 @@ export default function ImportHistoryScreen() {
   if (!data) {
     const sources = (['hevy', 'strong'] as const).filter((s) => imported?.some((w) => w.source === s));
     return (
-      <CoachScreen key={done ? 'done' : 'start'} title={t('imports.title')} intro={t('imports.intro')}>
+      <CoachScreen
+        key={done ? 'done' : 'start'}
+        title={t('imports.title')}
+        intro={done ? undefined : t('imports.intro')}
+        fallback="/account"
+        footer={
+          done ? (
+            <Button label={t('imports.seeProgress')} onPress={() => router.replace('/progress')} />
+          ) : (
+            <Button label={t('imports.choose')} loading={reading} onPress={choose} />
+          )
+        }>
         {done ? (
-          <GlassCard style={styles.card}>
-            <View style={styles.head}>
-              <Ionicons name="checkmark-circle" size={26} color={theme.okText} />
-              <Text variant="heading" style={styles.flex} accessibilityLiveRegion="polite">
-                {done.workouts || done.measures ? t('imports.done') : t('imports.nothingNew')}
-              </Text>
-            </View>
+          <View style={styles.block}>
+            <Text variant="heading" tone="okText" accessibilityLiveRegion="polite">
+              {done.workouts || done.measures ? t('imports.done') : t('imports.nothingNew')}
+            </Text>
             {done.workouts ? <Text tone="ink2">{t('imports.doneWorkouts', { count: done.workouts })}</Text> : null}
             {done.measures ? <Text tone="ink2">{t('imports.doneMeasures', { count: done.measures })}</Text> : null}
             {done.workouts ? <Text tone="ink2">{t('imports.doneHint')}</Text> : null}
-            <Button label={t('imports.seeHome')} onPress={() => router.replace('/')} />
-          </GlassCard>
+          </View>
         ) : null}
         {problem ? <Problem text={problem} /> : null}
 
-        {(['hevy', 'strong'] as const).map((s) => (
-          <GlassCard key={s} style={styles.card}>
-            <Text variant="heading">{APP[s]}</Text>
-            {(['step1', 'step2', 'step3'] as const).map((k, i) => (
-              <View key={k} style={styles.step}>
-                <Text variant="bodyStrong" tone="accentText">
-                  {i + 1}
-                </Text>
-                <Text tone="ink2" style={styles.flex}>
-                  {t(`imports.${s}.${k}`)}
-                </Text>
-              </View>
-            ))}
-          </GlassCard>
-        ))}
-
-        <Button
-          label={t('imports.choose')}
-          loading={reading}
-          onPress={choose}
-          icon={<Ionicons name="document-outline" size={20} color={theme.onPrimary} />}
-        />
-        <Text variant="caption" tone="ink2">
-          {t('imports.chooseHint')}
-        </Text>
-
-        {sources.map((s) => (
-          <GlassCard key={s} style={styles.card}>
-            <Text variant="heading">{t('imports.already', { count: imported?.filter((w) => w.source === s).length ?? 0, app: APP[s] })}</Text>
+        {done ? null : (
+          <>
+            <TextTabs items={(['hevy', 'strong'] as const).map((s) => ({ key: s, label: APP[s] }))} value={guide} onChange={setGuide} />
+            <View style={styles.steps}>
+              {(['step1', 'step2', 'step3'] as const).map((k, i) => (
+                <View key={k} style={styles.step}>
+                  <Text variant="bodyStrong" style={styles.stepNumber}>
+                    {i + 1}
+                  </Text>
+                  <Text style={styles.flex}>{t(`imports.${guide}.${k}`)}</Text>
+                </View>
+              ))}
+            </View>
             <Text variant="caption" tone="ink2">
-              {t('imports.alreadyHint')}
+              {t('imports.chooseHint')}
             </Text>
-            <Button variant="secondary" label={t('imports.remove')} onPress={() => setRemoving(s)} />
-          </GlassCard>
-        ))}
+          </>
+        )}
+
+        {sources.length ? (
+          <Rows title={t('imports.alreadyTitle')}>
+            {sources.map((s) => (
+              <Row
+                key={s}
+                label={APP[s]}
+                hint={t('imports.remove')}
+                value={t('progress.workouts', { count: imported?.filter((w) => w.source === s).length ?? 0 })}
+                onPress={() => setRemoving(s)}
+              />
+            ))}
+          </Rows>
+        ) : null}
 
         <Sheet visible={!!removing} onClose={() => setRemoving(null)} title={t('imports.removeTitle')}>
           <View style={styles.sheet}>
@@ -279,23 +290,7 @@ export default function ImportHistoryScreen() {
       target.kind === 'existing'
         ? exerciseName(target.exercise, lang)
         : t('imports.newExercise', { muscle: t(`muscles.${target.primary_muscle}`), equipment: t(`equipment.${target.equipment}`) });
-    return (
-      <Pressable
-        key={name}
-        onPress={() => edit(name)}
-        disabled={busy}
-        accessibilityRole="button"
-        accessibilityHint={t('imports.change')}
-        style={({ pressed }) => [styles.row, { borderTopColor: theme.line, opacity: pressed ? 0.6 : 1 }]}>
-        <View style={styles.flex}>
-          <Text variant="bodyStrong">{name}</Text>
-          <Text variant="caption" tone="ink2">
-            {label}
-          </Text>
-        </View>
-        <Ionicons name="pencil" size={16} color={theme.ink2} />
-      </Pressable>
-    );
+    return <Row key={name} label={name} hint={label} onPress={busy ? undefined : () => edit(name)} />;
   };
 
   return (
@@ -330,7 +325,7 @@ export default function ImportHistoryScreen() {
         </>
       }>
       {data.workouts.length ? (
-        <GlassCard style={styles.card}>
+        <View style={styles.block}>
           <Text variant="heading">{t('imports.summary', { count: data.workouts.length, sets: number(sets) })}</Text>
           <Text tone="ink2">{from === to ? from : t('imports.period', { from, to })}</Text>
           {known ? <Text tone="ink2">{t('imports.known', { count: known })}</Text> : null}
@@ -339,53 +334,74 @@ export default function ImportHistoryScreen() {
               {t('imports.skipped', { count: data.skippedRows })}
             </Text>
           ) : null}
-        </GlassCard>
+        </View>
       ) : null}
 
       {data.unitUnknown ? (
-        <GlassCard style={styles.card}>
-          <Text variant="heading">{t('imports.unit')}</Text>
-          <Text tone="ink2">{t('imports.unitHint')}</Text>
-          <View style={styles.choices}>
-            <Choice label="kg" selected={!pounds} disabled={busy} onPress={() => void read(data.texts, false)} />
-            <Choice label="lb" selected={pounds} disabled={busy} onPress={() => void read(data.texts, true)} />
-          </View>
-        </GlassCard>
+        <View style={styles.block}>
+          <Choices
+            label={t('imports.unit')}
+            items={[
+              { key: 'kg', label: 'kg' },
+              { key: 'lb', label: 'lb' },
+            ]}
+            selected={(k) => (k === 'lb') === pounds}
+            onSelect={(k) => (busy ? undefined : void read(data.texts, k === 'lb'))}
+          />
+          <Text variant="caption" tone="ink2">
+            {t('imports.unitHint')}
+          </Text>
+        </View>
       ) : null}
 
       {toCheck.length ? (
-        <GlassCard style={styles.card}>
-          <Text variant="heading">{t('imports.toCheck', { count: toCheck.length })}</Text>
-          <Text tone="ink2">{t('imports.toCheckHint')}</Text>
-          <View>{toCheck.map((e) => row(e.name))}</View>
-        </GlassCard>
+        <View style={styles.block}>
+          <Rows title={t('imports.toCheck', { count: toCheck.length })}>{toCheck.map((e) => row(e.name))}</Rows>
+          <Text variant="caption" tone="ink2">
+            {t('imports.toCheckHint')}
+          </Text>
+        </View>
       ) : null}
 
       {matched.length ? (
-        <GlassCard style={styles.card}>
-          <Text variant="heading">{t('imports.matched', { count: matched.length })}</Text>
-          {showMatched ? <View>{matched.map((e) => row(e.name))}</View> : <Text tone="ink2">{t('imports.matchedHint')}</Text>}
-          <Button variant="secondary" label={t(showMatched ? 'imports.hide' : 'imports.show')} onPress={() => setShowMatched((v) => !v)} />
-        </GlassCard>
+        <View>
+          <Rows>
+            <Row
+              label={t('imports.matched', { count: matched.length })}
+              trailing={<Ionicons name={showMatched ? 'chevron-up' : 'chevron-down'} size={18} color={theme.ink2} />}
+              expanded={showMatched}
+              onPress={() => setShowMatched((v) => !v)}
+            />
+            {showMatched ? matched.map((e) => row(e.name)) : null}
+          </Rows>
+        </View>
       ) : null}
 
       {data.measures.length ? (
-        <GlassCard style={styles.card}>
-          <Text variant="heading">{t('imports.measures', { count: data.measures.length })}</Text>
-          <Text tone="ink2">{t('imports.measuresHint')}</Text>
+        <View style={styles.block}>
+          {consented ? (
+            <Rows>
+              <Row
+                label={t('imports.measures', { count: data.measures.length })}
+                hint={t('imports.measuresHint')}
+                role="switch"
+                checked={withMeasures}
+                trailing={<Switch on={withMeasures} />}
+                onPress={busy ? undefined : () => setWithMeasures((v) => !v)}
+              />
+            </Rows>
+          ) : (
+            <>
+              <Text variant="heading">{t('imports.measures', { count: data.measures.length })}</Text>
+              <Text tone="ink2">{t('imports.needConsent')}</Text>
+            </>
+          )}
           {data.otherFields ? (
             <Text variant="caption" tone="ink2">
               {t('imports.otherFields')}
             </Text>
           ) : null}
-          {consented ? (
-            <Checkbox checked={withMeasures} onChange={setWithMeasures} accessibilityLabel={t('imports.withMeasures')}>
-              <Text>{t('imports.withMeasures')}</Text>
-            </Checkbox>
-          ) : (
-            <Text tone="ink2">{t('imports.needConsent')}</Text>
-          )}
-        </GlassCard>
+        </View>
       ) : null}
       {data.measures.length && !consented ? <HealthConsentCard userId={userId} compact /> : null}
 
@@ -393,7 +409,12 @@ export default function ImportHistoryScreen() {
         {step === 'menu' ? (
           <>
             <SheetAction icon="search" label={t('imports.pick')} hint={t('imports.pickHint')} onPress={() => setStep('library')} />
-            <SheetAction icon="add-circle-outline" label={t('imports.create')} hint={t('imports.createHint')} onPress={() => setStep('muscle')} />
+            <SheetAction
+              icon="add-circle-outline"
+              label={t('imports.create')}
+              hint={t('imports.createHint')}
+              onPress={() => setStep('muscle')}
+            />
           </>
         ) : (
           <>
@@ -436,18 +457,10 @@ function Problem({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { gap: Spacing.two },
-  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  block: { gap: Spacing.two },
+  steps: { gap: 12 },
   step: { flexDirection: 'row', gap: Spacing.two },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    minHeight: TouchTarget + 8,
-    paddingVertical: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  choices: { flexDirection: 'row', gap: Spacing.two },
+  stepNumber: { width: 20 },
   sheet: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
   sheetText: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
 });

@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -38,7 +37,7 @@ export function PlannedMeals({ userId, day, meal, onNotice }: Props) {
     const dish = resolveDish(it, recipes);
     if (!dish) return null;
     return (
-      <View key={it.id} style={[styles.row, { borderColor: theme.line }]}>
+      <View key={it.id} style={styles.row}>
         <View style={styles.flex}>
           <Text tone="ink2" numberOfLines={2}>
             {dish.name}
@@ -53,7 +52,6 @@ export function PlannedMeals({ userId, day, meal, onNotice }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t('nutrition.plan.eatLabel', { name: dish.name })}
           style={[styles.eat, { backgroundColor: theme.surface2, opacity: busy ? 0.5 : 1 }]}>
-          <Ionicons name="checkmark" size={18} color={theme.accentText} />
           <Text variant="label" tone="accentText" style={{ fontFamily: Fonts.bold }}>
             {t('nutrition.plan.eat')}
           </Text>
@@ -65,6 +63,6 @@ export function PlannedMeals({ userId, day, meal, onNotice }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderStyle: 'dashed', borderRadius: Radius.md, paddingLeft: 12, paddingRight: 6, paddingVertical: 6 },
-  eat: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: TouchTarget, paddingHorizontal: 12, borderRadius: Radius.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingBottom: 6 },
+  eat: { minHeight: TouchTarget, paddingHorizontal: Spacing.three, borderRadius: Radius.md, justifyContent: 'center' },
 });

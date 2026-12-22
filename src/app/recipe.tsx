@@ -1,16 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CoachScreen } from '@/components/coach/coach-screen';
 import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
 import { Button } from '@/components/ui/button';
-import { GlassCard } from '@/components/ui/glass';
+import { IconButton } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Spacing, TouchTarget } from '@/constants/theme';
+import { Fonts, Radius, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 import { portion, useNutrition } from '@/lib/nutrition';
@@ -53,11 +52,7 @@ export default function RecipeScreen() {
 
 function RecipeMissing() {
   const { t } = useTranslation();
-  return (
-    <CoachScreen title={t('nutrition.recipes.title')} intro={t('nutrition.recipes.missing')}>
-      {null}
-    </CoachScreen>
-  );
+  return <CoachScreen title={t('nutrition.recipes.title')} intro={t('nutrition.recipes.missing')} fallback="/nutrition" />;
 }
 
 function Editor({ id, userId, initial }: { id: string | null; userId: string; initial: Draft }) {
@@ -110,7 +105,8 @@ function Editor({ id, userId, initial }: { id: string | null; userId: string; in
   return (
     <CoachScreen
       title={t(id ? 'nutrition.recipes.editTitle' : 'nutrition.recipes.create')}
-      intro={t('nutrition.recipes.how')}
+      intro={lines.length ? undefined : t('nutrition.recipes.how')}
+      fallback="/nutrition"
       footer={
         <>
           {error ? (
@@ -129,73 +125,67 @@ function Editor({ id, userId, initial }: { id: string | null; userId: string; in
         maxLength={120}
       />
 
-      <GlassCard style={styles.card}>
-        <Text variant="heading">{t('nutrition.recipes.ingredients')}</Text>
+      <View>
         {lines.map((l, i) => (
           <View key={l.key} style={[styles.line, { borderTopColor: theme.line }]}>
-            <View style={styles.lineHead}>
-              <View style={styles.flex}>
-                <Text variant="bodyStrong" numberOfLines={2}>
-                  {l.item.name}
-                </Text>
-                <Text variant="caption" tone="ink2">
-                  {t('nutrition.kcal', { n: Math.round(items[i].grams > 0 ? portion(l.item, items[i].grams).kcal : 0) })}
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => setLines((all) => all.filter((x) => x.key !== l.key))}
-                accessibilityRole="button"
-                accessibilityLabel={t('nutrition.recipes.removeIngredient', { name: l.item.name })}
-                style={styles.remove}>
-                <Ionicons name="close-circle-outline" size={22} color={theme.ink2} />
-              </Pressable>
+            <View style={styles.flex}>
+              <Text variant="bodyStrong">{l.item.name}</Text>
+              <Text variant="caption" tone="ink2">
+                {t('nutrition.kcal', { n: Math.round(items[i].grams > 0 ? portion(l.item, items[i].grams).kcal : 0) })}
+              </Text>
             </View>
-            <TextField
-              label={t('nutrition.quantity')}
+            <TextInput
               value={l.grams}
               onChangeText={(s) => setLines((all) => all.map((x) => (x.key === l.key ? { ...x, grams: clean(s) } : x)))}
               keyboardType="decimal-pad"
               inputMode="decimal"
+              selectTextOnFocus
+              accessibilityLabel={`${l.item.name}, ${t('nutrition.quantity')}`}
+              style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
+            />
+            <Text tone="ink2">g</Text>
+            <IconButton
+              icon="close"
+              size={20}
+              tone="ink2"
+              label={t('nutrition.recipes.removeIngredient', { name: l.item.name })}
+              onPress={() => setLines((all) => all.filter((x) => x.key !== l.key))}
             />
           </View>
         ))}
         {lines.length < MAX_INGREDIENTS ? (
           <Button
-            variant="secondary"
+            variant={lines.length ? 'ghost' : 'secondary'}
             label={t('nutrition.recipes.addIngredient')}
-            icon={<Ionicons name="add" size={20} color={theme.ink} />}
             onPress={() => setAdding(true)}
           />
         ) : null}
-        {raw > 0 ? (
-          <Text variant="caption" tone="ink2">
-            {t('nutrition.recipes.raw', { n: fmt(raw) })}
-          </Text>
-        ) : null}
-      </GlassCard>
+      </View>
 
-      <GlassCard style={styles.card}>
-        <TextField
-          label={t('nutrition.recipes.cooked')}
-          hint={t('nutrition.recipes.cookedHint')}
-          value={cooked}
-          onChangeText={(s) => setCooked(clean(s))}
-          keyboardType="decimal-pad"
-          inputMode="decimal"
-        />
-        {raw > 0 && !cooked ? (
-          <Button variant="ghost" label={t('nutrition.recipes.sameWeight', { n: fmt(raw) })} onPress={() => setCooked(fmt(raw))} />
-        ) : null}
-        {per100 ? (
-          <Text variant="bodyStrong">
-            {t('nutrition.per100', { kcal: fmt(per100.kcal), p: fmt(per100.protein), c: fmt(per100.carbs), f: fmt(per100.fat) })}
-          </Text>
-        ) : lines.length && gramsOk && cookedOk ? (
-          <Text variant="label" tone="danger" accessibilityLiveRegion="polite">
-            {t('nutrition.recipes.badWeight')}
-          </Text>
-        ) : null}
-      </GlassCard>
+      {lines.length ? (
+        <>
+          <TextField
+            label={t('nutrition.recipes.cooked')}
+            hint={t('nutrition.recipes.cookedHint')}
+            value={cooked}
+            onChangeText={(s) => setCooked(clean(s))}
+            keyboardType="decimal-pad"
+            inputMode="decimal"
+          />
+          {raw > 0 && !cooked ? (
+            <Button variant="ghost" label={t('nutrition.recipes.sameWeight', { n: fmt(raw) })} onPress={() => setCooked(fmt(raw))} />
+          ) : null}
+          {per100 ? (
+            <Text variant="bodyStrong">
+              {t('nutrition.per100', { kcal: fmt(per100.kcal), p: fmt(per100.protein), c: fmt(per100.carbs), f: fmt(per100.fat) })}
+            </Text>
+          ) : gramsOk && cookedOk ? (
+            <Text variant="label" tone="danger" accessibilityLiveRegion="polite">
+              {t('nutrition.recipes.badWeight')}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
 
       {id ? (
         confirm ? (
@@ -224,8 +214,14 @@ function Editor({ id, userId, initial }: { id: string | null; userId: string; in
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { gap: Spacing.three },
-  line: { gap: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two },
-  lineHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  remove: { width: TouchTarget, height: TouchTarget, alignItems: 'center', justifyContent: 'center' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, paddingVertical: 8, borderTopWidth: 1, marginRight: -10 },
+  input: {
+    width: 76,
+    minWidth: 0,
+    height: TouchTarget,
+    borderRadius: Radius.md,
+    textAlign: 'center',
+    fontFamily: Fonts.displayBold,
+    fontSize: 17,
+  },
 });

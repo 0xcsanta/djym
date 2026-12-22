@@ -1,34 +1,23 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import {
-  newDraftSet,
-  RoutineExerciseEditor,
-  type DraftExercise,
-} from '@/components/routine/routine-exercise-editor';
+import { newDraftSet, RoutineExerciseEditor, type DraftExercise } from '@/components/routine/routine-exercise-editor';
 import { Button } from '@/components/ui/button';
+import { Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { ExercisePicker } from '@/components/workout/exercise-picker';
 import { SupersetFrame } from '@/components/workout/superset-frame';
-import { Fonts, MaxContentWidth, Spacing, TouchTarget } from '@/constants/theme';
+import { PagePadding, Spacing } from '@/constants/theme';
+import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 import { useExerciseLibrary, type LibraryExercise } from '@/lib/exercises';
-import {
-  MAX_ROUTINE_EXERCISES,
-  MAX_ROUTINES,
-  routineSetValues,
-  useRoutines,
-  valuesToRoutineSet,
-  type Routine,
-} from '@/lib/routines';
+import { MAX_ROUTINE_EXERCISES, MAX_ROUTINES, routineSetValues, useRoutines, valuesToRoutineSet, type Routine } from '@/lib/routines';
 import { linkWithNext, normalizeSupersets, supersetInfo, unlinkSuperset } from '@/lib/superset';
 import type { Partner } from '@/lib/techniques';
 import { useWorkout } from '@/lib/workout-store';
@@ -78,8 +67,6 @@ export default function RoutineEditorScreen() {
 function Editor({ routine }: { routine?: Routine }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
   const userId = useAuth().session?.user.id;
   const library = useExerciseLibrary((s) => s.exercises);
   const byId = useMemo(() => new Map(library.map((e) => [e.id, e])), [library]);
@@ -89,6 +76,8 @@ function Editor({ routine }: { routine?: Routine }) {
     routine ? toDraft(routine, trackingOf) : { id: randomUUID(), name: '', notes: '', exercises: [] },
   );
   const [draft, setDraft] = useState<Draft>(initial);
+  // une routine neuve s'ouvre pliée ; un exercice ajouté seul s'ouvre pour régler ses séries
+  const [openId, setOpenId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +85,7 @@ function Editor({ routine }: { routine?: Routine }) {
   const [saving, setSaving] = useState(false);
   const dirty = snapshot(draft) !== snapshot(initial);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/train', params: { section: 'routines' } }));
+  const leave = useBack('/train');
 
   const updateExercise = (exId: string, fn: (ex: DraftExercise) => DraftExercise) =>
     setDraft((d) => ({ ...d, exercises: d.exercises.map((e) => (e.id === exId ? fn(e) : e)) }));
@@ -110,23 +99,19 @@ function Editor({ routine }: { routine?: Routine }) {
       return { ...d, exercises: normalizeSupersets(list) };
     });
 
-  const supersets = supersetInfo(draft.exercises, theme.primary);
+  const supersets = supersetInfo(draft.exercises, theme.accentText);
 
   const addExercises = (list: LibraryExercise[]) => {
     const restPrefs = useWorkout.getState().restPrefs;
-    setDraft((d) => ({
-      ...d,
-      exercises: [
-        ...d.exercises,
-        ...list.map((ex) => ({
-          id: randomUUID(),
-          exerciseId: ex.id,
-          restSeconds: restPrefs[ex.id] ?? (ex.tracking === 'distance_duration' ? 0 : 90),
-          notes: '',
-          sets: [newDraftSet(), newDraftSet(), newDraftSet()],
-        })),
-      ].slice(0, MAX_ROUTINE_EXERCISES),
+    const added = list.map((ex): DraftExercise => ({
+      id: randomUUID(),
+      exerciseId: ex.id,
+      restSeconds: restPrefs[ex.id] ?? (ex.tracking === 'distance_duration' ? 0 : 90),
+      notes: '',
+      sets: [newDraftSet(), newDraftSet(), newDraftSet()],
     }));
+    setDraft((d) => ({ ...d, exercises: [...d.exercises, ...added].slice(0, MAX_ROUTINE_EXERCISES) }));
+    if (added.length === 1) setOpenId(added[0].id);
     setError(null);
   };
 
@@ -187,105 +172,63 @@ function Editor({ routine }: { routine?: Routine }) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: theme.bg }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles.header, { paddingTop: insets.top + Spacing.two, borderBottomColor: theme.line, backgroundColor: theme.surface }]}>
-        <View style={styles.headerInner}>
-          <Pressable
-            onPress={() => (dirty ? setConfirmLeave(true) : leave())}
-            hitSlop={8}
-            accessibilityRole="button"
-            style={styles.headerBtn}>
-            <Text variant="bodyStrong" tone="accentText">
-              {t('workout.cancel')}
-            </Text>
-          </Pressable>
-          <Text variant="bodyStrong" style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">
-            {routine ? t('routines.editor.editTitle') : t('routines.editor.newTitle')}
-          </Text>
-          <Pressable
-            onPress={save}
-            disabled={saving}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityState={{ busy: saving }}
-            style={[styles.headerBtn, styles.headerRight]}>
-            {saving ? (
-              <ActivityIndicator color={theme.accentText} />
-            ) : (
-              <Text variant="bodyStrong" style={{ color: theme.accentText, fontFamily: Fonts.bold }}>
-                {t('routines.editor.save')}
+    <>
+      <Page
+        title={routine ? t('routines.editor.editTitle') : t('routines.editor.newTitle')}
+        onBack={() => (dirty ? setConfirmLeave(true) : leave())}
+        footer={
+          <>
+            {error ? (
+              <Text tone="danger" variant="label" accessibilityLiveRegion="polite">
+                {error}
               </Text>
-            )}
-          </Pressable>
+            ) : null}
+            <Button label={t('routines.editor.save')} loading={saving} onPress={save} />
+          </>
+        }>
+        <TextField
+          label={t('routines.editor.name')}
+          placeholder={t('routines.editor.namePlaceholder')}
+          value={draft.name}
+          onChangeText={(name) => {
+            setDraft((d) => ({ ...d, name: name.slice(0, 80) }));
+            setNameError(null);
+          }}
+          maxLength={80}
+          error={nameError}
+          returnKeyType="done"
+        />
+
+        <View style={[styles.list, { borderBottomColor: theme.line }]}>
+          {draft.exercises.map((ex, i) => (
+            <SupersetFrame key={ex.id} info={supersets[i]}>
+              <RoutineExerciseEditor
+                exercise={ex}
+                open={openId === ex.id}
+                onToggle={() => setOpenId((o) => (o === ex.id ? null : ex.id))}
+                onChange={(fn) => updateExercise(ex.id, fn)}
+                onRemove={() => setDraft((d) => ({ ...d, exercises: normalizeSupersets(d.exercises.filter((e) => e.id !== ex.id)) }))}
+                onMove={(delta) => move(i, delta)}
+                isFirst={i === 0}
+                isLast={i === draft.exercises.length - 1}
+                inSuperset={!!supersets[i]}
+                linkedToNext={!!supersets[i] && !supersets[i]?.last}
+                onLinkNext={() => setDraft((d) => ({ ...d, exercises: linkWithNext(d.exercises, i) }))}
+                usedIds={draft.exercises.map((e) => e.exerciseId)}
+                onPartner={(p, note) => addPartner(i, p, note)}
+                onUnlink={() => setDraft((d) => ({ ...d, exercises: unlinkSuperset(d.exercises, i) }))}
+              />
+            </SupersetFrame>
+          ))}
         </View>
-      </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.six }]}>
-        <View style={styles.pad}>
-          <TextField
-            label={t('routines.editor.name')}
-            placeholder={t('routines.editor.namePlaceholder')}
-            value={draft.name}
-            onChangeText={(name) => {
-              setDraft((d) => ({ ...d, name: name.slice(0, 80) }));
-              setNameError(null);
-            }}
-            maxLength={80}
-            error={nameError}
-            returnKeyType="done"
-          />
-        </View>
-
-        {error ? (
-          <Text tone="danger" variant="label" style={styles.pad} accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
-
-        {draft.exercises.length ? (
-          <View style={[styles.list, { borderTopColor: theme.line }]}>
-            {draft.exercises.map((ex, i) => (
-              <SupersetFrame key={ex.id} info={supersets[i]}>
-                <RoutineExerciseEditor
-                  exercise={ex}
-                  onChange={(fn) => updateExercise(ex.id, fn)}
-                  onRemove={() =>
-                    setDraft((d) => ({ ...d, exercises: normalizeSupersets(d.exercises.filter((e) => e.id !== ex.id)) }))
-                  }
-                  onMove={(delta) => move(i, delta)}
-                  isFirst={i === 0}
-                  isLast={i === draft.exercises.length - 1}
-                  inSuperset={!!supersets[i]}
-                  linkedToNext={!!supersets[i] && !supersets[i]?.last}
-                  onLinkNext={() => setDraft((d) => ({ ...d, exercises: linkWithNext(d.exercises, i) }))}
-                  usedIds={draft.exercises.map((e) => e.exerciseId)}
-                  onPartner={(p, note) => addPartner(i, p, note)}
-                  onUnlink={() => setDraft((d) => ({ ...d, exercises: unlinkSuperset(d.exercises, i) }))}
-                />
-              </SupersetFrame>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.empty}>
-            <Ionicons name="barbell-outline" size={28} color={theme.ink2} />
-            <Text tone="ink2" style={styles.center}>
-              {t('routines.editor.empty')}
-            </Text>
-          </View>
-        )}
-
-        <View style={[styles.pad, styles.add]}>
-          <Button
-            label={t('workout.addExercise')}
-            variant={draft.exercises.length ? 'secondary' : 'primary'}
-            icon={<Ionicons name="add" size={22} color={draft.exercises.length ? theme.ink : theme.onPrimary} />}
-            disabled={draft.exercises.length >= MAX_ROUTINE_EXERCISES}
-            onPress={() => setPickerOpen(true)}
-          />
-        </View>
-      </ScrollView>
+        <Button
+          label={t('workout.addExercise')}
+          variant={draft.exercises.length ? 'ghost' : 'secondary'}
+          disabled={draft.exercises.length >= MAX_ROUTINE_EXERCISES}
+          onPress={() => setPickerOpen(true)}
+        />
+      </Page>
 
       <ExercisePicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onAdd={addExercises} />
 
@@ -304,52 +247,31 @@ function Editor({ routine }: { routine?: Routine }) {
           }}
         />
       </Sheet>
-    </KeyboardAvoidingView>
+    </>
   );
 }
 
 function NotFound() {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const router = useRouter();
+  const back = useBack('/train');
   return (
-    <View style={[styles.flex, styles.centered, { backgroundColor: theme.bg }]}>
+    <Page onBack={back}>
       <Text tone="ink2">{t('routines.editor.notFound')}</Text>
-      <Button variant="secondary" label={t('routines.editor.back')} onPress={() => router.replace({ pathname: '/train', params: { section: 'routines' } })} />
-    </View>
+    </Page>
   );
 }
 
 function Loading() {
   const theme = useTheme();
+  const back = useBack('/train');
   return (
-    <View style={[styles.flex, styles.centered, { backgroundColor: theme.bg }]}>
+    <Page onBack={back}>
       <ActivityIndicator color={theme.ink2} />
-    </View>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  centered: { alignItems: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
-  center: { textAlign: 'center' },
-  header: { borderBottomWidth: 1 },
-  headerInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: TouchTarget + 8,
-    paddingHorizontal: Spacing.two,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  headerBtn: { minWidth: 96, minHeight: TouchTarget, justifyContent: 'center', paddingHorizontal: Spacing.two },
-  headerRight: { alignItems: 'flex-end' },
-  headerTitle: { flex: 1, textAlign: 'center' },
-  content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingTop: Spacing.three, gap: Spacing.three },
-  pad: { paddingHorizontal: Spacing.three },
-  list: { borderTopWidth: 1 },
-  empty: { alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.five, paddingVertical: Spacing.four },
-  add: { paddingTop: Spacing.two },
-  sheetBody: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
+  list: { borderBottomWidth: 1 },
+  sheetBody: { paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
 });

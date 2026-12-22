@@ -29,11 +29,13 @@ export type LoggedWorkout = {
   notes: string | null;
   started_at: string;
   ended_at: string;
+  /** routine d'origine (absent des séances libres, importées, ou gardées avant cette version) */
+  routine_id?: string | null;
   workout_exercises: LoggedExercise[];
 };
 
 const SELECT =
-  'id, name, notes, started_at, ended_at, workout_exercises (id, exercise_id, position, notes, superset_group, ' +
+  'id, name, notes, started_at, ended_at, routine_id, workout_exercises (id, exercise_id, position, notes, superset_group, ' +
   'sets (position, set_type, weight_kg, reps, duration_seconds, distance_m))';
 
 const num = (v: number | string | null) => (v === null ? null : Number(v));

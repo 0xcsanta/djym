@@ -59,25 +59,6 @@ export default function SignInScreen() {
         </View>
       }>
       <View style={styles.group}>
-        <Button
-          variant="secondary"
-          label={t('auth.continueWithGoogle')}
-          onPress={google}
-          loading={loading === 'google'}
-          icon={<Ionicons name="logo-google" size={20} color={theme.ink} />}
-        />
-        <Button
-          variant="secondary"
-          label={t('auth.continueWithApple')}
-          disabled
-          badge={t('auth.soon')}
-          icon={<Ionicons name="logo-apple" size={20} color={theme.ink} />}
-        />
-      </View>
-
-      <Divider label={t('auth.or')} />
-
-      <View style={styles.group}>
         <TextField
           label={t('auth.email')}
           placeholder={t('auth.emailPlaceholder')}
@@ -107,6 +88,25 @@ export default function SignInScreen() {
         </View>
         <FormError message={error} />
         <Button label={t('auth.signIn')} onPress={signIn} loading={loading === 'email'} />
+      </View>
+
+      <Divider label={t('auth.or')} />
+
+      <View style={styles.group}>
+        <Button
+          variant="secondary"
+          label={t('auth.continueWithGoogle')}
+          onPress={google}
+          loading={loading === 'google'}
+          icon={<Ionicons name="logo-google" size={20} color={theme.ink} />}
+        />
+        <Button
+          variant="secondary"
+          label={t('auth.continueWithApple')}
+          disabled
+          badge={t('auth.soon')}
+          icon={<Ionicons name="logo-apple" size={20} color={theme.ink} />}
+        />
       </View>
 
       <View style={styles.footer}>
