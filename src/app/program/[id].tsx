@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { GOAL_ICONS, Pill } from '@/components/routine/program-list';
 import { Button } from '@/components/ui/button';
 import { GlassCard, ScreenGlow } from '@/components/ui/glass';
@@ -29,6 +30,7 @@ export default function ProgramScreen() {
   const userId = useAuth().session?.user.id;
   const routines = useUserRoutines(userId);
   const library = useExerciseLibrary((s) => s.exercises);
+  const marks = useMorphoMarks();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -129,6 +131,7 @@ export default function ProgramScreen() {
                   return (
                     <View key={j} style={[styles.row, { borderTopColor: theme.glassLine }]}>
                       <Text style={styles.flex} numberOfLines={2}>
+                        <MorphoMark slug={ex?.slug} marks={marks} />
                         {ex ? exerciseName(ex, lang) : '…'}
                       </Text>
                       <View style={styles.right}>

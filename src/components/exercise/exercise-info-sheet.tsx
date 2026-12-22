@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
+import { MorphoNotice, useMorphoMarks } from '@/components/morphology/recommended';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { exerciseName, mediaUrls, type LibraryExercise } from '@/lib/exercises';
@@ -21,6 +22,7 @@ type Props = {
 export function ExerciseInfoSheet({ exercise, visible, onClose, action }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const marks = useMorphoMarks();
   if (!exercise) return null;
   const name = exerciseName(exercise, i18n.language);
   const urls = mediaUrls(exercise);
@@ -29,6 +31,7 @@ export function ExerciseInfoSheet({ exercise, visible, onClose, action }: Props)
   return (
     <Sheet visible={visible} onClose={onClose} title={name}>
       <View style={styles.body}>
+        <MorphoNotice slug={exercise.slug} marks={marks} />
         {urls.length ? (
           <>
             <ExerciseAnimation urls={urls} label={name} style={styles.animation} />

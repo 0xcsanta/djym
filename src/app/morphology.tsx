@@ -1,34 +1,36 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { AdviceCard } from '@/components/morphology/advice-card';
 import { BodyFigure } from '@/components/morphology/body-figure';
+import { MorphoConsent, Point } from '@/components/morphology/morpho-consent';
 import { TraitRow } from '@/components/morphology/trait-row';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { GlassCard, ScreenGlow } from '@/components/ui/glass';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { MaxContentWidth, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useUserAccount } from '@/lib/account';
+import { isSurelyAdult, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { useExerciseLibrary } from '@/lib/exercises';
 import { adviceFor, PHOTO_TRAITS, TEST_TRAITS, type Level, type TestTrait, type Trait } from '@/lib/morpho-rules';
 import { useMorphology, useUserMorphology } from '@/lib/morphology';
 import { analyzeBodyPhoto, canAnalyzePhoto, type PoseResult } from '@/lib/pose';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
 type PhotoError = Exclude<Extract<PoseResult, { ok: false }>['error'], 'cancel'>;
 
 const LEVELS: Level[] = ['low', 'mid', 'high'];
 const isTest = (trait: Trait): trait is TestTrait => (TEST_TRAITS as readonly Trait[]).includes(trait);
 
-/** Analyse de morphologie : accord, photo (ou saisie manuelle), profil, puis exercices conseillés. */
+/**
+ * Analyse de morphologie : accord, photo (ou saisie manuelle), profil, puis exercices conseillés.
+ * ?start=1 : ouvert depuis les questions de départ (l'accord vient d'y être donné) ; « Continuer » y ramène.
+ */
 export default function MorphologyScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -36,7 +38,11 @@ export default function MorphologyScreen() {
   const router = useRouter();
   const userId = useAuth().session?.user.id;
   const morpho = useUserMorphology(userId);
-  const [photoOpen, setPhotoOpen] = useState(false);
+  const adult = isSurelyAdult(useUserAccount(userId)?.birthYear);
+  const starting = useLocalSearchParams<{ start?: string }>().start === '1';
+  const [photoOpen, setPhotoOpen] = useState(starting && canAnalyzePhoto);
+
+  const leave = () => (router.canGoBack() ? router.back() : router.replace(starting ? '/' : '/profile'));
 
   useEffect(() => {
     void useExerciseLibrary.getState().load();
@@ -48,9 +54,8 @@ export default function MorphologyScreen() {
       <View style={[styles.header, { paddingTop: insets.top + Spacing.two }]}>
         <Pressable
           onPress={() => {
-            if (photoOpen && morpho.consented) setPhotoOpen(false);
-            else if (router.canGoBack()) router.back();
-            else router.replace('/profile');
+            if (photoOpen && morpho.consented && !(starting && !morpho.hasPhoto)) setPhotoOpen(false);
+            else leave();
           }}
           hitSlop={8}
           accessibilityRole="button"
@@ -73,23 +78,16 @@ export default function MorphologyScreen() {
             }}
           />
         ) : photoOpen ? (
-          <PhotoStep onDone={() => setPhotoOpen(false)} />
+          <PhotoStep adult={adult} onDone={() => setPhotoOpen(false)} />
         ) : (
           <Result userId={userId} onPhoto={() => setPhotoOpen(true)} />
         )}
       </ScrollView>
-    </View>
-  );
-}
-
-function Point({ icon, text }: { icon: IconName; text: string }) {
-  const theme = useTheme();
-  return (
-    <View style={styles.point}>
-      <Ionicons name={icon} size={20} color={theme.accentText} style={styles.pointIcon} />
-      <Text tone="ink2" style={styles.flex}>
-        {text}
-      </Text>
+      {starting && morpho.consented && !photoOpen ? (
+        <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.three, borderTopColor: theme.line }]}>
+          <Button label={t('morpho.onboarding.continue')} onPress={leave} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -104,28 +102,14 @@ function Intro({ onAccept }: { onAccept: (withPhoto: boolean) => void }) {
     <GlassCard>
       <Text variant="title">{t('morpho.intro.title')}</Text>
       <Text tone="ink2">{t('morpho.intro.body')}</Text>
-      <View style={styles.points}>
-        <Point icon="phone-portrait-outline" text={t('morpho.intro.points.private')} />
-        <Point icon="lock-closed-outline" text={t('morpho.intro.points.stored')} />
-        <Point icon="create-outline" text={t('morpho.intro.points.control')} />
-      </View>
-      <Checkbox
-        checked={agreed}
+      <MorphoConsent
+        agreed={agreed}
+        missing={missing}
         onChange={(v) => {
           setAgreed(v);
           if (v) setMissing(false);
         }}
-        error={missing}
-        accessibilityLabel={t('morpho.intro.consent')}>
-        <Text variant="label" tone={missing ? 'danger' : 'ink'}>
-          {t('morpho.intro.consent')}
-        </Text>
-      </Checkbox>
-      {missing ? (
-        <Text variant="label" tone="danger" accessibilityLiveRegion="polite">
-          {t('morpho.intro.consentNeeded')}
-        </Text>
-      ) : null}
+      />
       <View style={styles.buttons}>
         {canAnalyzePhoto ? <Button label={t('morpho.intro.withPhoto')} onPress={() => go(true)} /> : null}
         <Button variant={canAnalyzePhoto ? 'secondary' : 'primary'} label={t('morpho.intro.withoutPhoto')} onPress={() => go(false)} />
@@ -140,7 +124,7 @@ function Intro({ onAccept }: { onAccept: (withPhoto: boolean) => void }) {
   );
 }
 
-function PhotoStep({ onDone }: { onDone: () => void }) {
+function PhotoStep({ adult, onDone }: { adult: boolean; onDone: () => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
@@ -196,7 +180,7 @@ function PhotoStep({ onDone }: { onDone: () => void }) {
         <Point icon="phone-portrait-outline" text={t('morpho.guide.steps.place')} />
         <Point icon="body-outline" text={t('morpho.guide.steps.stand')} />
         <Point icon="scan-outline" text={t('morpho.guide.steps.frame')} />
-        <Point icon="shirt-outline" text={t('morpho.guide.steps.clothes')} />
+        <Point icon="shirt-outline" text={t(adult ? 'morpho.guide.steps.clothes' : 'morpho.guide.steps.clothesNeutral')} />
         <Point icon="lock-closed-outline" text={`${t('morpho.intro.points.private')} ${t('morpho.guide.alone')}`} />
       </View>
       <View style={styles.buttons}>
@@ -212,6 +196,7 @@ function PhotoStep({ onDone }: { onDone: () => void }) {
 }
 
 function Result({ userId, onPhoto }: { userId: string | undefined; onPhoto: () => void }) {
+  const theme = useTheme();
   const { t, i18n } = useTranslation();
   const { profile, readings, hasPhoto } = useUserMorphology(userId);
   const equipment = useUserAccount(userId)?.equipment;
@@ -271,6 +256,12 @@ function Result({ userId, onPhoto }: { userId: string | undefined; onPhoto: () =
             {t('morpho.advice.title')}
           </Text>
           <Text tone="ink2">{t(marked.length ? 'morpho.advice.hint' : 'morpho.advice.empty')}</Text>
+          {marked.length ? (
+            <Text tone="ink2">
+              <Ionicons name="star" size={14} color={theme.accentText} />{' '}
+              {t('morpho.recommended.legend')}
+            </Text>
+          ) : null}
         </View>
       ) : null}
       {marked.map((a, i) => (
@@ -364,8 +355,14 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, textAlign: 'center' },
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   points: { gap: 12 },
-  point: { flexDirection: 'row', gap: 12 },
-  pointIcon: { marginTop: 1 },
+  footer: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   buttons: { gap: Spacing.two },
   figure: { alignItems: 'center' },
   busy: { alignItems: 'center', paddingVertical: Spacing.five },

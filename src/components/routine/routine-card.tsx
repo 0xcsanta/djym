@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -23,12 +25,15 @@ export function RoutineCard({ routine, onStart, onMenu, onPress }: Props) {
   const theme = useTheme();
   const library = useExerciseLibrary((s) => s.exercises);
   const byId = new Map(library.map((e) => [e.id, e]));
-  const names = routine.exercises.map((ex) => {
+  const marks = useMorphoMarks();
+  const preview = routine.exercises.slice(0, PREVIEW).map((ex) => {
     const lib = byId.get(ex.exerciseId);
-    return lib ? exerciseName(lib, i18n.language) : t('routines.unknownExercise');
+    return {
+      name: lib ? exerciseName(lib, i18n.language) : t('routines.unknownExercise'),
+      slug: lib?.slug,
+    };
   });
-  const rest = names.length - PREVIEW;
-  const summary = names.slice(0, PREVIEW).join(' · ') + (rest > 0 ? ` ${t('routines.more', { count: rest })}` : '');
+  const rest = routine.exercises.length - PREVIEW;
 
   return (
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
@@ -58,9 +63,16 @@ export function RoutineCard({ routine, onStart, onMenu, onPress }: Props) {
         ) : null}
       </View>
 
-      {summary ? (
+      {preview.length ? (
         <Text tone="ink2" numberOfLines={2} style={styles.summary}>
-          {summary}
+          {preview.map((p, i) => (
+            <Fragment key={i}>
+              {i ? ' · ' : ''}
+              <MorphoMark slug={p.slug} marks={marks} size={12} />
+              {p.name}
+            </Fragment>
+          ))}
+          {rest > 0 ? ` ${t('routines.more', { count: rest })}` : ''}
         </Text>
       ) : null}
 

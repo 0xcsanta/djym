@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
+import { MorphoLabel, useMorphoMarks } from '@/components/morphology/recommended';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Fonts, MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
@@ -18,6 +19,8 @@ import {
   useExerciseLibrary,
   type LibraryExercise,
 } from '@/lib/exercises';
+
+const FOR_YOU = 'forYou';
 
 type Props = {
   visible: boolean;
@@ -36,6 +39,9 @@ export function ExercisePicker({ visible, onClose, onAdd }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
   const [infoFor, setInfoFor] = useState<LibraryExercise | undefined>(undefined);
   const lang = i18n.language;
+  const marks = useMorphoMarks();
+  const { recommended } = marks;
+  const active = muscle === FOR_YOU && !recommended.size ? null : muscle;
 
   useEffect(() => {
     if (visible) void load();
@@ -47,7 +53,14 @@ export function ExercisePicker({ visible, onClose, onAdd }: Props) {
     onClose();
   };
 
-  const results = useMemo(() => searchExercises(exercises, { query, muscle }, lang), [exercises, muscle, query, lang]);
+  const results = useMemo(() =>
+      searchExercises(
+        exercises,
+        { query, muscle: active === FOR_YOU ? null : active, only: active === FOR_YOU ? recommended : null },
+        lang,
+      ),
+    [exercises, active, query, lang, recommended],
+  );
 
   const toggle = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -99,17 +112,18 @@ export function ExercisePicker({ visible, onClose, onAdd }: Props) {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.filters}
             style={styles.filtersScroll}>
-            {[null, ...MUSCLE_FILTERS].map((m) => {
-              const on = muscle === m;
+            {[null, ...(recommended.size ? [FOR_YOU] : []), ...MUSCLE_FILTERS].map((m) => {
+              const on = active === m;
               return (
                 <Pressable
                   key={m ?? 'all'}
                   onPress={() => setMuscle(m)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
-                  style={[styles.filter, { backgroundColor: on ? theme.ink : theme.surface2 }]}>
+                  style={[styles.filter, m === FOR_YOU && styles.filterStar, { backgroundColor: on ? theme.ink : theme.surface2 }]}>
+                  {m === FOR_YOU ? <Ionicons name="star" size={13} color={on ? theme.bg : theme.accentText} /> : null}
                   <Text variant="label" style={{ color: on ? theme.bg : theme.ink2, fontFamily: Fonts.semibold }}>
-                    {m ? t(`muscles.${m}`) : t('workout.picker.all')}
+                    {m === null ? t('workout.picker.all') : m === FOR_YOU ? t('morpho.recommended.filter') : t(`muscles.${m}`)}
                   </Text>
                 </Pressable>
               );
@@ -183,6 +197,7 @@ export function ExercisePicker({ visible, onClose, onAdd }: Props) {
                         <Text variant="caption" tone="ink2">
                           {t(`muscles.${item.primary_muscle}`)} · {t(`equipment.${item.equipment}`)}
                         </Text>
+                        <MorphoLabel slug={item.slug} marks={marks} />
                       </View>
                     </Pressable>
                   </View>
@@ -237,9 +252,11 @@ const styles = StyleSheet.create({
     minHeight: 46,
   },
   searchInput: { flex: 1, fontFamily: Fonts.regular, fontSize: 16, paddingVertical: 10 },
-  filtersScroll: { flexGrow: 0 },
+  // sans flexShrink 0, une longue liste écrase les filtres sur le web
+  filtersScroll: { flexGrow: 0, flexShrink: 0 },
   filters: { gap: 6, paddingHorizontal: Spacing.three, paddingVertical: 12 },
   filter: { minHeight: 34, paddingHorizontal: 12, borderRadius: Radius.pill, justifyContent: 'center' },
+  filterStar: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   state: { alignItems: 'center', gap: Spacing.three, padding: Spacing.five },
   centerText: { textAlign: 'center' },
   item: {

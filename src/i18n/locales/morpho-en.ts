@@ -29,6 +29,7 @@ export const morphoEn: MorphoTexts = {
       place: 'Set your phone at hip height, upright, about 3 metres away. Use the timer or ask someone.',
       stand: 'Stand tall, facing the camera, feet under your hips, arms straight and slightly away from your body.',
       frame: 'Your whole body must be visible, head to feet, with a little margin.',
+      clothesNeutral: 'Wear fitted sportswear: shoulders, hips and knees are easier to see.',
       clothes: 'Shirtless or in a sports bra is more accurate. If you prefer, keep a fitted t-shirt on.',
     },
     alone: 'Only photograph yourself.',
@@ -36,6 +37,26 @@ export const morphoEn: MorphoTexts = {
     library: 'Choose a photo',
     download: 'The first time, the analysis tool (19 MB) is downloaded. Wi-Fi is best.',
     native: 'Photo analysis currently works in the web version (djym.app). You can fill in your profile without a photo.',
+  },
+
+  onboarding: {
+    title: 'Exercises picked for your build',
+    hint: 'From one photo, djym estimates your proportions and puts a star on the exercises that suit you best. It is optional.',
+    now: 'Take the photo now',
+    nowManual: 'Fill in my profile now',
+    later: 'Later',
+    where: 'You can do it any time in Profile > Proportions and exercises.',
+    continue: 'Continue',
+  },
+
+  recommended: {
+    label: 'Suggested for you',
+    filter: 'For you',
+    caution: 'With caution',
+    cautionList: 'Do with caution',
+    cautionText:
+      'According to some specialists, this exercise is not recommended for your build. If you do it, be careful: light weight, controlled movement, and stop if it hurts.',
+    legend: 'The star marks these exercises across the app. The triangle flags the ones some specialists advise against for your build.',
   },
 
   analyzing: 'Analysing on your phone…',
@@ -114,9 +135,9 @@ export const morphoEn: MorphoTexts = {
       about: 'Their length compared with your upper arm.',
       levels: { low: 'Short', mid: 'Average', high: 'Long' },
       meaning: {
-        low: 'Short lever: weights go up easily on curls and extensions.',
+        low: 'Short lever: weights go up easily on curls, extensions and presses.',
         mid: 'Common proportion.',
-        high: 'Long lever: at equal weight, a curl or extension is harder for you. It is not a lack of strength.',
+        high: 'Long lever: at equal weight, a curl or extension is harder for you. On presses your elbows go lower, which exposes your chest and shoulders more.',
       },
     },
     femurs: {
@@ -126,7 +147,7 @@ export const morphoEn: MorphoTexts = {
       meaning: {
         low: 'You can squat deep while staying fairly upright.',
         mid: 'Common proportion: your squat leans a normal amount.',
-        high: 'In a squat, you must lean further forward to stay balanced. That is geometry, not bad technique.',
+        high: 'In a squat, you must lean further forward to stay balanced. That is your build, not bad technique. The deadlift, on the other hand, often suits you.',
       },
     },
     tibias: {
@@ -134,9 +155,9 @@ export const morphoEn: MorphoTexts = {
       about: 'Their length compared with your thighs.',
       levels: { low: 'Short', mid: 'Average', high: 'Long' },
       meaning: {
-        low: 'Your knees do not travel far when you bend your legs, so your hips go further back.',
+        low: 'Your calves look full quickly. Your thighs need a little more work.',
         mid: 'Common proportion.',
-        high: 'Your knees can travel far forward, which helps you stay upright in a squat. Calves stretched over a long bone often look slimmer.',
+        high: 'On a long bone, calves look slimmer and need more work.',
       },
     },
     ankles: {
@@ -196,7 +217,7 @@ export const morphoEn: MorphoTexts = {
       meaning: {
         low: 'Your wrists dislike palms-up grips. Neutral grips (palms facing each other) will be more comfortable.',
         mid: 'Common range.',
-        high: 'Every grip is open to you, straight bar included.',
+        high: 'A straight bar held palms up suits you. Palms down may be less comfortable.',
       },
     },
     ribcage: {
@@ -208,7 +229,7 @@ export const morphoEn: MorphoTexts = {
       meaning: {
         low: 'On the bench press, the bar goes lower relative to your shoulder, which is stretched further.',
         mid: 'Common depth.',
-        high: 'The bar reaches your chest sooner: shorter path, less shoulder stretch.',
+        high: 'The bar reaches your chest sooner: shorter path, less stretch on your chest.',
       },
     },
   },
@@ -258,165 +279,201 @@ export const morphoEn: MorphoTexts = {
   },
 
   rules: {
+    squatLongFemursShortTibias: {
+      why: 'Long thighs and short shins: the hack squat will probably feel weaker, and the leg extension stronger.',
+      do: 'Lean on the leg extension, and do not judge your progress by your hack squat numbers.',
+    },
     squatLongFemurs: {
-      why: 'Your thighs are long compared with your torso: to stay balanced, you lean further forward. Glutes and lower back work more, quads a little less.',
-      do: 'Take a slightly wider stance with toes out, and raise your heels (wedge or lifting shoes). To target the quads, the hack squat and leg press solve the problem.',
+      why: 'Your thighs are long for your torso: in a squat you have to lean to stay balanced. Glutes and lower back take over from the quads, and your back is more exposed.',
+      do: 'For quads, rely mostly on machines. If you squat: heels raised, wider stance, and stop going down as soon as your torso tips forward. A bench behind you (box squat) gives a marker, to touch gently.',
+    },
+    squatLongFemursLongTibias: {
+      why: 'Long thighs and long shins: you will probably be stronger on the hack squat and lack power on the leg extension.',
+      do: 'Put the hack squat first, and go light on the leg extension without worrying about it.',
     },
     squatShortFemurs: {
-      why: 'Your thighs are short compared with your torso: you stay upright even when you go deep.',
-      do: 'The barbell squat can be your main thigh exercise, as deep as you stay stable.',
+      why: 'Your thighs are short for your torso: you stay upright on the way down, and most of the work goes to the quads.',
+      do: 'The barbell squat can be your main thigh exercise.',
     },
     squatStiffAnkles: {
-      why: 'Your ankles limit how far your knees go, which tips your torso forward or lifts your heels.',
-      do: 'Put a 1 to 2 cm wedge under your heels, or wear lifting shoes. Also stretch your calves with a bent knee for a few minutes a week.',
+      why: 'Your ankles stop your knees from moving forward: hips go back, your back leans, and your lower back rounds if you go too deep.',
+      do: 'Raise your heels (wedge or lifting shoes), do not go below thighs parallel to the floor, and stretch your calves often.',
     },
     squatMobileAnkles: {
-      why: 'Your mobile ankles let your knees travel, which helps you stay upright.',
-      do: 'Make the most of it with a full range of motion, heels down.',
+      why: 'Your mobile ankles let your knees move forward: your torso stays more upright.',
+      do: 'You can go deeper than most, as long as your lower back does not round.',
     },
     squatLongTibias: {
-      why: 'With long shins, your knees travel far forward: your torso stays more upright.',
-      do: 'Let your knees go past your toes, that is normal for you.',
+      why: 'With long shins, moving your feet slightly on the leg press or hack squat changes the work a lot, and the twist on your knees.',
+      do: 'Find a placement your knees like, then always use the same one.',
     },
-    squatShortTibias: {
-      why: 'With shins that are short compared with your thighs, your hips go further back as you descend.',
-      do: 'On the leg press, try your feet slightly lower on the platform to work the quads, heels flat.',
+    deadliftLongFemursShortArms: {
+      why: 'Long legs and short arms: to reach a bar on the floor you may have to round your back.',
+      do: 'Shorten the movement: bar on blocks or a rack, or stop just below the knee.',
     },
     deadliftLongArms: {
-      why: 'Your long arms let you start higher: the bar path is shorter and your back more upright.',
-      do: 'The conventional deadlift should suit you well. Keep the bar against your legs.',
+      why: 'Your long arms let you start higher: you have less distance to go down to the bar.',
+      do: 'The conventional deadlift should suit you. Keep the bar against your legs and your back flat.',
     },
     deadliftShortArms: {
-      why: 'With short arms, you must go lower to grab the bar, which tips your back forward at the start.',
-      do: 'Try the trap bar, the sumo stance, or a bar raised a few centimetres on blocks.',
+      why: 'With short arms you have to bend further to grab the bar. The lift gets harder and riskier for your back.',
+      do: 'Start from a raised bar, or try the sumo stance, where your back leans less at the start.',
     },
     deadliftLongTorso: {
-      why: 'A long torso gives your lower back more leverage to hold. In one study on beginners, longer torsos did slightly better with sumo.',
-      do: 'Compare sumo and conventional over a few weeks, and keep one exercise for your lower back.',
+      why: 'Long torso and shorter legs: at the start your thighs are almost level with the floor, which takes a lot of energy. Your lower back also has more to hold.',
+      do: 'Give your lower back priority with one dedicated exercise a week, and add weight slowly.',
     },
     deadliftLongFemurs: {
-      why: 'With long thighs, your hips start high and your back leans quite a bit. That is your normal position.',
-      do: 'Do not try to sit down into the start: shoulders just over the bar, flat back, and push into the floor.',
+      why: 'Long thighs and a short torso: you start with half-bent legs, a strong position. Your back leans a bit more, and works more.',
+      do: 'It is often a better lift for you than the squat. Keep your back flat from start to finish.',
     },
     hamstringsLongFemurs: {
-      why: 'Long thighs stretch the back of your leg a lot when you lean over: exercises with nearly straight legs work well for you.',
-      do: 'Build around the Romanian deadlift, with a moderate weight and a slow descent.',
-    },
-    hamstringsLongTibias: {
-      why: 'On leg curl machines, a long shin makes a longer lever: at equal weight, it is harder for you.',
-      do: 'Do not compare your weights with others. Set the pad just above your heels, always in the same place.',
+      why: 'Your short torso puts less leverage on your back when you bend over: exercises with almost straight legs suit you. On long thighs, size still takes longer to show.',
+      do: 'Make a hip hinge with almost straight legs the centre of your hamstring work, back flat.',
     },
     calvesShort: {
-      why: 'Your calf muscle is short with a long tendon. It usually gains size more slowly.',
-      do: 'Train it 2 to 3 times a week, with a one second pause at the bottom, fully stretched. And be patient.',
+      why: 'Your calf ends high, with a long tendon. It is explosive but harder to grow.',
+      do: 'Give it more time than most, with a full range of motion, and be patient: it does respond in the end.',
     },
     calvesLong: {
-      why: 'Your calf muscle reaches low: it usually responds well to training.',
-      do: 'A few sets a week through a full range are often enough.',
+      why: 'Your calf reaches low: it grows easily.',
+      do: 'Simple, regular work is usually enough.',
+    },
+    calvesLongTibias: {
+      why: 'On a long shin, the calf is often short and fills less of the space. Results show more slowly.',
+      do: 'Spend more time on your calves than most, and sometimes put them first in the workout.',
+    },
+    calvesShortTibias: {
+      why: 'On a short shin, the calf looks full quickly.',
+      do: 'Keep it regular, and put your energy into your thighs instead.',
     },
     calvesStiffAnkles: {
-      why: 'Stiff ankles shorten the bottom of the movement, where the calf works stretched.',
-      do: 'Go down slowly and hold 2 seconds at the bottom. You train the calf and your mobility at once.',
+      why: 'Stiff ankles reduce the range your calf can work through.',
+      do: 'Stretch your calves often, on training days and on the others.',
+    },
+    benchLongForearms: {
+      why: 'Forearm length is what mostly sets your range on the bench press. Yours take you very low: chest, shoulders and biceps are stretched hard, and injury risk rises with the weight.',
+      do: 'Shorten the descent: floor press, or a folded towel on your chest to stop the bar earlier. For flyes, pick a machine where the elbow does the pushing. On cables, cross your hands fully.',
     },
     benchLongArms: {
-      why: 'With long arms, the bar travels further and the shoulder is more stretched at the bottom. On average, long arms go with a slightly lighter bench press.',
-      do: 'Lower under control, elbows about 45° from your body. If your shoulder pulls at the bottom, switch to dumbbells or a machine: they build muscle just as well.',
+      why: 'With long arms the bar travels much further, and your chest is stretched hard at the bottom. You look weaker while doing more work.',
+      do: 'Do not chase full range with heavy weight: stop before your chest, or switch to the floor press. Same for dips and push-ups.',
     },
     benchShortArms: {
-      why: 'With short arms, the bar does not travel far: an advantage on the bench press.',
-      do: 'Keep it as your main exercise and add a fly, which stretches the chest more.',
+      why: 'With short arms the bar does not travel far: you can load more, with less risk.',
+      do: 'The bench press can be your main exercise.',
+    },
+    benchShortForearms: {
+      why: 'With short forearms your elbows do not go very low: your chest is stretched less, so less exposed.',
+      do: 'You can use the full range of motion, without bouncing.',
     },
     benchFlatRibcage: {
-      why: 'With a flat rib cage, your elbows drop below your shoulders before the bar touches your chest.',
-      do: 'Squeeze your shoulder blades, keep your elbows fairly close and stop 2 or 3 cm above your chest if your shoulder pulls.',
+      why: 'With a flat rib cage the bar goes lower before touching your chest: your pecs are stretched hard.',
+      do: 'Limit the descent, especially with heavy weight. On the floor press, rib cage depth no longer matters.',
     },
     benchThickRibcage: {
-      why: 'With a deep rib cage, the bar reaches your chest sooner: shorter path, less shoulder stretch.',
-      do: 'The barbell bench press suits you. Touch your chest, without bouncing.',
+      why: 'With a thick rib cage the bar touches your chest early: short path, less stretch on the pecs, heavier weights.',
+      do: 'The barbell bench press suits you.',
     },
     benchWideClavicles: {
-      why: 'With long collarbones, the front of the shoulder often takes a good share of the work, and keeping your shoulder blades squeezed needs more focus.',
-      do: 'Squeeze your shoulder blades before every set. Starting with a fly helps you feel your chest better.',
+      why: 'With wide shoulders it is harder to keep your shoulder blades together. Your shoulders roll forward and take work from your chest.',
+      do: 'The floor press holds your shoulder blades better: you will feel your chest more. Avoid heavy weight on a narrow bench.',
     },
     benchNarrowClavicles: {
-      why: 'The right grip width depends on your shoulders: yours will be narrower than other people’s.',
-      do: 'Grip about one and a half times your shoulder width, forearms vertical at the bottom. Any wider puts more stress on the shoulder.',
+      why: 'With narrow shoulders your shoulder blades stay together easily: your chest does its job.',
+      do: 'Presses suit you. A narrow bench is not a problem.',
     },
     overheadLongForearms: {
-      why: 'With long forearms, going very low stretches the shoulder a lot.',
-      do: 'Stop around chin or ear level, elbows slightly forward. Avoid starting with the behind-the-neck version.',
+      why: 'With long forearms your elbows go very low: the shoulder is stretched too far to push hard, and more exposed.',
+      do: 'Stop the descent at ear level. Avoid pressing behind the neck.',
     },
     overheadShortForearms: {
-      why: 'With short forearms, your shoulder stays comfortable at the bottom.',
-      do: 'You can use a full range of motion, with a barbell or dumbbells.',
+      why: 'With short forearms your elbows do not go very low: the shoulder starts from a strong position.',
+      do: 'Overhead presses, barbell or dumbbell, suit you.',
     },
     overheadNarrowClavicles: {
-      why: 'With short collarbones, a bar behind the neck leaves little room for the shoulder.',
-      do: 'Stay in front of your head, with dumbbells or a machine.',
+      why: 'With short collarbones your shoulder blades lack room to move: lowering behind the neck gets blocked quickly.',
+      do: 'Stay in front of your head and do not go as low.',
+    },
+    overheadWideClavicles: {
+      why: 'With long collarbones your shoulder blades move freely: lowering the weight feels easy.',
+      do: 'You can use a normal range, as long as your shoulder does not pull.',
     },
     lateralNarrowClavicles: {
-      why: 'Bones do not get wider, but the side of the shoulder does. It is what changes your width the most.',
-      do: 'Put lateral raises early in your workout, 2 to 3 times a week, without shrugging.',
+      why: 'Bones do not get wider: the side of the shoulder is what will give you width. In your case, the traps tend to take over.',
+      do: 'Prioritise lateral raises, without going above horizontal, and limit direct trap work. If you feel your traps too much, use a cable.',
     },
     lateralWideClavicles: {
-      why: 'With wide shoulders, the front already works a lot on presses. The rear easily falls behind.',
-      do: 'Add a rear shoulder exercise to every upper body workout.',
+      why: 'With wide shoulders the front grows quickly. The rear shoulder and lower traps lag behind.',
+      do: 'Add bent-over lateral raises and rows.',
     },
     lateralLongArms: {
-      why: 'Long arms, long lever: a raise with 8 kg asks more of you than of someone with short arms.',
-      do: 'Go lighter without worry, elbows slightly bent. Your shoulder works just as hard.',
+      why: 'Long arms, long lever: you will be weaker than others on every raise, with the same muscle.',
+      do: 'If your gym has a lateral raise machine you push with your elbows, use it: arm length no longer matters. Otherwise, go lighter.',
     },
     backLongArms: {
-      why: 'Your long arms lengthen pull-ups and pulldowns: doing fewer reps than others is normal.',
-      do: 'Start with straight arms, drive your elbows to your hips and stop when they reach your body. No need to force your chin very high.',
+      why: 'Long arms: pull-ups have a longer range, so they are harder, and your arms pull instead of your back. Pulling very high puts your shoulder at risk.',
+      do: 'Do not force your chin over the bar. Rows are a little less affected.',
     },
     backShortArms: {
-      why: 'With short arms, your pull-ups are shorter, so more accessible.',
-      do: 'Make pull-ups your main exercise, and add weight once you pass 10 clean reps.',
+      why: 'With short arms the range is shorter: you can pull heavy, and feel your back more easily.',
+      do: 'Make pull-ups your main exercise.',
     },
     backLongTorso: {
-      why: 'With a long torso, the lats often look high and the lower back has more to hold.',
-      do: 'Add a one-arm pulldown, elbow to hip, and an exercise for your lower back.',
+      why: 'On a long torso the lats look high, with a gap above the hips, even when they are developed. The lower back also gets less support.',
+      do: 'Aim for the lower lats, elbow towards the hip, and keep one lower back exercise.',
     },
     backWideClavicles: {
-      why: 'With long collarbones, the mid back is harder to work fully.',
-      do: 'Include horizontal rows and hold one second with your shoulder blades squeezed.',
+      why: 'With wide shoulders, the lower traps are often poorly recruited.',
+      do: 'Do more rows, shoulder blades squeezed at the end of each rep.',
     },
     backLimitedSupination: {
-      why: 'Palms-up grips twist your wrists and elbows.',
-      do: 'Prefer neutral handles (palms facing each other) or rotating handles.',
+      why: 'Your hands do not turn easily palms towards you: that grip strains your wrists and elbows.',
+      do: 'Use neutral handles (palms facing each other) or an angled bar.',
+    },
+    backElbowAngle: {
+      why: 'With a marked elbow angle, a straight bar held palms towards you twists your wrists.',
+      do: 'Pick neutral handles or a single-arm pulldown.',
     },
     bicepsLongForearms: {
-      why: 'A long forearm is a long lever: at equal weight, the curl is harder for you.',
-      do: 'Go lighter. Let your elbows drift back a little, or use a cable. On the preacher bench, keep a slight bend at the bottom.',
+      why: 'A long forearm makes a poor lever: curls are harder for you. Preacher benches and machines lock your elbows forward and stop you from compensating.',
+      do: 'Let your elbows drift slightly behind your torso, and use a rather wide grip on the bar.',
     },
     bicepsShortForearms: {
-      why: 'With short forearms, weights go up well and the preacher bench stays comfortable.',
-      do: 'Work strictly through a full range, with one exercise where your arm is behind your body to stretch the biceps.',
+      why: 'With a short forearm you lift heavy on every arm exercise, and machines fit you.',
+      do: 'Make the most of preacher benches and machines, with a rather narrow grip on the bar.',
     },
     bicepsElbowAngle: {
-      why: 'Your forearm points outwards: a straight bar strains your wrists and elbows.',
-      do: 'Choose the EZ bar, dumbbells or a one-arm cable, which follow your natural angle.',
+      why: 'Your forearm angles outwards: a straight bar forces your wrists to bend, and the strain can reach your elbow and shoulder.',
+      do: 'Use dumbbells or a single-arm cable, which leave your hand free. An EZ bar helps, but is not always enough.',
     },
     bicepsLimitedSupination: {
-      why: 'Turning your palms up is hard for you: a straight bar will be uncomfortable.',
-      do: 'EZ bar, hammer grip or reverse curl: the muscle works, the wrist stays relaxed.',
+      why: 'Your hands do not turn fully palms up: a straight bar strains your wrists, elbows and shoulders.',
+      do: 'EZ bar or dumbbells. Reverse curls, palms down, will be easy for you.',
+    },
+    bicepsEasySupination: {
+      why: 'Your palms turn up easily: a straight bar suits you, especially if your arms are straight. The palms-down grip, on the other hand, may be uncomfortable.',
+      do: 'Straight-bar curls are fine. For reverse curls, prefer an EZ bar or dumbbells.',
     },
     bicepsShortMuscle: {
-      why: 'The gap near your elbow comes from where the tendon attaches. The muscle just underneath can fill it.',
-      do: 'Add hammer or reverse curls. Control the end of the descent, without letting go suddenly.',
+      why: 'Your biceps ends high: it grows more slowly but peaks better. You cannot lengthen it, but you can fill the gap from below by building the top of your forearm.',
+      do: 'Add hammer or reverse curls. Do not fully straighten your arms: your range is shorter than other people’s.',
     },
     bicepsLongMuscle: {
-      why: 'Your biceps reaches close to the elbow: it works well along its whole length.',
-      do: 'Use the stretch, for example with the incline curl, arms behind your body.',
+      why: 'Your biceps reaches close to the elbow: it grows easily, with a less marked peak.',
+      do: 'Classic curls are enough. Keep a slight bend at the bottom, especially with heavy weight.',
     },
     tricepsLongForearms: {
-      why: 'Long lever, more elbow stress: skull crushers quickly get hard on the joints.',
-      do: 'Prefer the rope pushdown or the close-grip bench press. Let your elbows open a little.',
+      why: 'Long lever: extensions are harder for you. Machines that lock your elbows fit you poorly.',
+      do: 'On a cable with arms raised, forearm length matters less and your elbow suffers less. With a bar, use a narrow grip and let your elbows open slightly.',
     },
     tricepsShortForearms: {
-      why: 'With short forearms, extensions are comfortable and easy to load.',
-      do: 'Keep one extension with your arms overhead, which stretches the triceps the most.',
+      why: 'With a short forearm you are strong on extensions, and machines fit you.',
+      do: 'With a bar, use a rather wide grip.',
+    },
+    tricepsElbowAngle: {
+      why: 'If a straight bar bothers you on biceps, it will bother you on triceps too.',
+      do: 'Use a rope or an EZ bar.',
     },
   },
 };

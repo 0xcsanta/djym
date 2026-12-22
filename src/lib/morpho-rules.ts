@@ -1,12 +1,12 @@
 /**
  * Règles « morphologie → exercices ».
  *
- * Écrites pour djym à partir des principes de mécanique (leviers, amplitude), de la littérature
- * scientifique quand elle existe et des ouvrages d'anatomie pour la musculation. Les textes sont dans
- * src/i18n/locales/morpho-fr.ts et morpho-en.ts, une entrée par `id`.
+ * Elles suivent les ouvrages de référence d'anatomie pour la musculation, reformulés avec nos mots (aucun
+ * extrait), et la mécanique des leviers. Les textes sont dans src/i18n/locales/morpho-fr.ts et
+ * morpho-en.ts, une entrée par `id`.
  *
- * Principe : la morphologie change le ressenti et les réglages, jamais le droit de faire un exercice.
- * Aucune règle n'interdit quoi que ce soit.
+ * Quand ces auteurs déconseillent un exercice pour une morphologie, il est dans `caution` : l'app le signale
+ * (« d'après certains spécialistes… ») et explique comment limiter le risque, sans le bloquer.
  */
 import type { Equipment } from '@/lib/account';
 import type { LibraryExercise } from '@/lib/exercises';
@@ -48,148 +48,168 @@ export type Rule = {
   evidence: Evidence;
   /** exercices conseillés (slugs de la bibliothèque), du plus utile au moins utile */
   picks: string[];
-  /** exercices à régler avec soin : le conseil s'affiche aussi sur leur page */
-  care?: string[];
+  /** exercices déconseillés à cette morphologie par certains spécialistes : signalés, jamais bloqués */
+  caution?: string[];
 };
 
 export const RULES = [
-  // --- squat ------------------------------------------------------------------------------------
+  // --- squat ---
+  {
+    id: 'squatLongFemursShortTibias', movement: 'squat', when: { femurs: 'high', tibias: 'low' }, effect: 0, evidence: 'authors',
+    picks: ['leg_extensions'],
+  },
   {
     id: 'squatLongFemurs', movement: 'squat', when: { femurs: 'high' }, effect: -1, evidence: 'study',
-    picks: ['hack_squat', 'leg_press', 'smith_machine_squat', 'goblet_squat', 'leg_extensions'],
-    care: ['barbell_squat', 'front_barbell_squat'],
+    picks: ['hack_squat', 'leg_press', 'box_squat', 'leg_extensions'],
+    caution: ['barbell_squat', 'barbell_full_squat', 'front_barbell_squat'],
+  },
+  {
+    id: 'squatLongFemursLongTibias', movement: 'squat', when: { femurs: 'high', tibias: 'high' }, effect: 0, evidence: 'authors',
+    picks: ['hack_squat'],
   },
   {
     id: 'squatShortFemurs', movement: 'squat', when: { femurs: 'low' }, effect: 1, evidence: 'study',
-    picks: ['barbell_squat', 'front_barbell_squat', 'split_squat_with_dumbbells'],
+    picks: ['barbell_squat', 'front_barbell_squat', 'leg_press'],
   },
   {
     id: 'squatStiffAnkles', movement: 'squat', when: { ankles: 'low' }, effect: -1, evidence: 'study',
-    picks: ['goblet_squat', 'leg_press', 'hack_squat'],
-    care: ['barbell_squat', 'front_barbell_squat'],
+    picks: ['hack_squat', 'leg_press', 'leg_extensions'],
+    caution: ['barbell_squat', 'barbell_full_squat', 'front_barbell_squat'],
   },
   {
     id: 'squatMobileAnkles', movement: 'squat', when: { ankles: 'high' }, effect: 1, evidence: 'study',
     picks: ['barbell_squat', 'front_barbell_squat'],
   },
   {
-    id: 'squatLongTibias', movement: 'squat', when: { tibias: 'high' }, effect: 1, evidence: 'mechanics',
-    picks: ['barbell_squat', 'split_squat_with_dumbbells'],
+    id: 'squatLongTibias', movement: 'squat', when: { tibias: 'high' }, effect: 0, evidence: 'authors',
+    picks: ['leg_press', 'hack_squat'],
   },
+  // --- soulevé de terre ---
   {
-    id: 'squatShortTibias', movement: 'squat', when: { tibias: 'low' }, effect: 0, evidence: 'mechanics',
-    picks: ['leg_press', 'goblet_squat', 'leg_extensions'],
+    id: 'deadliftLongFemursShortArms', movement: 'deadlift', when: { femurs: 'high', arms: 'low' }, effect: -1, evidence: 'authors',
+    picks: ['rack_pulls', 'hyperextensions_back_extensions'],
+    caution: ['barbell_deadlift', 'stiff-legged_barbell_deadlift', 'romanian_deadlift'],
   },
-  // --- soulevé de terre -------------------------------------------------------------------------
   {
     id: 'deadliftLongArms', movement: 'deadlift', when: { arms: 'high' }, effect: 1, evidence: 'mechanics',
     picks: ['barbell_deadlift', 'romanian_deadlift'],
   },
   {
     id: 'deadliftShortArms', movement: 'deadlift', when: { arms: 'low' }, effect: -1, evidence: 'mechanics',
-    picks: ['trap_bar_deadlift', 'rack_pulls', 'sumo_deadlift'],
-    care: ['barbell_deadlift'],
+    picks: ['rack_pulls', 'sumo_deadlift', 'hyperextensions_back_extensions'],
+    caution: ['barbell_deadlift'],
   },
   {
-    id: 'deadliftLongTorso', movement: 'deadlift', when: { torso: 'high' }, effect: 0, evidence: 'study',
-    picks: ['sumo_deadlift', 'trap_bar_deadlift', 'hyperextensions_back_extensions'],
-    care: ['barbell_deadlift'],
+    id: 'deadliftLongTorso', movement: 'deadlift', when: { torso: 'high' }, effect: 0, evidence: 'authors',
+    picks: ['sumo_deadlift', 'hyperextensions_back_extensions'],
   },
   {
-    id: 'deadliftLongFemurs', movement: 'deadlift', when: { femurs: 'high' }, effect: 0, evidence: 'mechanics',
-    picks: ['romanian_deadlift', 'trap_bar_deadlift', 'barbell_deadlift'],
-    care: ['barbell_deadlift'],
+    id: 'deadliftLongFemurs', movement: 'deadlift', when: { femurs: 'high' }, effect: 1, evidence: 'authors',
+    picks: ['barbell_deadlift', 'romanian_deadlift'],
   },
-  // --- ischios ----------------------------------------------------------------------------------
+  // --- ischios ---
   {
-    id: 'hamstringsLongFemurs', movement: 'hamstrings', when: { femurs: 'high' }, effect: 1, evidence: 'mechanics',
-    picks: ['romanian_deadlift', 'good_morning', 'hyperextensions_back_extensions'],
+    id: 'hamstringsLongFemurs', movement: 'hamstrings', when: { femurs: 'high' }, effect: 1, evidence: 'authors',
+    picks: ['good_morning', 'romanian_deadlift', 'stiff-legged_barbell_deadlift', 'seated_leg_curl'],
   },
-  {
-    id: 'hamstringsLongTibias', movement: 'hamstrings', when: { tibias: 'high' }, effect: 0, evidence: 'mechanics',
-    picks: ['seated_leg_curl', 'lying_leg_curls', 'romanian_deadlift'],
-    care: ['seated_leg_curl', 'lying_leg_curls'],
-  },
-  // --- mollets ----------------------------------------------------------------------------------
+  // --- mollets ---
   {
     id: 'calvesShort', movement: 'calves', when: { calves: 'low' }, effect: -1, evidence: 'authors',
-    picks: ['standing_calf_raises', 'calf_press_on_the_leg_press_machine', 'seated_calf_raise'],
+    picks: ['standing_calf_raises', 'seated_calf_raise', 'calf_press_on_the_leg_press_machine'],
   },
   {
     id: 'calvesLong', movement: 'calves', when: { calves: 'high' }, effect: 1, evidence: 'authors',
     picks: ['standing_calf_raises', 'seated_calf_raise'],
   },
   {
-    id: 'calvesStiffAnkles', movement: 'calves', when: { ankles: 'low' }, effect: 0, evidence: 'mechanics',
-    picks: ['calf_press_on_the_leg_press_machine', 'seated_calf_raise', 'standing_calf_raises'],
-    care: ['standing_calf_raises'],
+    id: 'calvesLongTibias', movement: 'calves', when: { tibias: 'high' }, effect: -1, evidence: 'authors',
+    picks: ['standing_calf_raises', 'seated_calf_raise', 'calf_press_on_the_leg_press_machine'],
   },
-  // --- développé couché -------------------------------------------------------------------------
+  {
+    id: 'calvesShortTibias', movement: 'calves', when: { tibias: 'low' }, effect: 1, evidence: 'authors',
+    picks: ['standing_calf_raises', 'seated_calf_raise'],
+  },
+  {
+    id: 'calvesStiffAnkles', movement: 'calves', when: { ankles: 'low' }, effect: 0, evidence: 'authors',
+    picks: ['seated_calf_raise', 'standing_calf_raises'],
+  },
+  // --- pectoraux ---
+  {
+    id: 'benchLongForearms', movement: 'bench', when: { forearms: 'high' }, effect: -1, evidence: 'authors',
+    picks: ['butterfly', 'floor_press', 'cable_crossover', 'dumbbell_floor_press'],
+    caution: ['barbell_bench_press_-_medium_grip', 'wide-grip_barbell_bench_press', 'dumbbell_flyes', 'dips_-_chest_version'],
+  },
   {
     id: 'benchLongArms', movement: 'bench', when: { arms: 'high' }, effect: -1, evidence: 'study',
-    picks: ['dumbbell_bench_press', 'machine_bench_press', 'cable_crossover', 'butterfly', 'dumbbell_floor_press'],
-    care: ['barbell_bench_press_-_medium_grip'],
+    picks: ['floor_press', 'butterfly', 'cable_crossover', 'dumbbell_floor_press'],
+    caution: ['barbell_bench_press_-_medium_grip', 'wide-grip_barbell_bench_press', 'dips_-_chest_version', 'pushups'],
   },
   {
     id: 'benchShortArms', movement: 'bench', when: { arms: 'low' }, effect: 1, evidence: 'study',
-    picks: ['barbell_bench_press_-_medium_grip', 'incline_dumbbell_press', 'cable_crossover'],
+    picks: ['barbell_bench_press_-_medium_grip', 'incline_dumbbell_press', 'pushups'],
   },
   {
-    id: 'benchFlatRibcage', movement: 'bench', when: { ribcage: 'low' }, effect: -1, evidence: 'study',
-    picks: ['dumbbell_bench_press_with_neutral_grip', 'floor_press', 'butterfly', 'machine_bench_press'],
-    care: ['barbell_bench_press_-_medium_grip', 'dips_-_chest_version'],
-  },
-  {
-    id: 'benchThickRibcage', movement: 'bench', when: { ribcage: 'high' }, effect: 1, evidence: 'study',
+    id: 'benchShortForearms', movement: 'bench', when: { forearms: 'low' }, effect: 1, evidence: 'authors',
     picks: ['barbell_bench_press_-_medium_grip', 'incline_dumbbell_press'],
   },
   {
-    id: 'benchWideClavicles', movement: 'bench', when: { clavicles: 'high' }, effect: 0, evidence: 'authors',
-    picks: ['dumbbell_bench_press_with_neutral_grip', 'butterfly', 'cable_crossover'],
-    care: ['barbell_bench_press_-_medium_grip'],
+    id: 'benchFlatRibcage', movement: 'bench', when: { ribcage: 'low' }, effect: -1, evidence: 'authors',
+    picks: ['floor_press', 'butterfly', 'dumbbell_floor_press', 'cable_crossover'],
+    caution: ['barbell_bench_press_-_medium_grip', 'wide-grip_barbell_bench_press', 'dips_-_chest_version'],
   },
   {
-    id: 'benchNarrowClavicles', movement: 'bench', when: { clavicles: 'low' }, effect: 0, evidence: 'mechanics',
-    picks: ['barbell_bench_press_-_medium_grip', 'dumbbell_bench_press', 'incline_dumbbell_press'],
-    care: ['barbell_bench_press_-_medium_grip'],
+    id: 'benchThickRibcage', movement: 'bench', when: { ribcage: 'high' }, effect: 1, evidence: 'authors',
+    picks: ['barbell_bench_press_-_medium_grip', 'incline_dumbbell_press'],
   },
-  // --- développé épaules ------------------------------------------------------------------------
+  {
+    id: 'benchWideClavicles', movement: 'bench', when: { clavicles: 'high' }, effect: -1, evidence: 'authors',
+    picks: ['floor_press', 'dumbbell_floor_press', 'butterfly'],
+    caution: ['barbell_bench_press_-_medium_grip', 'wide-grip_barbell_bench_press', 'decline_barbell_bench_press'],
+  },
+  {
+    id: 'benchNarrowClavicles', movement: 'bench', when: { clavicles: 'low' }, effect: 1, evidence: 'authors',
+    picks: ['barbell_bench_press_-_medium_grip', 'dumbbell_bench_press', 'incline_dumbbell_press'],
+  },
+  // --- développé épaules ---
   {
     id: 'overheadLongForearms', movement: 'overhead', when: { forearms: 'high' }, effect: -1, evidence: 'authors',
     picks: ['seated_dumbbell_press', 'machine_shoulder_military_press'],
-    care: ['barbell_shoulder_press', 'standing_barbell_press_behind_neck'],
+    caution: ['standing_barbell_press_behind_neck', 'barbell_shoulder_press', 'standing_military_press'],
   },
   {
     id: 'overheadShortForearms', movement: 'overhead', when: { forearms: 'low' }, effect: 1, evidence: 'authors',
     picks: ['barbell_shoulder_press', 'seated_dumbbell_press'],
   },
   {
-    id: 'overheadNarrowClavicles', movement: 'overhead', when: { clavicles: 'low' }, effect: 0, evidence: 'authors',
+    id: 'overheadNarrowClavicles', movement: 'overhead', when: { clavicles: 'low' }, effect: -1, evidence: 'authors',
     picks: ['seated_dumbbell_press', 'machine_shoulder_military_press'],
-    care: ['standing_barbell_press_behind_neck'],
+    caution: ['standing_barbell_press_behind_neck'],
   },
-  // --- élévations et arrière d'épaule -----------------------------------------------------------
   {
-    id: 'lateralNarrowClavicles', movement: 'lateral', when: { clavicles: 'low' }, effect: 0, evidence: 'mechanics',
+    id: 'overheadWideClavicles', movement: 'overhead', when: { clavicles: 'high' }, effect: 1, evidence: 'authors',
+    picks: ['seated_dumbbell_press', 'barbell_shoulder_press'],
+  },
+  // --- élévations et arrière d'épaule ---
+  {
+    id: 'lateralNarrowClavicles', movement: 'lateral', when: { clavicles: 'low' }, effect: 0, evidence: 'authors',
     picks: ['side_lateral_raise', 'cable_seated_lateral_raise', 'one-arm_incline_lateral_raise'],
   },
   {
     id: 'lateralWideClavicles', movement: 'lateral', when: { clavicles: 'high' }, effect: 0, evidence: 'authors',
-    picks: ['face_pull', 'reverse_machine_flyes', 'side_lateral_raise'],
+    picks: ['reverse_machine_flyes', 'seated_bent-over_rear_delt_raise', 'face_pull'],
   },
   {
-    id: 'lateralLongArms', movement: 'lateral', when: { arms: 'high' }, effect: 0, evidence: 'mechanics',
-    picks: ['side_lateral_raise', 'cable_seated_lateral_raise'],
-    care: ['side_lateral_raise'],
+    id: 'lateralLongArms', movement: 'lateral', when: { arms: 'high' }, effect: -1, evidence: 'mechanics',
+    picks: ['cable_seated_lateral_raise', 'side_lateral_raise'],
   },
-  // --- dos --------------------------------------------------------------------------------------
+  // --- dos ---
   {
-    id: 'backLongArms', movement: 'back', when: { arms: 'high' }, effect: -1, evidence: 'mechanics',
-    picks: ['v-bar_pulldown', 'one_arm_lat_pulldown', 'seated_cable_rows', 'band_assisted_pull-up'],
-    care: ['pullups'],
+    id: 'backLongArms', movement: 'back', when: { arms: 'high' }, effect: -1, evidence: 'authors',
+    picks: ['seated_cable_rows', 'one-arm_dumbbell_row', 'v-bar_pulldown'],
+    caution: ['pullups'],
   },
   {
-    id: 'backShortArms', movement: 'back', when: { arms: 'low' }, effect: 1, evidence: 'mechanics',
+    id: 'backShortArms', movement: 'back', when: { arms: 'low' }, effect: 1, evidence: 'authors',
     picks: ['pullups', 'wide-grip_lat_pulldown', 'seated_cable_rows'],
   },
   {
@@ -198,50 +218,63 @@ export const RULES = [
   },
   {
     id: 'backWideClavicles', movement: 'back', when: { clavicles: 'high' }, effect: 0, evidence: 'authors',
-    picks: ['seated_cable_rows', 'one-arm_dumbbell_row', 'face_pull'],
+    picks: ['seated_cable_rows', 'one-arm_dumbbell_row', 'reverse_machine_flyes'],
   },
   {
-    id: 'backLimitedSupination', movement: 'back', when: { supination: 'low' }, effect: 0, evidence: 'mechanics',
-    picks: ['v-bar_pulldown', 'one_arm_lat_pulldown', 'wide-grip_lat_pulldown'],
-    care: ['underhand_cable_pulldowns'],
-  },
-  // --- biceps -----------------------------------------------------------------------------------
-  {
-    id: 'bicepsLongForearms', movement: 'biceps', when: { forearms: 'high' }, effect: -1, evidence: 'mechanics',
-    picks: ['standing_one-arm_cable_curl', 'hammer_curls', 'drag_curl', 'ez-bar_curl'],
-    care: ['preacher_curl', 'machine_preacher_curls', 'barbell_curl'],
+    id: 'backLimitedSupination', movement: 'back', when: { supination: 'low' }, effect: -1, evidence: 'authors',
+    picks: ['v-bar_pulldown', 'wide-grip_lat_pulldown', 'seated_cable_rows'],
+    caution: ['underhand_cable_pulldowns', 'chin-up'],
   },
   {
-    id: 'bicepsShortForearms', movement: 'biceps', when: { forearms: 'low' }, effect: 1, evidence: 'mechanics',
-    picks: ['ez-bar_curl', 'machine_preacher_curls', 'incline_dumbbell_curl'],
+    id: 'backElbowAngle', movement: 'back', when: { elbows: 'high' }, effect: -1, evidence: 'authors',
+    picks: ['v-bar_pulldown', 'wide-grip_lat_pulldown', 'one_arm_lat_pulldown'],
+    caution: ['chin-up', 'underhand_cable_pulldowns'],
+  },
+  // --- biceps ---
+  {
+    id: 'bicepsLongForearms', movement: 'biceps', when: { forearms: 'high' }, effect: -1, evidence: 'authors',
+    picks: ['drag_curl', 'standing_one-arm_cable_curl', 'hammer_curls'],
+    caution: ['preacher_curl', 'machine_preacher_curls'],
   },
   {
-    id: 'bicepsElbowAngle', movement: 'biceps', when: { elbows: 'high' }, effect: -1, evidence: 'mechanics',
-    picks: ['ez-bar_curl', 'hammer_curls', 'standing_one-arm_cable_curl'],
-    care: ['barbell_curl'],
+    id: 'bicepsShortForearms', movement: 'biceps', when: { forearms: 'low' }, effect: 1, evidence: 'authors',
+    picks: ['preacher_curl', 'machine_preacher_curls', 'ez-bar_curl'],
   },
   {
-    id: 'bicepsLimitedSupination', movement: 'biceps', when: { supination: 'low' }, effect: -1, evidence: 'mechanics',
-    picks: ['ez-bar_curl', 'hammer_curls', 'reverse_barbell_curl'],
-    care: ['barbell_curl'],
+    id: 'bicepsElbowAngle', movement: 'biceps', when: { elbows: 'high' }, effect: -1, evidence: 'authors',
+    picks: ['dumbbell_bicep_curl', 'standing_one-arm_cable_curl', 'hammer_curls', 'ez-bar_curl'],
+    caution: ['barbell_curl'],
+  },
+  {
+    id: 'bicepsLimitedSupination', movement: 'biceps', when: { supination: 'low' }, effect: -1, evidence: 'authors',
+    picks: ['ez-bar_curl', 'dumbbell_bicep_curl', 'hammer_curls', 'reverse_barbell_curl'],
+    caution: ['barbell_curl'],
+  },
+  {
+    id: 'bicepsEasySupination', movement: 'biceps', when: { supination: 'high' }, effect: 1, evidence: 'authors',
+    picks: ['barbell_curl', 'ez-bar_curl'],
   },
   {
     id: 'bicepsShortMuscle', movement: 'biceps', when: { biceps: 'low' }, effect: 0, evidence: 'authors',
-    picks: ['hammer_curls', 'reverse_barbell_curl', 'standing_one-arm_cable_curl'],
+    picks: ['hammer_curls', 'reverse_barbell_curl', 'ez-bar_curl'],
   },
   {
     id: 'bicepsLongMuscle', movement: 'biceps', when: { biceps: 'high' }, effect: 1, evidence: 'authors',
-    picks: ['incline_dumbbell_curl', 'ez-bar_curl'],
+    picks: ['ez-bar_curl', 'dumbbell_bicep_curl'],
   },
-  // --- triceps ----------------------------------------------------------------------------------
+  // --- triceps ---
   {
-    id: 'tricepsLongForearms', movement: 'triceps', when: { forearms: 'high' }, effect: -1, evidence: 'mechanics',
-    picks: ['triceps_pushdown_-_rope_attachment', 'cable_rope_overhead_triceps_extension', 'close-grip_barbell_bench_press'],
-    care: ['lying_triceps_press'],
+    id: 'tricepsLongForearms', movement: 'triceps', when: { forearms: 'high' }, effect: -1, evidence: 'authors',
+    picks: ['cable_rope_overhead_triceps_extension', 'triceps_pushdown_-_rope_attachment'],
+    caution: ['machine_triceps_extension'],
   },
   {
-    id: 'tricepsShortForearms', movement: 'triceps', when: { forearms: 'low' }, effect: 1, evidence: 'mechanics',
-    picks: ['lying_triceps_press', 'cable_rope_overhead_triceps_extension', 'triceps_pushdown'],
+    id: 'tricepsShortForearms', movement: 'triceps', when: { forearms: 'low' }, effect: 1, evidence: 'authors',
+    picks: ['lying_triceps_press', 'machine_triceps_extension', 'triceps_pushdown'],
+  },
+  {
+    id: 'tricepsElbowAngle', movement: 'triceps', when: { elbows: 'high' }, effect: 0, evidence: 'authors',
+    picks: ['triceps_pushdown_-_rope_attachment', 'cable_rope_overhead_triceps_extension'],
   },
 ] as const satisfies readonly Rule[];
 
@@ -260,29 +293,34 @@ export type MovementAdvice = {
   rules: MatchedRule[];
   /** slugs conseillés, sans doublon */
   picks: string[];
+  /** slugs à faire avec précaution */
+  caution: string[];
 };
 
 const MAX_PICKS = 4;
 
 /** Conseils par mouvement. Les mouvements où rien ne ressort ont une liste de règles vide. */
 export function adviceFor(profile: MorphoProfile): MovementAdvice[] {
+  const matched = (RULES as readonly MatchedRule[]).filter((r) => matches(r, profile));
+  // un exercice déconseillé par une règle n'est jamais mis en avant par une autre, même pour un autre mouvement
+  const allCaution = new Set(matched.flatMap((r) => r.caution ?? []));
   return MOVEMENTS.map((movement) => {
-    const rules = (RULES as readonly MatchedRule[]).filter((r) => r.movement === movement && matches(r, profile));
+    const rules = matched.filter((r) => r.movement === movement);
     const up = rules.some((r) => r.effect === 1);
     const down = rules.some((r) => r.effect === -1);
-    // un exercice « à régler » pour une règle n'est pas mis en avant par une autre
-    const care = new Set(rules.filter((r) => r.effect === -1).flatMap((r) => r.care ?? []));
+    const caution = [...new Set(rules.flatMap((r) => r.caution ?? []))];
     // un choix de chaque règle à tour de rôle : une seule règle ne remplit pas toute la liste
     const picks: string[] = [];
     for (let i = 0; i < 6; i++)
       for (const r of rules) {
         const slug = r.picks[i];
-        if (slug && !care.has(slug) && !picks.includes(slug)) picks.push(slug);
+        if (slug && !allCaution.has(slug) && !picks.includes(slug)) picks.push(slug);
       }
     return {
       movement,
       rules,
       picks,
+      caution,
       verdict: up && down ? 'mixed' : up ? 'good' : down ? 'adapt' : 'neutral',
     };
   });
@@ -306,12 +344,23 @@ export function pickExercises(
   return found.slice(0, MAX_PICKS);
 }
 
+export type MorphoMarks = { recommended: ReadonlySet<string>; caution: ReadonlySet<string> };
+
+/** Ce qui est signalé partout dans l'app : exactement ce que montre l'écran Morphologie. La précaution l'emporte. */
+export function marksFor(profile: MorphoProfile, library: LibraryExercise[], equipment: Equipment | null | undefined): MorphoMarks {
+  const advice = adviceFor(profile);
+  const caution = new Set(advice.flatMap((a) => a.caution));
+  const recommended = new Set<string>();
+  for (const a of advice)
+    for (const ex of pickExercises(a.picks, library, equipment)) if (ex.slug) recommended.add(ex.slug);
+  return { recommended, caution };
+}
+
 /** Règles qui concernent un exercice précis (carte « Pour ta morpho » de sa page). */
-export function rulesForExercise(slug: string | null | undefined, profile: MorphoProfile): { rule: MatchedRule; care: boolean }[] {
+export function rulesForExercise(slug: string | null | undefined, profile: MorphoProfile): MatchedRule[] {
   if (!slug) return [];
   return (RULES as readonly MatchedRule[])
     .filter((r) => matches(r, profile))
-    .map((rule) => ({ rule, care: !!rule.care?.includes(slug), pick: rule.picks.includes(slug) }))
-    .filter((x) => x.care || x.pick)
-    .map(({ rule, care }) => ({ rule, care }));
+    .filter((r) => r.caution?.includes(slug) || r.picks.includes(slug))
+    .sort((a, b) => Number(!!b.caution?.includes(slug)) - Number(!!a.caution?.includes(slug)));
 }

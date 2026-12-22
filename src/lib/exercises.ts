@@ -103,7 +103,7 @@ export function useLibraryExercise(id: string | undefined): LibraryExercise | un
 export const EQUIPMENT_LIST = ['barbell', 'dumbbell', 'machine', 'cable', 'kettlebell', 'bodyweight', 'band', 'other'] as const;
 export const TRACKINGS: Tracking[] = ['weight_reps', 'reps', 'duration', 'distance_duration'];
 
-export type ExerciseFilter = { query: string; muscle: string | null; equipment?: string | null; mineOnly?: boolean };
+export type ExerciseFilter = { query: string; muscle: string | null; equipment?: string | null; mineOnly?: boolean; only?: ReadonlySet<string> | null };
 
 /** Recherche sans accents (tous les mots doivent apparaître) + filtres, triée par nom. */
 export function searchExercises(list: LibraryExercise[], f: ExerciseFilter, lang: string): LibraryExercise[] {
@@ -112,6 +112,7 @@ export function searchExercises(list: LibraryExercise[], f: ExerciseFilter, lang
     .filter((ex) => !f.muscle || ex.primary_muscle === f.muscle)
     .filter((ex) => !f.equipment || ex.equipment === f.equipment)
     .filter((ex) => !f.mineOnly || ex.owner_id !== null)
+    .filter((ex) => !f.only || (!!ex.slug && f.only.has(ex.slug)))
     .filter((ex) => {
       if (!words.length) return true;
       const hay = normalize(`${ex.name_fr} ${ex.name_en}`);

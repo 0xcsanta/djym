@@ -30,6 +30,7 @@ export const morphoFr = {
       place: 'Pose le téléphone à hauteur de hanche, bien vertical, à environ 3 mètres. Utilise le retardateur ou demande à quelqu’un.',
       stand: 'Tiens-toi droit, de face, pieds sous les hanches, bras tendus légèrement écartés du corps.',
       frame: 'On doit te voir en entier, des pieds à la tête, avec un peu de marge.',
+      clothesNeutral: 'Mets une tenue de sport près du corps : on voit mieux les épaules, les hanches et les genoux.',
       clothes: 'Torse nu ou en brassière de sport, c’est plus précis. Si tu préfères, garde un t-shirt près du corps.',
     },
     alone: 'Ne prends que toi en photo.',
@@ -37,6 +38,26 @@ export const morphoFr = {
     library: 'Choisir une photo',
     download: 'La première fois, l’outil d’analyse (19 Mo) se télécharge. Mieux vaut être en Wi-Fi.',
     native: 'L’analyse par photo marche pour l’instant dans la version web (djym.app). Tu peux remplir ton profil sans photo.',
+  },
+
+  onboarding: {
+    title: 'Des exercices choisis pour ton corps',
+    hint: 'Avec une photo, djym estime tes proportions et marque d’une étoile les exercices qui te conviennent le mieux. C’est facultatif.',
+    now: 'Prendre la photo maintenant',
+    nowManual: 'Remplir mon profil maintenant',
+    later: 'Plus tard',
+    where: 'Tu pourras le faire quand tu veux dans Profil > Morphologie et exercices.',
+    continue: 'Continuer',
+  },
+
+  recommended: {
+    label: 'Conseillé pour toi',
+    filter: 'Pour toi',
+    caution: 'Avec précaution',
+    cautionList: 'À faire avec précaution',
+    cautionText:
+      'D’après certains spécialistes, cet exercice n’est pas recommandé pour ta morphologie. Si tu le fais, vas-y avec précaution : charge légère, mouvement contrôlé, et stop si ça fait mal.',
+    legend: 'L’étoile marque ces exercices partout dans l’app. Le triangle signale ceux que certains spécialistes déconseillent pour ta morphologie.',
   },
 
   analyzing: 'Analyse sur ton téléphone…',
@@ -115,9 +136,9 @@ export const morphoFr = {
       about: 'Leur longueur par rapport au haut du bras.',
       levels: { low: 'Courts', mid: 'Moyens', high: 'Longs' },
       meaning: {
-        low: 'Petit levier : les charges montent facilement sur les curls et les extensions.',
+        low: 'Petit levier : les charges montent facilement sur les curls, les extensions et les développés.',
         mid: 'Proportion courante.',
-        high: 'Grand levier : à poids égal, un curl ou une extension est plus dur pour toi. Ce n’est pas un manque de force.',
+        high: 'Grand levier : à poids égal, un curl ou une extension est plus dur pour toi. Aux développés, tes coudes descendent plus bas, ce qui expose plus les pectoraux et les épaules.',
       },
     },
     femurs: {
@@ -127,7 +148,7 @@ export const morphoFr = {
       meaning: {
         low: 'Tu peux squatter bas en restant assez droit.',
         mid: 'Proportion courante : ton squat penche normalement.',
-        high: 'En squat, tu dois te pencher davantage pour garder l’équilibre. C’est de la géométrie, pas une mauvaise technique.',
+        high: 'En squat, tu dois te pencher davantage pour garder l’équilibre. C’est ta morphologie, pas une mauvaise technique. Le soulevé de terre, lui, te va souvent bien.',
       },
     },
     tibias: {
@@ -135,9 +156,9 @@ export const morphoFr = {
       about: 'Leur longueur par rapport aux cuisses.',
       levels: { low: 'Courts', mid: 'Moyens', high: 'Longs' },
       meaning: {
-        low: 'Tes genoux avancent peu quand tu plies les jambes, donc les hanches reculent plus.',
+        low: 'Les mollets paraissent vite volumineux. Les cuisses demandent un peu plus de travail.',
         mid: 'Proportion courante.',
-        high: 'Tes genoux peuvent avancer loin, ce qui aide à rester droit en squat. Les mollets, étirés sur un os long, paraissent souvent plus fins.',
+        high: 'Sur un os long, les mollets paraissent plus fins et demandent plus de travail.',
       },
     },
     ankles: {
@@ -197,7 +218,7 @@ export const morphoFr = {
       meaning: {
         low: 'Tes poignets n’aiment pas les prises paumes vers le haut. Les prises neutres (paumes face à face) seront plus confortables.',
         mid: 'Aisance courante.',
-        high: 'Toutes les prises te sont ouvertes, barre droite comprise.',
+        high: 'La barre droite, paumes vers le haut, te convient. Paumes vers le bas, ça peut être moins confortable.',
       },
     },
     ribcage: {
@@ -259,165 +280,201 @@ export const morphoFr = {
   },
 
   rules: {
+    squatLongFemursShortTibias: {
+      why: 'Cuisses longues et tibias courts : tu seras sans doute moins à l’aise au hack squat, et plutôt fort au leg extension.',
+      do: 'Appuie-toi sur le leg extension, et ne juge pas tes progrès sur tes charges au hack squat.',
+    },
     squatLongFemurs: {
-      why: 'Tes cuisses sont longues par rapport à ton buste : pour garder l’équilibre, tu te penches plus. Les fessiers et le bas du dos travaillent davantage, les quadriceps un peu moins.',
-      do: 'Écarte un peu plus les pieds, pointes vers l’extérieur, et surélève les talons (cale ou chaussures d’haltérophilie). Pour cibler les quadriceps, le hack squat et la presse règlent le problème.',
+      why: 'Tes cuisses sont longues par rapport à ton buste : au squat, tu dois te pencher pour garder l’équilibre. Les fessiers et le bas du dos prennent le travail à la place des quadriceps, et le dos est plus exposé.',
+      do: 'Pour les quadriceps, passe surtout par les machines. Si tu squattes : talons surélevés, pieds plus écartés, et arrête la descente dès que ton buste plonge. Un banc derrière toi (box squat) donne un repère, à toucher doucement.',
+    },
+    squatLongFemursLongTibias: {
+      why: 'Cuisses longues et tibias longs : tu seras sans doute plus fort au hack squat, et tu manqueras de puissance au leg extension.',
+      do: 'Mets le hack squat en premier, et prends léger au leg extension sans t’en inquiéter.',
     },
     squatShortFemurs: {
-      why: 'Tes cuisses sont courtes par rapport à ton buste : tu restes droit même en descendant bas.',
-      do: 'Le squat à la barre peut être ton exercice principal pour les cuisses, en descendant aussi bas que tu restes stable.',
+      why: 'Tes cuisses sont courtes par rapport à ton buste : tu restes droit en descendant, et le travail va surtout aux quadriceps.',
+      do: 'Le squat à la barre peut être ton exercice principal pour les cuisses.',
     },
     squatStiffAnkles: {
-      why: 'Tes chevilles limitent l’avancée du genou, ce qui penche le buste ou décolle les talons.',
-      do: 'Mets une cale de 1 à 2 cm sous les talons, ou des chaussures d’haltérophilie. Étire aussi tes mollets genou plié, quelques minutes par semaine.',
+      why: 'Tes chevilles bloquent l’avancée des genoux : les fesses reculent, le dos se penche, et le bas du dos s’arrondit si tu descends trop.',
+      do: 'Surélève les talons (cale ou chaussures d’haltérophilie), ne descends pas plus bas que les cuisses à l’horizontale, et étire souvent tes mollets.',
     },
     squatMobileAnkles: {
-      why: 'Tes chevilles souples laissent avancer les genoux, ce qui aide à rester droit.',
-      do: 'Profites-en pour travailler en grande amplitude, talons au sol.',
+      why: 'Tes chevilles souples laissent avancer les genoux : ton buste reste plus droit.',
+      do: 'Tu peux descendre plus bas que la moyenne, tant que le bas du dos ne s’arrondit pas.',
     },
     squatLongTibias: {
-      why: 'Avec des tibias longs, tes genoux avancent loin : le buste reste plus droit.',
-      do: 'Laisse les genoux dépasser les pointes de pieds, c’est normal chez toi.',
+      why: 'Avec des tibias longs, déplacer un peu les pieds sur la presse ou le hack squat change beaucoup le travail, et la torsion au genou.',
+      do: 'Trouve un placement confortable pour les genoux, puis garde toujours le même.',
     },
-    squatShortTibias: {
-      why: 'Avec des tibias courts par rapport aux cuisses, les hanches reculent plus quand tu descends.',
-      do: 'Sur la presse, essaie les pieds un peu plus bas sur le plateau pour faire travailler les quadriceps, talons bien posés.',
+    deadliftLongFemursShortArms: {
+      why: 'Jambes longues et bras courts : pour attraper la barre au sol, tu risques d’arrondir le dos.',
+      do: 'Raccourcis le mouvement : barre posée sur des cales ou un support, ou arrêt juste sous le genou.',
     },
     deadliftLongArms: {
-      why: 'Tes bras longs te font partir de plus haut : le trajet de la barre est plus court et ton dos plus relevé.',
-      do: 'Le soulevé de terre classique devrait bien te convenir. Garde la barre contre les jambes.',
+      why: 'Tes bras longs te font partir de plus haut : tu as moins à descendre pour prendre la barre.',
+      do: 'Le soulevé de terre classique devrait bien te convenir. Garde la barre contre les jambes et le dos plat.',
     },
     deadliftShortArms: {
-      why: 'Avec des bras courts, tu dois descendre plus bas pour saisir la barre, ce qui penche le dos au départ.',
-      do: 'Essaie la trap bar, le sumo, ou une barre surélevée de quelques centimètres sur des cales.',
+      why: 'Avec des bras courts, tu dois te pencher davantage pour saisir la barre. L’exercice devient plus dur et plus risqué pour le dos.',
+      do: 'Pars d’une barre surélevée, ou essaie le sumo, où le dos est moins penché au départ.',
     },
     deadliftLongTorso: {
-      why: 'Un buste long donne plus de levier à tenir au bas du dos. Dans une étude sur des débutants, les bustes longs s’en sortaient un peu mieux en sumo.',
-      do: 'Compare le sumo et le classique sur quelques semaines, et garde un exercice pour les lombaires.',
+      why: 'Buste long et jambes plus courtes : au départ, tes cuisses sont presque à l’horizontale, ce qui demande beaucoup d’énergie. Ton bas du dos a aussi plus à tenir.',
+      do: 'Donne la priorité aux lombaires, avec un exercice dédié chaque semaine, et monte les charges doucement.',
     },
     deadliftLongFemurs: {
-      why: 'Avec des cuisses longues, tes hanches partent haut et ton dos est assez penché. C’est ta position normale.',
-      do: 'Ne cherche pas à t’asseoir pour partir : épaules juste au-dessus de la barre, dos plat, et pousse dans le sol.',
+      why: 'Cuisses longues et buste court : tu pars jambes à demi fléchies, une position forte. Ton dos se penche un peu plus, et travaille plus.',
+      do: 'C’est souvent un meilleur exercice pour toi que le squat. Dos plat du début à la fin.',
     },
     hamstringsLongFemurs: {
-      why: 'Des cuisses longues étirent beaucoup l’arrière de la cuisse quand tu te penches : les exercices jambes presque tendues sont efficaces chez toi.',
-      do: 'Mets le soulevé de terre roumain au centre, avec une charge modérée et une descente lente.',
-    },
-    hamstringsLongTibias: {
-      why: 'Aux machines à ischios, un tibia long fait un levier plus long : à poids égal, c’est plus dur pour toi.',
-      do: 'Ne compare pas tes charges à celles des autres. Règle le boudin juste au-dessus des talons, toujours au même endroit.',
+      why: 'Ton buste court fait moins levier sur le dos quand tu te penches : les exercices jambes presque tendues te conviennent. Sur des cuisses longues, le volume met quand même plus de temps à se voir.',
+      do: 'Mets un exercice penché, jambes presque tendues, au centre de ton travail des ischios, dos plat.',
     },
     calvesShort: {
-      why: 'Ton mollet est court, avec un long tendon. Il prend en général du volume plus lentement.',
-      do: 'Travaille-le 2 à 3 fois par semaine, avec une pause d’une seconde en bas, bien étiré. Et de la patience.',
+      why: 'Ton mollet s’arrête haut, avec un long tendon. Il est explosif, mais prend du volume plus difficilement.',
+      do: 'Donne-lui plus de temps que la moyenne, en grande amplitude, et sois patient : il finit par répondre.',
     },
     calvesLong: {
-      why: 'Ton mollet descend bas : il répond en général bien au travail.',
-      do: 'Quelques séries par semaine en grande amplitude suffisent souvent.',
+      why: 'Ton mollet descend bas : il prend du volume facilement.',
+      do: 'Un travail simple et régulier suffit en général.',
+    },
+    calvesLongTibias: {
+      why: 'Sur un tibia long, le mollet est souvent court et remplit moins l’espace. Les résultats se voient plus lentement.',
+      do: 'Passe plus de temps sur tes mollets que la moyenne, et place-les parfois en début de séance.',
+    },
+    calvesShortTibias: {
+      why: 'Sur un tibia court, le mollet paraît vite volumineux.',
+      do: 'Garde un travail régulier, et mets plutôt ton énergie sur les cuisses.',
     },
     calvesStiffAnkles: {
-      why: 'Des chevilles raides raccourcissent le mouvement en bas, là où le mollet travaille étiré.',
-      do: 'Descends lentement et marque 2 secondes en bas. Tu travailles le mollet et la souplesse en même temps.',
+      why: 'Des chevilles raides réduisent l’amplitude de travail du mollet.',
+      do: 'Étire tes mollets souvent, les jours de séance comme les autres.',
+    },
+    benchLongForearms: {
+      why: 'C’est surtout la longueur des avant-bras qui fixe l’amplitude au développé couché. Les tiens t’emmènent très bas : pectoraux, épaules et biceps sont très étirés, et le risque de blessure monte avec la charge.',
+      do: 'Réduis la descente : développé au sol, ou une serviette pliée sur la poitrine pour arrêter la barre plus tôt. Pour les écartés, choisis une machine où c’est le coude qui pousse. À la poulie, croise bien les mains.',
     },
     benchLongArms: {
-      why: 'Avec des bras longs, la barre fait plus de chemin et l’épaule est plus étirée en bas. En moyenne, les bras longs vont avec un développé couché un peu moins lourd.',
-      do: 'Descends sous contrôle, coudes à environ 45° du corps. Si l’épaule tire en bas, passe aux haltères ou à la machine : pour prendre du muscle, c’est aussi efficace.',
+      why: 'Avec des bras longs, la barre fait beaucoup plus de chemin, et les pectoraux sont très étirés en bas. Tu parais moins fort alors que tu travailles plus.',
+      do: 'Ne cherche pas l’amplitude complète avec du lourd : arrête-toi avant la poitrine, ou passe au développé au sol. Pareil pour les dips et les pompes.',
     },
     benchShortArms: {
-      why: 'Avec des bras courts, la barre fait peu de chemin : c’est un avantage au développé couché.',
-      do: 'Garde-le comme exercice principal et ajoute un écarté, qui étire plus les pectoraux.',
+      why: 'Avec des bras courts, la barre fait peu de chemin : tu peux charger plus, avec moins de risque.',
+      do: 'Le développé couché peut être ton exercice principal.',
+    },
+    benchShortForearms: {
+      why: 'Avec des avant-bras courts, tes coudes descendent peu : les pectoraux sont moins étirés, donc moins exposés.',
+      do: 'Tu peux travailler en amplitude complète, sans rebond.',
     },
     benchFlatRibcage: {
-      why: 'Avec une cage plate, tes coudes passent plus bas que tes épaules avant que la barre touche la poitrine.',
-      do: 'Serre les omoplates, garde les coudes assez près du corps et arrête-toi 2 ou 3 cm au-dessus de la poitrine si l’épaule tire.',
+      why: 'Avec une cage plate, la barre descend plus bas avant de toucher la poitrine : les pectoraux sont très étirés.',
+      do: 'Limite la descente, surtout avec du lourd. Au développé au sol, l’épaisseur de la cage ne compte plus.',
     },
     benchThickRibcage: {
-      why: 'Avec une cage épaisse, la barre touche la poitrine plus tôt : trajet plus court, épaule moins étirée.',
-      do: 'Le développé couché à la barre te va bien. Va jusqu’à toucher la poitrine, sans rebond.',
+      why: 'Avec une cage épaisse, la barre touche la poitrine tôt : trajet court, pectoraux moins étirés, charges plus lourdes.',
+      do: 'Le développé couché à la barre te va bien.',
     },
     benchWideClavicles: {
-      why: 'Avec des clavicules longues, l’avant de l’épaule prend souvent une bonne part du travail, et garder les omoplates serrées demande plus d’attention.',
-      do: 'Serre les omoplates avant chaque série. Un écarté en premier exercice aide à mieux sentir les pectoraux.',
+      why: 'Avec des épaules larges, il est plus dur de garder les omoplates serrées. Les épaules partent en avant et prennent le travail des pectoraux.',
+      do: 'Le développé au sol bloque mieux les omoplates : tu sentiras plus les pectoraux. Sur un banc étroit, évite le lourd.',
     },
     benchNarrowClavicles: {
-      why: 'La bonne largeur de prise dépend de tes épaules : la tienne sera plus serrée que celle des autres.',
-      do: 'Prends environ une fois et demie la largeur de tes épaules, avant-bras verticaux en bas. Plus large, l’épaule est plus sollicitée.',
+      why: 'Avec des épaules étroites, tes omoplates restent serrées facilement : les pectoraux font bien le travail.',
+      do: 'Les développés te vont bien. Un banc étroit ne te gêne pas.',
     },
     overheadLongForearms: {
-      why: 'Avec des avant-bras longs, descendre très bas étire beaucoup l’épaule.',
-      do: 'Arrête la descente vers le menton ou les oreilles, coudes un peu en avant. Évite de commencer par la version derrière la nuque.',
+      why: 'Avec des avant-bras longs, tes coudes descendent très bas : l’épaule est trop étirée pour pousser fort, et plus exposée.',
+      do: 'Arrête la descente au niveau des oreilles. Évite la barre derrière la nuque.',
     },
     overheadShortForearms: {
-      why: 'Avec des avant-bras courts, l’épaule reste dans une position confortable tout en bas.',
-      do: 'Tu peux travailler en amplitude complète, barre ou haltères.',
+      why: 'Avec des avant-bras courts, tes coudes descendent peu : l’épaule part d’une position forte.',
+      do: 'Les développés, barre ou haltères, te conviennent bien.',
     },
     overheadNarrowClavicles: {
-      why: 'Avec des clavicules courtes, la barre derrière la nuque laisse peu de place à l’épaule.',
-      do: 'Reste devant la tête, avec des haltères ou une machine.',
+      why: 'Avec des clavicules courtes, les omoplates manquent de place pour bouger : la descente derrière la nuque est vite bloquée.',
+      do: 'Reste devant la tête et descends un peu moins bas.',
+    },
+    overheadWideClavicles: {
+      why: 'Avec des clavicules longues, tes omoplates bougent librement : la descente se fait sans gêne.',
+      do: 'Tu peux descendre normalement, tant que l’épaule ne tire pas.',
     },
     lateralNarrowClavicles: {
-      why: 'Les os ne s’élargissent pas, mais le côté de l’épaule, si. C’est lui qui change le plus ta largeur.',
-      do: 'Place les élévations latérales tôt dans la séance, 2 à 3 fois par semaine, sans hausser les épaules.',
+      why: 'Les os ne s’élargissent pas : c’est le côté de l’épaule qui te donnera de la largeur. Chez toi, les trapèzes ont tendance à prendre sa place.',
+      do: 'Mets la priorité sur les élévations latérales, sans dépasser l’horizontale, et limite le travail direct des trapèzes. Si tu les sens trop, passe à la poulie.',
     },
     lateralWideClavicles: {
-      why: 'Avec des épaules larges, l’avant travaille déjà beaucoup sur les développés. L’arrière prend facilement du retard.',
-      do: 'Ajoute un exercice d’arrière d’épaule à chaque séance du haut du corps.',
+      why: 'Avec des épaules larges, l’avant se développe vite. L’arrière de l’épaule et le bas des trapèzes suivent moins bien.',
+      do: 'Ajoute des élévations buste penché en avant et des tirages horizontaux.',
     },
     lateralLongArms: {
-      why: 'Bras longs, long levier : une élévation avec 8 kg te demande plus qu’à quelqu’un aux bras courts.',
-      do: 'Prends plus léger sans complexe, coudes un peu pliés. L’épaule travaille tout autant.',
+      why: 'Bras longs, long levier : tu seras moins fort que d’autres sur toutes les élévations, à muscle égal.',
+      do: 'Si ta salle a une machine à élévations latérales où l’on pousse avec le coude, choisis-la : la longueur du bras n’y compte plus. Sinon, prends plus léger.',
     },
     backLongArms: {
-      why: 'Tes bras longs allongent les tractions et les tirages : faire moins de répétitions que les autres est normal.',
-      do: 'Pars bras tendus, tire les coudes vers les hanches et arrête-toi quand ils arrivent au corps. Inutile de forcer pour passer le menton très haut.',
+      why: 'Bras longs : l’amplitude des tractions est plus grande, donc c’est plus dur, et tes bras tirent à la place du dos. Se hisser très haut met l’épaule en danger.',
+      do: 'Ne force pas pour passer le menton au-dessus de la barre. Les tirages horizontaux sont un peu moins pénalisés.',
     },
     backShortArms: {
-      why: 'Avec des bras courts, tes tractions sont plus courtes, donc plus accessibles.',
-      do: 'Fais des tractions ton exercice principal, et leste-toi quand tu passes 10 répétitions propres.',
+      why: 'Avec des bras courts, l’amplitude est réduite : tu peux tirer lourd, et tu sens plus facilement ton dos.',
+      do: 'Fais des tractions ton exercice principal.',
     },
     backLongTorso: {
-      why: 'Avec un buste long, le grand dorsal paraît souvent haut et le bas du dos a plus à tenir.',
-      do: 'Ajoute un tirage à un bras, coude vers la hanche, et un exercice pour les lombaires.',
+      why: 'Sur un buste long, le grand dorsal paraît haut, avec un vide au-dessus des hanches, même quand il est développé. Le bas du dos est aussi moins soutenu.',
+      do: 'Vise le bas du dorsal, coude vers la hanche, et garde un exercice pour les lombaires.',
     },
     backWideClavicles: {
-      why: 'Avec des clavicules longues, le milieu du dos est plus difficile à recruter à fond.',
-      do: 'Mets des tirages horizontaux et marque une seconde omoplates serrées.',
+      why: 'Avec des épaules larges, on recrute souvent mal le bas des trapèzes.',
+      do: 'Fais plus de tirages horizontaux, omoplates bien serrées en fin de mouvement.',
     },
     backLimitedSupination: {
-      why: 'Les prises paumes vers toi tordent tes poignets et tes coudes.',
-      do: 'Préfère les poignées neutres (paumes face à face) ou les poignées qui tournent.',
+      why: 'Tes mains tournent mal paumes vers toi : cette prise force sur les poignets et les coudes.',
+      do: 'Utilise des poignées neutres (paumes face à face) ou une barre coudée.',
+    },
+    backElbowAngle: {
+      why: 'Avec un angle marqué au coude, une barre droite tenue paumes vers toi tord les poignets.',
+      do: 'Choisis des poignées neutres ou un tirage à un bras.',
     },
     bicepsLongForearms: {
-      why: 'Un avant-bras long, c’est un long levier : le curl est plus dur pour toi à poids égal.',
-      do: 'Prends plus léger. Laisse les coudes reculer un peu, ou travaille à la poulie. Au pupitre, garde une petite flexion en bas.',
+      why: 'Un avant-bras long fait un mauvais levier : le curl est plus dur pour toi. Le pupitre et les machines bloquent tes coudes en avant et t’empêchent de compenser.',
+      do: 'Laisse les coudes reculer un peu derrière le buste, et prends une prise plutôt large à la barre.',
     },
     bicepsShortForearms: {
-      why: 'Avec un avant-bras court, les charges montent bien et le pupitre reste confortable.',
-      do: 'Travaille strict et en grande amplitude, avec un exercice bras derrière le corps pour bien étirer le biceps.',
+      why: 'Avec un avant-bras court, tu soulèves lourd sur tous les exercices de bras, et les machines sont à ta taille.',
+      do: 'Profite du pupitre et des machines, avec une prise plutôt serrée à la barre.',
     },
     bicepsElbowAngle: {
-      why: 'Ton avant-bras part vers l’extérieur : une barre droite force sur les poignets et les coudes.',
-      do: 'Choisis la barre EZ, les haltères ou la poulie à un bras, qui suivent ton angle naturel.',
+      why: 'Ton avant-bras part vers l’extérieur : une barre droite oblige tes poignets à casser, et la gêne peut remonter au coude et à l’épaule.',
+      do: 'Prends des haltères ou la poulie à un bras, qui laissent la main libre. La barre EZ aide, mais ne suffit pas toujours.',
     },
     bicepsLimitedSupination: {
-      why: 'Tourner les paumes vers le haut te coûte : la barre droite sera inconfortable.',
-      do: 'Barre EZ, prise marteau ou curl inversé : le muscle travaille, le poignet reste tranquille.',
+      why: 'Tes mains tournent mal paumes vers le haut : la barre droite force sur les poignets, les coudes et les épaules.',
+      do: 'Barre EZ ou haltères. Le curl inversé, paumes vers le bas, sera en revanche facile pour toi.',
+    },
+    bicepsEasySupination: {
+      why: 'Tes paumes tournent facilement vers le haut : la barre droite te convient, surtout si tes bras sont droits. À l’inverse, la prise paumes vers le bas peut être inconfortable.',
+      do: 'Curl à la barre droite sans souci. Pour le curl inversé, préfère une barre EZ ou des haltères.',
     },
     bicepsShortMuscle: {
-      why: 'Le creux près du coude vient de l’attache du tendon. Le muscle juste dessous, lui, peut le remplir.',
-      do: 'Ajoute du curl marteau ou inversé. Contrôle bien la fin de la descente, sans relâcher d’un coup.',
+      why: 'Ton biceps s’arrête haut : il grossit moins vite, mais fait un plus beau pic. On ne peut pas l’allonger, mais on peut remplir le creux par le dessous, en développant le haut de l’avant-bras.',
+      do: 'Ajoute du curl marteau ou inversé. Ne tends pas complètement les bras : ton amplitude est plus courte que celle des autres.',
     },
     bicepsLongMuscle: {
-      why: 'Ton biceps descend près du coude : il travaille bien sur toute la longueur.',
-      do: 'Profite de l’étirement, par exemple avec le curl incliné, bras derrière le corps.',
+      why: 'Ton biceps descend près du coude : il prend du volume facilement, avec un pic moins marqué.',
+      do: 'Les curls classiques suffisent. Garde une légère flexion en bas, surtout avec du lourd.',
     },
     tricepsLongForearms: {
-      why: 'Long levier, coude plus sollicité : la barre au front est vite dure sur les articulations.',
-      do: 'Préfère la corde à la poulie ou le développé couché prise serrée. Laisse les coudes s’ouvrir un peu.',
+      why: 'Long levier : les extensions sont plus dures pour toi. Les machines qui fixent les coudes te vont mal.',
+      do: 'À la poulie, bras levés, la longueur de l’avant-bras compte moins et le coude souffre moins. À la barre, prise serrée et coudes qui s’ouvrent un peu.',
     },
     tricepsShortForearms: {
-      why: 'Avec un avant-bras court, les extensions sont confortables et se chargent bien.',
-      do: 'Garde une extension bras au-dessus de la tête, qui étire le mieux le triceps.',
+      why: 'Avec un avant-bras court, tu es fort aux extensions, et les machines sont à ta taille.',
+      do: 'À la barre, prends une prise plutôt large.',
+    },
+    tricepsElbowAngle: {
+      why: 'Si la barre droite te gêne aux biceps, elle te gênera aussi aux triceps.',
+      do: 'Prends la corde ou une barre EZ.',
     },
   },
 };

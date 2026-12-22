@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
+import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -68,6 +69,7 @@ export function RoutineExerciseEditor({
   const fields = ROUTINE_FIELDS[tracking];
   const name = lib ? exerciseName(lib, i18n.language) : t('routines.unknownExercise');
   const media = mediaUrls(lib);
+  const marks = useMorphoMarks();
   const [typeFor, setTypeFor] = useState<string | null>(null);
   const [restOpen, setRestOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -102,6 +104,7 @@ export function RoutineExerciseEditor({
           style={styles.titlePress}>
           {media.length ? <ExerciseAnimation urls={media} label="" animate={false} style={styles.thumb} /> : null}
           <Text variant="heading" style={[styles.title, { color: theme.accentText }]} numberOfLines={2}>
+            <MorphoMark slug={lib?.slug} marks={marks} size={16} />
             {name}
           </Text>
         </Pressable>
@@ -341,6 +344,8 @@ const styles = StyleSheet.create({
   setCell: { width: SET_COL, minHeight: 40, justifyContent: 'center' },
   center: { textAlign: 'center' },
   input: {
+    // sur le web, un champ a une largeur minimale qui ferait sortir la dernière colonne de l'écran
+    minWidth: 0,
     flex: 1,
     height: 42,
     borderRadius: Radius.sm + 1,

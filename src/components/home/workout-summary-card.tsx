@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { glassBlur } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
 import { Fonts, Spacing } from '@/constants/theme';
@@ -18,6 +19,7 @@ export function WorkoutSummaryCard({ workout, onPress }: { workout: LoggedWorkou
   const theme = useTheme();
   const library = useExerciseLibrary((s) => s.exercises);
   const lang = i18n.language;
+  const marks = useMorphoMarks();
   const byId = new Map(library.map((e) => [e.id, e]));
   const date = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(
     new Date(workout.started_at),
@@ -59,6 +61,7 @@ export function WorkoutSummaryCard({ workout, onPress }: { workout: LoggedWorkou
           return (
             <Text key={ex.id} tone="ink2" numberOfLines={1}>
               <Text style={{ fontFamily: Fonts.semibold }}>{work} × </Text>
+              <MorphoMark slug={lib?.slug} marks={marks} size={12} />
               {lib ? exerciseName(lib, lang) : t('routines.unknownExercise')}
             </Text>
           );

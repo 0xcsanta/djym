@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { MorphoConsent } from '@/components/morphology/morpho-consent';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { GlassCard, ScreenGlow } from '@/components/ui/glass';
@@ -25,13 +26,15 @@ import {
 } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { addMeasurement } from '@/lib/body';
+import { useMorphology } from '@/lib/morphology';
+import { canAnalyzePhoto } from '@/lib/pose';
 import { usePrefs } from '@/lib/prefs';
 import { pick, programById } from '@/lib/programs';
 import { TRAINING_GOALS, type TrainingGoal } from '@/lib/progression';
 import { localDay } from '@/lib/supplements';
 import { parseNumber } from '@/lib/workout-math';
 
-type Step = 'welcome' | 'goal' | 'experience' | 'days' | 'equipment' | 'consent' | 'body' | 'done';
+type Step = 'welcome' | 'goal' | 'experience' | 'days' | 'equipment' | 'consent' | 'body' | 'morpho' | 'done';
 const DAYS = [2, 3, 4, 5, 6];
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -42,7 +45,8 @@ const EXPERIENCE_ICON: Record<Experience, IconName> = { beginner: 'leaf', interm
 /**
  * Questions de départ, juste après l'inscription (ou depuis le profil avec ?edit=1) :
  * CGU et âge, objectif, expérience, jours, matériel, puis consentement aux données de santé
- * (séparé et facultatif) et profil physique. À la fin, un programme du catalogue est conseillé.
+ * (séparé et facultatif), profil physique et analyse de morphologie (facultative, à faire plus tard
+ * si on veut). À la fin, un programme du catalogue est conseillé.
  */
 export default function OnboardingScreen() {
   const { t, i18n } = useTranslation();
@@ -65,7 +69,7 @@ export default function OnboardingScreen() {
     'equipment',
     ...(account.healthConsentAt ? [] : (['consent'] as Step[])),
     'body',
-    ...(editing ? [] : (['done'] as Step[])),
+    ...(editing ? [] : (['morpho', 'done'] as Step[])),
   ]);
 
   const [index, setIndex] = useState(0);
@@ -85,10 +89,13 @@ export default function OnboardingScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  const [morphoAgreed, setMorphoAgreed] = useState(false);
+  const [morphoMissing, setMorphoMissing] = useState(false);
+
   const next = () => setIndex((i) => Math.min(i + 1, flow.length - 1));
-  const canBack = editing || (index > 0 && step !== 'done');
+  const canBack = editing || (index > 0 && step !== 'morpho' && step !== 'done');
   const back = () => {
-    if (step === 'done') return;
+    if (step === 'morpho' || step === 'done') return;
     if (index === 0) {
       if (editing) router.back();
       return;
@@ -142,7 +149,17 @@ export default function OnboardingScreen() {
     usePrefs.getState().setTrainingGoal(goal);
     usePrefs.getState().setWeeklyGoal(days);
     if (editing) router.back();
-    else next();
+    // sans accord pour les données de santé, on ne propose pas l'analyse ici (elle reste dans le profil)
+    else setIndex(flow.indexOf(consent ? 'morpho' : 'done'));
+  };
+
+  /** Accord donné ici, puis photo sur l'écran Morphologie ; au retour, on arrive sur le programme conseillé. */
+  const startMorpho = () => {
+    if (!userId) return;
+    if (!morphoAgreed) return setMorphoMissing(true);
+    useMorphology.getState().accept(userId);
+    router.push({ pathname: '/morphology', params: { start: '1' } });
+    next();
   };
 
   const onContinue = () => {
@@ -348,6 +365,28 @@ export default function OnboardingScreen() {
             <Title title={t('onboarding.noConsentTitle')} hint={t('onboarding.noConsentHint')} />
           </>
         );
+      case 'morpho':
+        return (
+          <>
+            <View style={[styles.logo, { backgroundColor: theme.surface2 }]}>
+              <Ionicons name="star" size={32} color={theme.accentText} />
+            </View>
+            <Title title={t('morpho.onboarding.title')} hint={t('morpho.onboarding.hint')} />
+            <GlassCard style={styles.consentCard}>
+              <MorphoConsent
+                agreed={morphoAgreed}
+                missing={morphoMissing}
+                onChange={(v) => {
+                  setMorphoAgreed(v);
+                  if (v) setMorphoMissing(false);
+                }}
+              />
+            </GlassCard>
+            <Text variant="caption" tone="ink2">
+              {t('morpho.onboarding.where')}
+            </Text>
+          </>
+        );
       case 'done':
         return (
           <>
@@ -398,6 +437,13 @@ export default function OnboardingScreen() {
         <>
           <Button label={editing ? t('onboarding.save') : t('onboarding.continue')} onPress={onContinue} loading={saving} />
           {consent ? <Button variant="ghost" label={t('onboarding.skip')} onPress={() => finish(false)} /> : null}
+        </>
+      );
+    if (step === 'morpho')
+      return (
+        <>
+          <Button label={t(canAnalyzePhoto ? 'morpho.onboarding.now' : 'morpho.onboarding.nowManual')} onPress={startMorpho} />
+          <Button variant="ghost" label={t('morpho.onboarding.later')} onPress={next} />
         </>
       );
     if (step === 'done')

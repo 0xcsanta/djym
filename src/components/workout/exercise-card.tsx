@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
+import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -65,6 +66,7 @@ export function ExerciseCard({ exercise, isFirst, isLast, inSuperset, linkedToNe
   const [infoOpen, setInfoOpen] = useState(false);
   const libraryExercise = useLibraryExercise(exercise.exerciseId);
   const media = mediaUrls(libraryExercise);
+  const marks = useMorphoMarks();
   const lang = i18n.language;
   const name = lang.startsWith('fr') ? exercise.names.fr : exercise.names.en;
   const fields = FIELDS[exercise.tracking];
@@ -129,6 +131,7 @@ export function ExerciseCard({ exercise, isFirst, isLast, inSuperset, linkedToNe
             <ExerciseAnimation urls={media} label="" animate={false} style={styles.thumb} />
           ) : null}
           <Text variant="heading" style={[styles.title, { color: theme.accentText }]} numberOfLines={2}>
+            <MorphoMark slug={libraryExercise?.slug} marks={marks} size={16} />
             {name}
           </Text>
         </Pressable>

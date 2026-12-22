@@ -174,6 +174,11 @@ export function ageFrom(birthYear: number | null): number | null {
   return birthYear ? new Date().getFullYear() - birthYear : null;
 }
 
+/** Majeur à coup sûr : on n'a que l'année de naissance, facultative. Dans le doute, non. */
+export function isSurelyAdult(birthYear: number | null | undefined): boolean {
+  return !!birthYear && new Date().getFullYear() - birthYear > 18;
+}
+
 /**
  * Programme conseillé d'après les réponses : matériel, jours disponibles, expérience et objectif.
  * Renvoie l'id d'un programme du catalogue (src/lib/programs.ts).

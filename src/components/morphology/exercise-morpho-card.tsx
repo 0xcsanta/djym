@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { RuleText } from '@/components/morphology/advice-card';
+import { MorphoNotice, useMorphoMarks } from '@/components/morphology/recommended';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -18,6 +19,7 @@ export function ExerciseMorphoCard({ slug }: { slug: string | null }) {
   const router = useRouter();
   const userId = useAuth().session?.user.id;
   const { profile } = useUserMorphology(userId);
+  const marks = useMorphoMarks();
   const found = rulesForExercise(slug, profile);
   if (!found.length) return null;
   return (
@@ -25,7 +27,8 @@ export function ExerciseMorphoCard({ slug }: { slug: string | null }) {
       <Text variant="heading" accessibilityRole="header">
         {t('morpho.card.title')}
       </Text>
-      {found.slice(0, 3).map(({ rule }) => (
+      <MorphoNotice slug={slug} marks={marks} />
+      {found.slice(0, 3).map((rule) => (
         <RuleText key={rule.id} rule={rule} />
       ))}
       <Button variant="ghost" label={t('morpho.card.see')} onPress={() => router.push('/morphology')} />

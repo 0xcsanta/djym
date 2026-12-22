@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { GlassCard } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Equipment } from '@/lib/account';
 import { exerciseName, type LibraryExercise } from '@/lib/exercises';
-import { pickExercises, type Evidence, type Level, type MatchedRule, type MovementAdvice, type Trait, type Verdict } from '@/lib/morpho-rules';
+import { pickExercises, type Evidence, type Level, type MatchedRule, type MorphoMarks, type MovementAdvice, type Trait, type Verdict } from '@/lib/morpho-rules';
 
 function VerdictPill({ verdict }: { verdict: Verdict }) {
   const { t } = useTranslation();
@@ -58,6 +59,33 @@ export function RuleText({ rule }: { rule: MatchedRule }) {
   );
 }
 
+function ExerciseLinks({ title, exercises, marks }: { title: string; exercises: LibraryExercise[]; marks: MorphoMarks }) {
+  const { i18n } = useTranslation();
+  const theme = useTheme();
+  const router = useRouter();
+  if (!exercises.length) return null;
+  return (
+    <View style={styles.picks}>
+      <Text variant="label" tone="ink2">
+        {title}
+      </Text>
+      {exercises.map((ex) => (
+        <Pressable
+          key={ex.id}
+          onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: ex.id } })}
+          accessibilityRole="link"
+          style={({ pressed }) => [styles.pick, { backgroundColor: theme.surface2, opacity: pressed ? 0.6 : 1 }]}>
+          <Text variant="label" style={[styles.flex, { fontFamily: Fonts.semibold }]}>
+            <MorphoMark slug={ex.slug} marks={marks} size={12} />
+            {exerciseName(ex, i18n.language)}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={theme.ink2} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** Conseils pour un mouvement : verdict, exercices à essayer, explications dépliables. */
 export function AdviceCard({
   advice,
@@ -72,9 +100,10 @@ export function AdviceCard({
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const router = useRouter();
   const [open, setOpen] = useState(!!initiallyOpen);
+  const marks = useMorphoMarks();
   const exercises = pickExercises(advice.picks, library, equipment);
+  const caution = advice.caution.map((slug) => library.find((e) => e.slug === slug)).filter((e): e is LibraryExercise => !!e);
   // ce qui, dans le profil, déclenche ces conseils : « Clavicules : courtes »
   const because = [...new Set(advice.rules.flatMap((r) => Object.entries(r.when) as [Trait, Level][]).map(([trait, level]) =>
     t('morpho.profile.gauge', {
@@ -102,25 +131,8 @@ export function AdviceCard({
 
       {open ? advice.rules.map((rule) => <RuleText key={rule.id} rule={rule} />) : null}
 
-      {exercises.length ? (
-        <View style={styles.picks}>
-          <Text variant="label" tone="ink2">
-            {t('morpho.advice.toTry')}
-          </Text>
-          {exercises.map((ex) => (
-            <Pressable
-              key={ex.id}
-              onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: ex.id } })}
-              accessibilityRole="link"
-              style={({ pressed }) => [styles.pick, { backgroundColor: theme.surface2, opacity: pressed ? 0.6 : 1 }]}>
-              <Text variant="label" style={[styles.flex, { fontFamily: Fonts.semibold }]}>
-                {exerciseName(ex, i18n.language)}
-              </Text>
-              <Ionicons name="chevron-forward" size={16} color={theme.ink2} />
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      <ExerciseLinks title={t('morpho.advice.toTry')} exercises={exercises} marks={marks} />
+      <ExerciseLinks title={t('morpho.recommended.cautionList')} exercises={caution} marks={marks} />
 
       {open ? null : (
         <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={styles.more}>

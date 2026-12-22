@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
+import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -40,6 +41,7 @@ export default function WorkoutLogScreen() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lang = i18n.language;
+  const marks = useMorphoMarks();
 
   useEffect(() => {
     let alive = true;
@@ -193,6 +195,7 @@ export default function WorkoutLogScreen() {
                 style={styles.exHead}>
                 {media.length ? <ExerciseAnimation urls={media} label="" animate={false} style={styles.thumb} /> : null}
                 <Text variant="heading" style={[styles.flex, { color: theme.accentText }]} numberOfLines={2}>
+                  <MorphoMark slug={lib?.slug} marks={marks} size={16} />
                   {lib ? exerciseName(lib, lang) : t('routines.unknownExercise')}
                 </Text>
               </Pressable>

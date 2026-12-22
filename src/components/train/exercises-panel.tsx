@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useTabBarSpace } from '@/components/ui/tab-bar-space';
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
+import { MorphoLabel, useMorphoMarks } from '@/components/morphology/recommended';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -21,6 +22,7 @@ import {
 } from '@/lib/exercises';
 
 const MINE = 'mine';
+const FOR_YOU = 'forYou';
 
 /** Onglet Entraînement > Exercices : bibliothèque, recherche, filtres et exercices perso. */
 export function ExercisesPanel() {
@@ -34,6 +36,10 @@ export function ExercisesPanel() {
   const [equipment, setEquipment] = useState<string | null>(null);
   const [equipmentOpen, setEquipmentOpen] = useState(false);
   const lang = i18n.language;
+  const marks = useMorphoMarks();
+  const { recommended } = marks;
+  // le filtre disparaît si l'analyse est effacée pendant qu'il est actif
+  const active = filter === FOR_YOU && !recommended.size ? null : filter;
 
   useEffect(() => {
     void load();
@@ -43,13 +49,19 @@ export function ExercisesPanel() {
     () =>
       searchExercises(
         exercises,
-        { query, muscle: filter === MINE ? null : filter, equipment, mineOnly: filter === MINE },
+        {
+          query,
+          muscle: active === MINE || active === FOR_YOU ? null : active,
+          equipment,
+          mineOnly: active === MINE,
+          only: active === FOR_YOU ? recommended : null,
+        },
         lang,
       ),
-    [exercises, query, filter, equipment, lang],
+    [exercises, query, active, equipment, lang, recommended],
   );
 
-  const chips: (string | null)[] = [null, MINE, ...MUSCLE_FILTERS];
+  const chips: (string | null)[] = [null, ...(recommended.size ? [FOR_YOU] : []), MINE, ...MUSCLE_FILTERS];
 
   const header = (
     <View style={styles.headerBlock}>
@@ -100,16 +112,17 @@ export function ExercisesPanel() {
           <Ionicons name="chevron-down" size={14} color={equipment ? theme.bg : theme.ink2} />
         </Pressable>
         {chips.map((c) => {
-          const on = filter === c;
+          const on = active === c;
           return (
             <Pressable
               key={c ?? 'all'}
               onPress={() => setFilter(c)}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              style={[styles.filter, { backgroundColor: on ? theme.ink : theme.surface2 }]}>
+              style={[styles.filter, c === FOR_YOU && styles.equipChip, { backgroundColor: on ? theme.ink : theme.surface2 }]}>
+              {c === FOR_YOU ? <Ionicons name="star" size={13} color={on ? theme.bg : theme.accentText} /> : null}
               <Text variant="label" style={{ color: on ? theme.bg : theme.ink2, fontFamily: Fonts.semibold }}>
-                {c === null ? t('workout.picker.all') : c === MINE ? t('exercises.mine') : t(`muscles.${c}`)}
+                {c === null ? t('workout.picker.all') : c === FOR_YOU ? t('morpho.recommended.filter') : c === MINE ? t('exercises.mine') : t(`muscles.${c}`)}
               </Text>
             </Pressable>
           );
@@ -169,6 +182,7 @@ export function ExercisesPanel() {
                 <Text variant="caption" tone="ink2">
                   {t(`muscles.${item.primary_muscle}`)} · {t(`equipment.${item.equipment}`)}
                 </Text>
+                <MorphoLabel slug={item.slug} marks={marks} />
               </View>
               {item.owner_id ? (
                 <View style={[styles.badge, { backgroundColor: theme.surface2 }]}>
