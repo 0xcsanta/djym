@@ -39,12 +39,16 @@ function blend(stops: typeof STOPS, v: number): string {
 
 export type ZoneWork = { zone: Zone; sets: number; heat: number };
 
-/** Travail de chaque zone sur ces séances (1 série pour le muscle visé, une demie pour ceux qui aident). */
-export function zoneWork(loads: Load[], library: LibraryExercise[], from: number, to = Infinity): ZoneWork[] {
+/**
+ * Travail de chaque zone sur ces séances (1 série pour le muscle visé, une demie pour ceux qui aident).
+ * Sur plusieurs semaines, `weeks` donne la moyenne par semaine.
+ */
+export function zoneWork(loads: Load[], library: LibraryExercise[], from: number, to = Infinity, weeks = 1): ZoneWork[] {
   const inside = loads.filter((w) => w.endedAt >= from && w.endedAt < to);
   return [...zoneSets(inside, library).entries()]
     .filter(([, sets]) => sets > 0)
-    .map(([zone, sets]) => ({ zone, sets, heat: Math.min(1, sets / (FULL[zone] ?? FULL_SMALL)) }))
+    .map(([zone, total]) => ({ zone, sets: total / weeks }))
+    .map(({ zone, sets }) => ({ zone, sets, heat: Math.min(1, sets / (FULL[zone] ?? FULL_SMALL)) }))
     .sort((a, b) => b.sets - a.sets);
 }
 

@@ -1,15 +1,17 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CoachScreen } from '@/components/coach/coach-screen';
-import { MuscleBars } from '@/components/home/muscle-bars';
 import { WeeklyPushRow } from '@/components/profile/weekly-push-row';
-import { Bars } from '@/components/ui/bars';
+import { MusclesTab } from '@/components/report/muscles-tab';
+import { NutritionTab } from '@/components/report/nutrition-tab';
+import { StrengthTab } from '@/components/report/strength-tab';
+import { WorkoutsTab } from '@/components/report/workouts-tab';
 import { Button } from '@/components/ui/button';
-import { Row, Rows } from '@/components/ui/list';
 import { IconButton } from '@/components/ui/page';
+import { Segmented } from '@/components/ui/segmented';
 import { StepperNav } from '@/components/ui/stepper-nav';
 import { TextTabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
@@ -17,29 +19,32 @@ import { Spacing } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
+import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
+import { fetchMeasurements, type Measurement } from '@/lib/body';
 import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
 import { addDays, fetchAllWorkouts, formatMinutes, type LoggedWorkout } from '@/lib/feed';
 import { usePrefs } from '@/lib/prefs';
-import { buildReport, offsetOf, periodAt, trend, type ExerciseChange, type ReportKind } from '@/lib/report';
+import { between, buildReport, offsetOf, periodAt, previous, trend, type ExerciseChange, type ReportKind } from '@/lib/report';
+import { daysOf, detailsOf, strengthRatio } from '@/lib/report-details';
+import { fetchFirstFoodDay } from '@/lib/report-health';
 import { shareCard } from '@/lib/share-card';
 import { formatNumber } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
-const SHOWN = 5;
-/** en dessous de 1 %, on parle de charge stable */
-const STABLE = 0.01;
+const TABS = ['workouts', 'muscles', 'strength', 'food'] as const;
+type Tab = (typeof TABS)[number];
 
-/** Rapport d'une semaine ou d'un mois : totaux, records, progression par exercice et muscles. */
+/** Rapport d'une semaine ou d'un mois, en quatre vues : les séances, les muscles, la force et la nutrition. */
 export default function ReportScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const weight = useWeight();
-  const router = useRouter();
   const lang = i18n.language;
   const params = useLocalSearchParams<{ kind?: string; offset?: string }>();
   const userId = useAuth().session?.user.id;
   const pending = useWorkout((s) => s.pending.filter((p) => p.userId === userId).length);
+  const female = useUserAccount(userId)?.sex === 'female';
   const goal = usePrefs((s) => s.weeklyGoal);
   const library = useExerciseLibrary((s) => s.exercises);
   const minute = useNow(60000);
@@ -48,25 +53,37 @@ export default function ReportScreen() {
   const [failed, setFailed] = useState(false);
   const [kind, setKind] = useState<ReportKind>(params.kind === 'month' ? 'month' : 'week');
   const [offset, setOffset] = useState(params.offset === '-1' ? -1 : 0);
-  const [allRecords, setAllRecords] = useState(false);
-  const [allChanges, setAllChanges] = useState(false);
+  const [tab, setTab] = useState<Tab>('workouts');
+  const [measurements, setMeasurements] = useState<Measurement[] | null | undefined>(undefined);
+  const [firstFood, setFirstFood] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
 
   const receive = useCallback((list: LoggedWorkout[] | null) => {
     setFailed(!list);
     if (list) setWorkouts(list);
   }, []);
+  const readBody = useCallback(() => {
+    void fetchMeasurements().then(setMeasurements);
+  }, []);
   useEffect(() => {
     void useExerciseLibrary.getState().load();
     void fetchAllWorkouts().then(receive);
-  }, [receive]);
+    readBody();
+    void fetchFirstFoodDay().then(setFirstFood);
+  }, [receive, readBody]);
 
   const byId = useMemo(() => new Map(library.map((e) => [e.id, e])), [library]);
   const report = useMemo(() => {
     if (!workouts) return null;
     const now = new Date(minute);
+    const period = periodAt(kind, now, offset);
+    const prev = previous(period, now);
+    const list = between(workouts, period.start, period.end);
     return {
-      ...buildReport(workouts, periodAt(kind, now, offset), {
+      list,
+      prevList: between(workouts, prev.start, prev.end),
+      details: detailsOf(list, measurements ?? null),
+      ...buildReport(workouts, period, {
         now,
         goal,
         trackingOf: (id) => byId.get(id)?.tracking ?? 'weight_reps',
@@ -74,13 +91,11 @@ export default function ReportScreen() {
       }),
       trend: trend(workouts, kind, now, offset, kind === 'week' ? 8 : 6),
     };
-  }, [workouts, kind, offset, minute, goal, byId]);
+  }, [workouts, measurements, kind, offset, minute, goal, byId]);
 
   const go = (nextKind: ReportKind, nextOffset: number) => {
     setKind(nextKind);
     setOffset(nextOffset);
-    setAllRecords(false);
-    setAllChanges(false);
   };
 
   const fmt = (v: number, d = 1) => formatNumber(v, lang, d);
@@ -100,10 +115,15 @@ export default function ReportScreen() {
       ? date(period.start, { month: 'long', year: 'numeric' })
       : `${date(period.start, { day: 'numeric', month: 'short' })} – ${date(lastDay, { day: 'numeric', month: 'short', ...(thisYear ? {} : { year: 'numeric' }) })}`;
   const relative = offset === 0 ? t(`report.${kind}.current`) : offset === -1 ? t(`report.${kind}.last`) : null;
-  const oldest = workouts?.length ? new Date(workouts[workouts.length - 1].started_at) : null;
+  // premier jour noté, tout confondu : on peut remonter jusque-là
+  const firsts = [
+    workouts?.length ? new Date(workouts[workouts.length - 1].started_at).getTime() : Infinity,
+    measurements?.length ? new Date(`${measurements[measurements.length - 1].measured_on}T12:00:00`).getTime() : Infinity,
+    firstFood ? new Date(`${firstFood}T12:00:00`).getTime() : Infinity,
+  ];
   // séance la plus récente avant la période affichée (liste triée, la plus récente d'abord)
   const latest = workouts?.find((w) => new Date(w.started_at) < period.start);
-  const hasOlder = !!oldest && oldest < period.start;
+  const hasOlder = Math.min(...firsts) < period.start.getTime();
 
   /** « 80 kg × 8 », « 15 reps », « 1 min 30 »… */
   const setText = ({ measure, set }: ExerciseChange) => {
@@ -146,22 +166,11 @@ export default function ReportScreen() {
     setSharing(false);
   };
 
-  const line = (c: ExerciseChange, value: string, tone: 'okText' | 'record' | 'ink2') => (
-    <Row
-      key={c.exerciseId}
-      label={nameOf(c.exerciseId)}
-      hint={setText(c)}
-      value={value}
-      valueTone={tone}
-      trailing={null}
-      onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: c.exerciseId } })}
-    />
-  );
-
   const body = () => {
-    if (!report) return null;
-    const { stats, before, records, changes, muscles, biggest, goalWeeks } = report;
-    if (!stats.workouts)
+    if (!report || !workouts) return null;
+    if (tab === 'food') return <NutritionTab userId={userId} period={period} list={report.list} measurements={measurements} onRetry={readBody} now={now} />;
+    const { list, prevList, details } = report;
+    if (!list.length)
       return (
         <View style={styles.empty}>
           <Text variant="title">{t(`report.${kind}.${report.current ? 'emptyCurrent' : 'empty'}`)}</Text>
@@ -175,117 +184,39 @@ export default function ReportScreen() {
           ) : null}
         </View>
       );
-
-    const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b - 1) * 100) : null);
-    const delta = (d: number | null, suffix = '') =>
-      d === null ? undefined : d === 0 ? t('report.same') : signed(d, `${Math.abs(d)}${suffix}`);
-    const totals = [
-      {
-        label: t('home.stats.workouts'),
-        value: String(stats.workouts),
-        change: delta(before.workouts ? stats.workouts - before.workouts : null),
-      },
-      { label: t('home.stats.sets'), value: String(stats.sets), change: delta(pct(stats.sets, before.sets), ' %') },
-      { label: t('home.stats.duration'), value: formatMinutes(stats.minutes), change: delta(pct(stats.minutes, before.minutes), ' %') },
-    ];
-    const byVolume = stats.volume > 0;
-    const gap = byVolume ? pct(stats.volume, before.volume) : null;
-    const main = gap ? delta(gap, ' %') : undefined;
-    const change = (c: ExerciseChange) => c.value / (c.before ?? c.value) - 1;
-    const goalText =
-      kind === 'week'
-        ? t(stats.workouts >= goal ? 'report.goalDone' : 'report.goalNot', { done: stats.workouts, goal })
-        : goalWeeks.total
-          ? t('report.goalWeeks', { count: goalWeeks.total, reached: goalWeeks.reached, goal })
-          : null;
-
-    return (
-      <>
-        <View>
-          <Text variant="hero" accessibilityRole="header">
-            {byVolume ? weight.short(stats.volume) : t('progress.workouts', { count: stats.workouts })}
-          </Text>
-          <Text tone="ink2">
-            {byVolume ? t('report.lifted') : ''}
-            {main ? `, ${main} ${t(`report.${kind}.${report.current ? 'vsSoFar' : 'vs'}`)}` : ''}
-          </Text>
-        </View>
-
-        <Bars
-          values={report.trend.map((p) => (byVolume ? p.stats.volume : p.stats.workouts))}
-          labels={report.trend.map(
-            (p) => `${date(p.start, { day: 'numeric', month: 'long' })}, ${byVolume ? weight.short(p.stats.volume) : p.stats.workouts}`,
-          )}
-          from={date(report.trend[0].start, kind === 'month' ? { month: 'short' } : { day: 'numeric', month: 'short' })}
-          to={date(period.start, kind === 'month' ? { month: 'short' } : { day: 'numeric', month: 'short' })}
-          selected={report.trend.length - 1}
-          onSelect={(i) => go(kind, offset - (report.trend.length - 1 - i))}
-          label={t(byVolume ? `report.${kind}.trendVolume` : `report.${kind}.trendWorkouts`)}
+    if (tab === 'muscles')
+      return (
+        <MusclesTab
+          kind={kind}
+          list={list}
+          before={prevList}
+          weeks={Math.max(1, daysOf(period, now).length / 7)}
+          library={library}
+          female={female}
         />
-
-        <Rows>
-          {totals.map((s) => (
-            <Row key={s.label} label={s.label} hint={s.change} value={s.value} valueTone="ink" />
-          ))}
-          {biggest && stats.workouts > 1 ? (
-            <Row
-              label={t('report.biggest')}
-              hint={date(new Date(biggest.workout.started_at), { weekday: 'long', day: 'numeric', month: 'long' })}
-              value={weight.short(biggest.volume)}
-              valueTone="ink"
-              onPress={() => router.push({ pathname: '/workout-log/[id]', params: { id: biggest.workout.id } })}
-            />
-          ) : null}
-        </Rows>
-        {goalText ? <Text tone="ink2">{goalText}</Text> : null}
-
-        {records.length ? (
-          <Rows title={t('report.recordsCount', { count: records.length })}>
-            {(allRecords ? records : records.slice(0, SHOWN)).map((r) => line(r, gainText(r), 'record'))}
-            {records.length > SHOWN && !allRecords ? (
-              <Row
-                label={t('report.showAll', { count: records.length })}
-                tone="accentText"
-                trailing={null}
-                onPress={() => setAllRecords(true)}
-              />
-            ) : null}
-          </Rows>
-        ) : (
-          <Text tone="ink2">{t(report.hasHistory ? `report.${kind}.noRecord` : 'report.noHistory')}</Text>
-        )}
-
-        {changes.length ? (
-          <Rows title={t(`report.${kind}.changesHint`)}>
-            {(allChanges ? changes : changes.slice(0, SHOWN)).map((c) => {
-              const d = change(c);
-              const stable = Math.abs(d) < STABLE;
-              return line(
-                c,
-                stable ? t('report.stable') : signed(d, `${fmt(Math.max(1, Math.abs(d) * 100), 0)} %`),
-                !stable && d > 0 ? 'okText' : 'ink2',
-              );
-            })}
-            {changes.length > SHOWN && !allChanges ? (
-              <Row
-                label={t('report.showAll', { count: changes.length })}
-                tone="accentText"
-                trailing={null}
-                onPress={() => setAllChanges(true)}
-              />
-            ) : null}
-          </Rows>
-        ) : null}
-
-        {muscles.length ? (
-          <View style={styles.muscles}>
-            <Text variant="label" tone="ink2" accessibilityRole="header">
-              {t('report.muscles')}
-            </Text>
-            <MuscleBars muscles={before.workouts ? muscles : muscles.map(({ muscle, sets }) => ({ muscle, sets }))} />
-          </View>
-        ) : null}
-      </>
+      );
+    if (tab === 'strength')
+      return (
+        <StrengthTab
+          report={report}
+          details={details}
+          ratio={strengthRatio(list, measurements ?? null)}
+          nameOf={nameOf}
+          setText={setText}
+          gainText={gainText}
+        />
+      );
+    return (
+      <WorkoutsTab
+        report={report}
+        trend={report.trend}
+        list={list}
+        details={details}
+        before={detailsOf(prevList, measurements ?? null)}
+        goal={goal}
+        now={now}
+        onPeriod={(back) => go(kind, offset - back)}
+      />
     );
   };
 
@@ -309,11 +240,14 @@ export default function ReportScreen() {
         previous={{ label: t(`report.${kind}.previous`), disabled: !hasOlder, onPress: () => go(kind, offset - 1) }}
         next={{ label: t(`report.${kind}.next`), disabled: offset >= 0, onPress: () => go(kind, offset + 1) }}
       />
+      <Segmented items={TABS.map((k) => ({ key: k, label: t(`report.tabs.${k}`) }))} value={tab} onChange={setTab} />
       {pending ? <Text tone="ink2">{t('home.pending', { count: pending })}</Text> : null}
       {report ? (
         <>
-          {body()}
-          {kind === 'week' ? <WeeklyPushRow userId={userId} /> : null}
+          <View key={`${tab} ${kind} ${offset}`} style={styles.body}>
+            {body()}
+          </View>
+          {kind === 'week' && tab === 'workouts' ? <WeeklyPushRow userId={userId} /> : null}
         </>
       ) : failed ? (
         <>
@@ -343,6 +277,6 @@ function seconds(s: number): string {
 
 const styles = StyleSheet.create({
   loader: { marginTop: Spacing.five },
+  body: { gap: Spacing.three },
   empty: { gap: Spacing.two },
-  muscles: { gap: Spacing.two, marginTop: Spacing.two },
 });

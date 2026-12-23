@@ -71,6 +71,9 @@ export const FoodColors = {
   steel: '#8C939B',
 } as const;
 
+/** Protéines, glucides, lipides : une couleur chacun, partout. */
+export const MacroColors = { protein: '#FF8A3D', carbs: '#3DC8FF', fat: '#C77DFF' } as const;
+
 /** Objets dessinés des onglets Séances et Progrès (matériel, chrono, trophée…). */
 export const GymColors = {
   iron: '#5B625A',

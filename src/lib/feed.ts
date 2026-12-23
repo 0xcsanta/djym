@@ -12,6 +12,8 @@ export type LoggedSet = {
   reps: number | null;
   duration_seconds: number | null;
   distance_m: number | null;
+  /** moment où la série a été cochée (absent des séances importées) */
+  completed_at?: string | null;
 };
 
 export type LoggedExercise = {
@@ -36,7 +38,7 @@ export type LoggedWorkout = {
 
 const SELECT =
   'id, name, notes, started_at, ended_at, routine_id, workout_exercises (id, exercise_id, position, notes, superset_group, ' +
-  'sets (position, set_type, weight_kg, reps, duration_seconds, distance_m))';
+  'sets (position, set_type, weight_kg, reps, duration_seconds, distance_m, completed_at))';
 
 const num = (v: number | string | null) => (v === null ? null : Number(v));
 

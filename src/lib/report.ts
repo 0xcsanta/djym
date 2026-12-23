@@ -29,7 +29,7 @@ export function offsetOf(kind: ReportKind, now: Date, date: Date): number {
 }
 
 /** Période d'avant. Si `p` est en cours, on s'arrête au même moment, sinon la comparaison serait injuste. */
-function previous(p: Period, now: Date): { start: Date; end: Date } {
+export function previous(p: Period, now: Date): { start: Date; end: Date } {
   const { start, end } = periodAt(p.kind, p.start, -1);
   if (now >= p.end) return { start, end };
   const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - p.start.getTime()) / 86400000);
@@ -102,7 +102,7 @@ function measureFor(tracking: Tracking, b: Bests): Measure | null {
   return order.find((m) => b[m]) ?? null;
 }
 
-const between = (list: LoggedWorkout[], from: Date, to: Date) =>
+export const between = (list: LoggedWorkout[], from: Date, to: Date) =>
   list.filter((w) => {
     const at = new Date(w.started_at).getTime();
     return at >= from.getTime() && at < to.getTime();

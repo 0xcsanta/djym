@@ -18,7 +18,7 @@ import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Tile, Tiles } from '@/components/ui/tiles';
-import { Fonts, PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Fonts, MacroColors, PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ageFrom, useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
@@ -192,7 +192,7 @@ export default function NutritionScreen() {
                         {target ? ` / ${target[k]} g` : ' g'}
                       </Text>
                     </Text>
-                    {target ? <Bar value={totals[k]} max={target[k]} color={MACRO_COLORS[k]} /> : null}
+                    {target ? <Bar value={totals[k]} max={target[k]} color={MacroColors[k]} /> : null}
                     <Text variant="caption" tone="ink2">
                       {t(`nutrition.macros.${k}`)}
                     </Text>
@@ -335,7 +335,6 @@ export default function NutritionScreen() {
   );
 }
 
-const MACRO_COLORS = { protein: '#FF8A3D', carbs: '#3DC8FF', fat: '#C77DFF' } as const;
 
 /** Macros : la barre se remplit, sans virer au rouge. Un peu plus de protéines un jour n'est pas une faute. */
 function Bar({ value, max, color }: { value: number; max: number; color: string }) {

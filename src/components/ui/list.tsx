@@ -89,7 +89,7 @@ export function Row({
 }
 
 /** Groupe de lignes, avec un titre si le groupe en a besoin. */
-export function Rows({ title, children }: { title?: string; children: ReactNode }) {
+export function Rows({ title, last, children }: { title?: string; /** suivi d'un autre trait : pas de trait en bas */ last?: boolean; children: ReactNode }) {
   const theme = useTheme();
   return (
     <View style={styles.group}>
@@ -98,7 +98,7 @@ export function Rows({ title, children }: { title?: string; children: ReactNode 
           {title}
         </Text>
       ) : null}
-      <View style={[styles.rows, { borderBottomColor: theme.line }]}>{children}</View>
+      <View style={[styles.rows, { borderBottomColor: theme.line }, last && styles.last]}>{children}</View>
     </View>
   );
 }
@@ -127,6 +127,7 @@ const styles = StyleSheet.create({
   group: { marginTop: Spacing.two },
   title: { paddingBottom: Spacing.two },
   rows: { borderBottomWidth: 1 },
+  last: { borderBottomWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingVertical: 8, borderTopWidth: 1 },
   icon: { width: 34, height: 34, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center', marginRight: 4 },
   main: { flex: 1, gap: 1 },
