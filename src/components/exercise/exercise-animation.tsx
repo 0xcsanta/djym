@@ -5,6 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { isLineDrawing } from '@/lib/exercises';
 
 type Props = {
   urls: string[];
@@ -15,7 +16,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Web : dessin noir sur blanc affiché en clair sur le fond de la page. Ailleurs, la carte reste blanche. */
+/** Dessin au trait. Web : noir sur blanc affiché en clair sur le fond de la page. Ailleurs, la carte reste blanche. */
 const INVERT = Platform.OS === 'web';
 const inverted = { filter: 'invert(1)', mixBlendMode: 'screen' } as unknown as ImageStyle;
 
@@ -36,11 +37,13 @@ export function ExerciseAnimation({ urls, label, animate = true, style }: Props)
   }, [moving, urls.length]);
 
   if (!urls.length) return null;
+  // les images de djym sont détourées : elles se posent telles quelles sur n'importe quel fond
+  const drawing = isLineDrawing(urls[0]);
   const shown = moving ? frame : animate ? urls.length - 1 : 0;
 
   return (
     <View
-      style={[styles.box, { backgroundColor: INVERT ? theme.bg : '#FFFFFF' }, INVERT ? style : [style, styles.white]]}
+      style={[styles.box, drawing && { backgroundColor: theme.bg }, style, drawing ? !INVERT && styles.white : styles.clear]}
       accessible={!!label}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label || undefined}
@@ -52,7 +55,7 @@ export function ExerciseAnimation({ urls, label, animate = true, style }: Props)
           contentFit="contain"
           cachePolicy="memory-disk"
           transition={0}
-          style={[StyleSheet.absoluteFill, INVERT ? inverted : styles.image, { opacity: i === shown ? 1 : 0 }]}
+          style={[StyleSheet.absoluteFill, drawing && (INVERT ? inverted : styles.image), { opacity: i === shown ? 1 : 0 }]}
         />
       ))}
     </View>
@@ -62,5 +65,6 @@ export function ExerciseAnimation({ urls, label, animate = true, style }: Props)
 const styles = StyleSheet.create({
   box: { borderRadius: Radius.md, overflow: 'hidden' },
   white: { backgroundColor: '#FFFFFF' },
+  clear: { backgroundColor: 'transparent' },
   image: { margin: 6 },
 });

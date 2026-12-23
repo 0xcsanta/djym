@@ -344,7 +344,8 @@ export const fr = {
   credits: {
     title: 'Crédits et licences',
     data: 'Liste des exercices : free-exercise-db, dans le domaine public.',
-    illustrations: 'Illustrations : Everkinetic, par Greg Priday, sous licence CC BY-SA 4.0. Couleurs inversées à l’affichage.',
+    art: 'Images d’exercices en 3D : créées pour djym avec l’IA Gemini, puis détourées et vérifiées.',
+    illustrations: 'Dessins au trait : Everkinetic, par Greg Priday, sous licence CC BY-SA 4.0. Couleurs inversées à l’affichage.',
     fonts: 'Police : Archivo, sous licence SIL Open Font License.',
     code: 'Code de djym : licence MIT, open source sur GitHub.',
     ciqual: 'Valeurs nutritionnelles : table Ciqual 2020 de l’ANSES, licence ouverte Etalab.',

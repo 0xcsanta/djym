@@ -345,7 +345,8 @@ export const en: Translations = {
   credits: {
     title: 'Credits and licences',
     data: 'Exercise list: free-exercise-db, public domain.',
-    illustrations: 'Illustrations: Everkinetic, by Greg Priday, licensed under CC BY-SA 4.0. Colors are inverted on screen.',
+    art: '3D exercise images: made for djym with Gemini AI, then cut out and checked.',
+    illustrations: 'Line drawings: Everkinetic, by Greg Priday, licensed under CC BY-SA 4.0. Colors are inverted on screen.',
     fonts: 'Font: Archivo, under the SIL Open Font License.',
     code: 'djym source code: MIT licence, open source on GitHub.',
     ciqual: 'Nutrition values: ANSES Ciqual 2020 table, Etalab open licence.',

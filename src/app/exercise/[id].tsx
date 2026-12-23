@@ -16,7 +16,7 @@ import { Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
-import { exerciseName, mediaUrls, useLibraryExercise, type Tracking } from '@/lib/exercises';
+import { exerciseName, isLineDrawing, mediaUrls, useLibraryExercise, type Tracking } from '@/lib/exercises';
 import { supabase } from '@/lib/supabase';
 import { toUnit } from '@/lib/units';
 import { estimated1RM, formatNumber } from '@/lib/workout-math';
@@ -224,9 +224,11 @@ export default function ExerciseScreen() {
           {media.length ? (
             <View style={styles.media}>
               <ExerciseAnimation urls={media} label={name} style={styles.animation} />
-              <Text variant="caption" tone="ink2">
-                {t('exercise.credit')}
-              </Text>
+              {isLineDrawing(media[0]) ? (
+                <Text variant="caption" tone="ink2">
+                  {t('exercise.credit')}
+                </Text>
+              ) : null}
             </View>
           ) : null}
           <ExerciseMorphoCard slug={exercise.slug} />

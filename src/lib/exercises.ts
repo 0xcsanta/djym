@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { ART_PAIR, ART_STILL } from '@/lib/exercise-art';
 import { supabase } from '@/lib/supabase';
 
 export type Tracking = 'weight_reps' | 'reps' | 'duration' | 'distance_duration';
@@ -18,7 +19,7 @@ export type LibraryExercise = {
   equipment: string;
   tracking: Tracking;
   owner_id: string | null;
-  /** illustrations (chemins dans public/exercise-media), voir mediaUrls */
+  /** dessins d'Everkinetic (chemins dans public/exercise-media), voir mediaUrls */
   media_paths: string[];
 };
 
@@ -91,8 +92,17 @@ export function normalize(text: string): string {
 const MEDIA_BASE = Platform.OS === 'web' ? '/exercise-media/' : 'https://djym.app/exercise-media/';
 const MEDIA_PATH = /^everkinetic\/\d{4}-(relaxation|tension)\.svg$/;
 
-export function mediaUrls(ex: { media_paths?: string[] | null } | undefined): string[] {
+/** Images d'un exercice : celles de djym si elles existent, sinon le dessin d'Everkinetic. */
+export function mediaUrls(ex: { slug?: string | null; media_paths?: string[] | null } | undefined): string[] {
+  const slug = ex?.slug;
+  if (slug && ART_PAIR.has(slug)) return ['start', 'end'].map((frame) => `${MEDIA_BASE}djym/${slug}-${frame}.webp`);
+  if (slug && ART_STILL.has(slug)) return [`${MEDIA_BASE}djym/${slug}-start.webp`];
   return (ex?.media_paths ?? []).filter((p) => MEDIA_PATH.test(p)).map((p) => MEDIA_BASE + p);
+}
+
+/** Dessin au trait d'Everkinetic : noir sur blanc, à créditer (CC BY-SA). */
+export function isLineDrawing(url: string | undefined): boolean {
+  return !!url?.endsWith('.svg');
 }
 
 /** Exercice de la bibliothèque à partir de son id (null si la bibliothèque n'est pas encore chargée). */

@@ -9,7 +9,7 @@ import { exerciseFacts, ExerciseGuide } from '@/components/exercise/exercise-gui
 import { MorphoNotice, useMorphoMarks } from '@/components/morphology/recommended';
 import { PagePadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { exerciseName, mediaUrls, type LibraryExercise } from '@/lib/exercises';
+import { exerciseName, isLineDrawing, mediaUrls, type LibraryExercise } from '@/lib/exercises';
 
 type Props = {
   exercise: LibraryExercise | undefined;
@@ -37,9 +37,11 @@ export function ExerciseInfoSheet({ exercise, visible, onClose, action }: Props)
           <View style={styles.media}>
             {/* même fond que la feuille, sinon le dessin inversé garde un cadre */}
             <ExerciseAnimation urls={urls} label={name} style={[styles.animation, { backgroundColor: theme.surface }]} />
-            <Text variant="caption" tone="ink2">
-              {t('exercise.credit')}
-            </Text>
+            {isLineDrawing(urls[0]) ? (
+              <Text variant="caption" tone="ink2">
+                {t('exercise.credit')}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         {action ? <Button variant={action.selected ? 'secondary' : 'primary'} label={action.label} onPress={action.onPress} /> : null}

@@ -13,7 +13,7 @@ import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useWakeLock } from '@/hooks/use-wake-lock';
 import { playBeep, primeBeep } from '@/lib/beep';
-import { mediaUrls, useExerciseLibrary } from '@/lib/exercises';
+import { isLineDrawing, mediaUrls, useExerciseLibrary } from '@/lib/exercises';
 import { stretchSteps, warmupRepeat, warmupSteps, type GuidedStep } from '@/lib/guided';
 import { pick } from '@/lib/programs';
 import { formatClock } from '@/lib/workout-math';
@@ -139,9 +139,11 @@ function Player({ steps, warmup, inWorkout, onAgain }: { steps: GuidedStep[]; wa
             {urls.length ? (
               <View style={styles.mediaBox}>
                 <ExerciseAnimation urls={urls} label={pick(step.name, lang)} style={styles.media} />
-                <Text variant="caption" tone="ink2" style={styles.center}>
-                  {t('coach.guided.credit')}
-                </Text>
+                {isLineDrawing(urls[0]) ? (
+                  <Text variant="caption" tone="ink2" style={styles.center}>
+                    {t('coach.guided.credit')}
+                  </Text>
+                ) : null}
               </View>
             ) : null}
             <Text variant="title" style={styles.center} accessibilityLiveRegion="polite">

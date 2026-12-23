@@ -10,6 +10,7 @@ import { useBack } from '@/hooks/use-back';
 
 const CREDITS = [
   { key: 'data', url: 'https://github.com/yuhonas/free-exercise-db' },
+  { key: 'art', url: 'https://github.com/0xcsanta/djym/tree/main/tools/illustrations' },
   { key: 'illustrations', url: 'https://github.com/everkinetic/data' },
   { key: 'muscles', url: 'https://github.com/HichamELBSI/react-native-body-highlighter' },
   { key: 'fonts', url: 'https://github.com/Omnibus-Type/Archivo' },
