@@ -320,24 +320,32 @@ export function readTrait(trait: PhotoTrait, ratio: number, sex: Sex | null | un
   };
 }
 
-/**
- * Longueur épaules-hanches-genoux-chevilles rapportée à la taille. Deux calculs indépendants tombent à 1 % près :
- * les hauteurs relevées à la main dans ANSUR II (0,759), et la distance nez-chevilles vue par le détecteur (0,767).
- */
-const CHAIN = 0.763;
+/** Longueurs moyennes prises au mètre, d'un os à l'autre, en part de la taille (ANSUR II, 6 068 personnes). */
+const REAL: Record<'male' | 'female', Ratios> = {
+  male: { clavicles: 0.2368, torso: 0.3074, arms: 0.3434, forearms: 0.1525, femurs: 0.233, tibias: 0.2384 },
+  female: { clavicles: 0.2244, torso: 0.3008, arms: 0.3392, forearms: 0.1482, femurs: 0.2329, tibias: 0.2475 },
+};
 
-/** Les proportions ramenées en centimètres pour une taille donnée. Estimation : la distance entre les points, pas l'os entier. */
-export function toCentimeters(r: Ratios, heightCm: number): Ratios {
-  const total = CHAIN * heightCm;
-  const torso = r.torso * total;
-  const arms = r.arms * total;
-  const femurs = r.femurs * torso;
-  return {
-    clavicles: r.clavicles * total,
-    torso,
-    arms,
-    forearms: (arms * r.forearms) / (1 + r.forearms),
-    femurs,
-    tibias: r.tibias * femurs,
-  };
+/** Chaque segment en part de la même longueur (épaules-chevilles), pour pouvoir comparer deux personnes. */
+function segmentsOf(r: Ratios): Ratios {
+  const femurs = r.femurs * r.torso;
+  return { ...r, forearms: (r.arms * r.forearms) / (1 + r.forearms), femurs, tibias: r.tibias * femurs };
+}
+
+/**
+ * Estimation en centimètres, et la moyenne pour cette taille. Le détecteur pose ses points à l'intérieur des
+ * articulations : ses longueurs brutes sont plus courtes qu'au mètre. On garde donc seulement l'écart à sa propre
+ * moyenne, appliqué à la vraie moyenne.
+ */
+export function toCentimeters(ratios: Ratios, mean: Ratios, sex: Sex | null | undefined, heightCm: number): { mine: Ratios; usual: Ratios } {
+  const seen = segmentsOf(ratios);
+  const expected = segmentsOf(mean);
+  const mine = {} as Ratios;
+  const usual = {} as Ratios;
+  for (const trait of PHOTO_TRAITS) {
+    const real = sex === 'male' || sex === 'female' ? REAL[sex][trait] : (REAL.male[trait] + REAL.female[trait]) / 2;
+    usual[trait] = real * heightCm;
+    mine[trait] = (usual[trait] * seen[trait]) / expected[trait];
+  }
+  return { mine, usual };
 }

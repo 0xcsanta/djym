@@ -16,7 +16,7 @@ import { canSpeak, hush, say } from '@/lib/voice';
 
 export type BodyCameraError = 'camera' | 'cameraDenied' | 'load';
 type PhotoError = Exclude<Extract<PoseResult, { ok: false }>['error'], 'cancel'>;
-type Facing = 'user' | 'environment';
+export type Facing = 'user' | 'environment';
 type Phase = 'starting' | 'guiding' | 'measuring';
 
 const EVERY_MS = 120;
@@ -33,18 +33,19 @@ const PLACE: (LiveHint | null)[] = ['nobody', 'many', 'farther', 'closer', 'cent
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]] as const;
 const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28] as const;
 
-type Props = { onDone: (measure: PoseMeasure, picture: string) => void; onClose: () => void; onError: (e: BodyCameraError) => void };
+/** `initialFacing` : caméra arrière quand quelqu'un tient le téléphone, avant quand on est seul et qu'on doit voir l'écran */
+type Props = { initialFacing: Facing; onDone: (measure: PoseMeasure, picture: string) => void; onClose: () => void; onError: (e: BodyCameraError) => void };
 
 /**
  * Caméra qui guide jusqu'à la bonne photo : téléphone droit, bonne distance, bonne pose, puis déclenchement tout seul.
  * Chaque image est lue en mémoire puis remplacée par la suivante, rien n'est enregistré ni envoyé.
  */
-export function BodyCamera({ onDone, onClose, onError }: Props) {
+export function BodyCamera({ initialFacing, onDone, onClose, onError }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const video = useRef<HTMLVideoElement | null>(null);
-  const [facing, setFacing] = useState<Facing>('user');
+  const [facing, setFacing] = useState<Facing>(initialFacing);
   const [phase, setPhase] = useState<Phase>('starting');
   const [hint, setHint] = useState<LiveHint | null>('nobody');
   const [count, setCount] = useState<number | null>(null);

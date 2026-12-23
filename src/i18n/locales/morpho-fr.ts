@@ -23,14 +23,17 @@ export const morphoFr = {
 
   guide: {
     steps: {
-      placeLive: 'Pose le téléphone à hauteur de hanche, bien vertical, puis recule d’environ 3 mètres (4 grands pas). djym te guide à voix haute et prend la photo tout seul.',
-      place: 'Pose le téléphone à hauteur de hanche, bien vertical, à environ 3 mètres. Utilise le retardateur ou demande à quelqu’un.',
+      helper: 'Le mieux, c’est de demander à quelqu’un de te prendre en photo.',
+      placeLive: 'Le téléphone doit être bien vertical, à hauteur de tes hanches, à environ 3 mètres de toi (4 grands pas). djym guide à voix haute et prend la photo tout seul.',
+      place: 'Le téléphone doit être bien vertical, à hauteur de tes hanches, à environ 3 mètres de toi (4 grands pas). Sans aide, utilise le retardateur.',
       stand: 'Tiens-toi droit, de face, pieds sous les hanches, bras tendus légèrement écartés du corps.',
       frame: 'On doit te voir en entier, des pieds à la tête, avec un peu de marge.',
       clothesNeutral: 'Mets une tenue de sport près du corps : on voit mieux les épaules, les hanches et les genoux.',
       clothes: 'Torse nu ou en brassière de sport, c’est plus précis. Si tu préfères, garde un t-shirt près du corps.',
     },
-    alone: 'Ne prends que toi en photo.',
+    alone: 'Il faut être seul sur l’image.',
+    withHelp: 'On me prend en photo',
+    solo: 'Je me prends en photo',
     camera: 'Prendre la photo',
     library: 'Choisir une photo',
     download: 'La première fois, l’outil d’analyse (19 Mo) se télécharge. Mieux vaut être en Wi-Fi.',

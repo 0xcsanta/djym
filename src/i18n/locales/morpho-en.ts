@@ -22,14 +22,17 @@ export const morphoEn: MorphoTexts = {
 
   guide: {
     steps: {
-      placeLive: 'Set your phone at hip height, upright, then step back about 3 metres (4 big steps). djym guides you out loud and takes the photo by itself.',
-      place: 'Set your phone at hip height, upright, about 3 metres away. Use the timer or ask someone.',
+      helper: 'It works best if you ask someone to take your photo.',
+      placeLive: 'The phone must be upright, at your hip height, about 3 metres away from you (4 big steps). djym gives spoken directions and takes the photo by itself.',
+      place: 'The phone must be upright, at your hip height, about 3 metres away from you (4 big steps). If you are alone, use the timer.',
       stand: 'Stand tall, facing the camera, feet under your hips, arms straight and slightly away from your body.',
       frame: 'Your whole body must be visible, head to feet, with a little margin.',
       clothesNeutral: 'Wear fitted sportswear: shoulders, hips and knees are easier to see.',
       clothes: 'Shirtless or in a sports bra is more accurate. If you prefer, keep a fitted t-shirt on.',
     },
-    alone: 'Only photograph yourself.',
+    alone: 'You must be the only person in the picture.',
+    withHelp: 'Someone takes my photo',
+    solo: 'I take it myself',
     camera: 'Take the photo',
     library: 'Choose a photo',
     download: 'The first time, the analysis tool (19 MB) is downloaded. Wi-Fi is best.',

@@ -9,6 +9,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { Sex } from '@/lib/account';
 import { JOINTS, toCentimeters, type Figure, type Ratios, type Reading, type Spot } from '@/lib/morpho-measure';
 import { PHOTO_TRAITS, type MorphoProfile, type PhotoTrait } from '@/lib/morpho-rules';
 
@@ -21,12 +22,13 @@ type Props = {
   picture: string | null;
   /** sans la taille, pas de centimètres */
   heightCm: number | null;
+  sex: Sex | null | undefined;
 };
 
 const percent = (ratio: number) => Math.round(ratio * 100);
 
 /** Ce que la photo a donné : les points posés, les six mesures, et ce que chacune veut dire. */
-export function PhotoResult({ readings, profile, figure, picture, heightCm }: Props) {
+export function PhotoResult({ readings, profile, figure, picture, heightCm, sex }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
@@ -43,10 +45,8 @@ export function PhotoResult({ readings, profile, figure, picture, heightCm }: Pr
   const level = (trait: PhotoTrait, of = readings[trait].level) => t(`morpho.traits.${trait}.levels.${of}`);
   const reading = readings[selected];
 
-  const lengths = (key: 'ratio' | 'mean') =>
-    heightCm ? toCentimeters(Object.fromEntries(PHOTO_TRAITS.map((k) => [k, readings[k][key]])) as Ratios, heightCm) : null;
-  const mine = lengths('ratio');
-  const usual = lengths('mean');
+  const all = (key: 'ratio' | 'mean') => Object.fromEntries(PHOTO_TRAITS.map((k) => [k, readings[k][key]])) as Ratios;
+  const { mine, usual } = heightCm ? toCentimeters(all('ratio'), all('mean'), sex, heightCm) : { mine: null, usual: null };
   const length = (cm: number) => t('morpho.photo.lengthValue', { value: Math.round(inches ? cm / 2.54 : cm) });
   const share = (ratio: number) => t('morpho.photo.percent', { value: percent(ratio) });
   const answer = profile[selected];

@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AdviceCard } from '@/components/morphology/advice-card';
-import { BodyCamera, type BodyCameraError } from '@/components/morphology/body-camera';
+import { BodyCamera, type BodyCameraError, type Facing } from '@/components/morphology/body-camera';
 import { BodyFigure } from '@/components/morphology/body-figure';
 import { MorphoConsent } from '@/components/morphology/morpho-consent';
 import { PhotoResult } from '@/components/morphology/photo-result';
@@ -136,7 +136,7 @@ function PhotoStep({ adult, onDone, onMeasure }: PhotoStepProps) {
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<PhotoError | BodyCameraError | null>(null);
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState<Facing | null>(null);
   /** caméra en direct refusée ou en panne : le bouton ouvre l'appareil photo du téléphone */
   const [guided, setGuided] = useState(canGuidePhoto);
   // si l'écran est quitté pendant l'analyse, on ignore le résultat
@@ -157,13 +157,12 @@ function PhotoStep({ adult, onDone, onMeasure }: PhotoStepProps) {
     else if (result.error !== 'cancel') setError(result.error);
   };
 
-  const start = async () => {
-    if (!guided) return run('camera');
+  const start = async (facing: Facing) => {
     setError(null);
     // les deux autorisations se demandent pendant l'appui
     primeVoice();
     await askMotion();
-    if (alive.current) setLive(true);
+    if (alive.current) setLive(facing);
   };
 
   if (busy)
@@ -188,9 +187,10 @@ function PhotoStep({ adult, onDone, onMeasure }: PhotoStepProps) {
       ) : null}
       {live ? (
         <BodyCamera
-          onClose={() => setLive(false)}
+          initialFacing={live}
+          onClose={() => setLive(null)}
           onError={(e) => {
-            setLive(false);
+            setLive(null);
             setError(e);
             if (e !== 'load') setGuided(false);
           }}
@@ -201,6 +201,7 @@ function PhotoStep({ adult, onDone, onMeasure }: PhotoStepProps) {
         <BodyFigure label={t('morpho.guide.steps.stand')} />
       </View>
       <View style={styles.points}>
+        <Text variant="bodyStrong">{t('morpho.guide.steps.helper')}</Text>
         <Text>{t(guided ? 'morpho.guide.steps.placeLive' : 'morpho.guide.steps.place')}</Text>
         <Text>
           {t('morpho.guide.steps.stand')} {t('morpho.guide.steps.frame')}
@@ -211,7 +212,14 @@ function PhotoStep({ adult, onDone, onMeasure }: PhotoStepProps) {
         </Text>
       </View>
       <View style={styles.buttons}>
-        <Button label={t('morpho.guide.camera')} onPress={start} />
+        {guided ? (
+          <>
+            <Button label={t('morpho.guide.withHelp')} onPress={() => start('environment')} />
+            <Button variant="secondary" label={t('morpho.guide.solo')} onPress={() => start('user')} />
+          </>
+        ) : (
+          <Button label={t('morpho.guide.camera')} onPress={() => run('camera')} />
+        )}
         <Button variant="ghost" label={t('morpho.guide.library')} onPress={() => run('library')} />
         <Button variant="ghost" label={t('morpho.intro.withoutPhoto')} onPress={onDone} />
       </View>
@@ -269,7 +277,7 @@ function Result({ userId, picture, starting, onPhoto, onClear }: ResultProps) {
 
       {tab === 'photo' && photo ? (
         <>
-          <PhotoResult readings={photo} profile={profile} figure={figure} picture={picture} heightCm={account?.heightCm ?? null} />
+          <PhotoResult readings={photo} profile={profile} figure={figure} picture={picture} heightCm={account?.heightCm ?? null} sex={account?.sex} />
           <View style={styles.buttons}>
             <Button variant={starting ? 'secondary' : 'primary'} label={t('morpho.photo.next')} onPress={() => setTab('advice')} />
             <Button variant="ghost" label={t('morpho.profile.redo')} onPress={onPhoto} />
