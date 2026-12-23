@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AdviceCard } from '@/components/morphology/advice-card';
+import { BodyCamera, type BodyCameraError } from '@/components/morphology/body-camera';
 import { BodyFigure } from '@/components/morphology/body-figure';
 import { MorphoConsent } from '@/components/morphology/morpho-consent';
 import { TraitRow } from '@/components/morphology/trait-row';
@@ -20,7 +21,9 @@ import { useAuth } from '@/lib/auth-context';
 import { useExerciseLibrary } from '@/lib/exercises';
 import { adviceFor, PHOTO_TRAITS, TEST_TRAITS, type Level, type TestTrait, type Trait } from '@/lib/morpho-rules';
 import { useMorphology, useUserMorphology } from '@/lib/morphology';
-import { analyzeBodyPhoto, canAnalyzePhoto, type PoseResult } from '@/lib/pose';
+import { analyzeBodyPhoto, canAnalyzePhoto, canGuidePhoto, type PoseResult } from '@/lib/pose';
+import { askMotion } from '@/lib/tilt';
+import { primeVoice } from '@/lib/voice';
 
 type PhotoError = Exclude<Extract<PoseResult, { ok: false }>['error'], 'cancel'>;
 
@@ -105,7 +108,10 @@ function PhotoStep({ adult, onDone }: { adult: boolean; onDone: () => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<PhotoError | null>(null);
+  const [error, setError] = useState<PhotoError | BodyCameraError | null>(null);
+  const [live, setLive] = useState(false);
+  /** caméra en direct refusée ou en panne : le bouton ouvre l'appareil photo du téléphone */
+  const [guided, setGuided] = useState(canGuidePhoto);
   // si l'écran est quitté pendant l'analyse, on ignore le résultat
   const alive = useRef(true);
   useEffect(() => {
@@ -124,6 +130,15 @@ function PhotoStep({ adult, onDone }: { adult: boolean; onDone: () => void }) {
       useMorphology.getState().setRatios(result.measure.ratios);
       onDone();
     } else if (result.error !== 'cancel') setError(result.error);
+  };
+
+  const start = async () => {
+    if (!guided) return run('camera');
+    setError(null);
+    // les deux autorisations se demandent pendant l'appui
+    primeVoice();
+    await askMotion();
+    if (alive.current) setLive(true);
   };
 
   if (busy)
@@ -146,11 +161,25 @@ function PhotoStep({ adult, onDone }: { adult: boolean; onDone: () => void }) {
           {t(`morpho.errors.${error}`)}
         </Text>
       ) : null}
+      {live ? (
+        <BodyCamera
+          onClose={() => setLive(false)}
+          onError={(e) => {
+            setLive(false);
+            setError(e);
+            if (e !== 'load') setGuided(false);
+          }}
+          onDone={(measure) => {
+            useMorphology.getState().setRatios(measure.ratios);
+            onDone();
+          }}
+        />
+      ) : null}
       <View style={styles.figure}>
         <BodyFigure label={t('morpho.guide.steps.stand')} />
       </View>
       <View style={styles.points}>
-        <Text>{t('morpho.guide.steps.place')}</Text>
+        <Text>{t(guided ? 'morpho.guide.steps.placeLive' : 'morpho.guide.steps.place')}</Text>
         <Text>
           {t('morpho.guide.steps.stand')} {t('morpho.guide.steps.frame')}
         </Text>
@@ -160,7 +189,7 @@ function PhotoStep({ adult, onDone }: { adult: boolean; onDone: () => void }) {
         </Text>
       </View>
       <View style={styles.buttons}>
-        <Button label={t('morpho.guide.camera')} onPress={() => run('camera')} />
+        <Button label={t('morpho.guide.camera')} onPress={start} />
         <Button variant="ghost" label={t('morpho.guide.library')} onPress={() => run('library')} />
         <Button variant="ghost" label={t('morpho.intro.withoutPhoto')} onPress={onDone} />
       </View>

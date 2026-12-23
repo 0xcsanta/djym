@@ -12,7 +12,7 @@ export type Landmark = { x: number; y: number; z: number; visibility?: number };
 export type Shot = { people: Landmark[][]; width: number; height: number; pad: number; flip: boolean };
 
 export type PoseError =
-  | 'nobody' | 'many' | 'cropped' | 'hidden' | 'turned' | 'posture' | 'armsClose' | 'tilted' | 'small' | 'unstable';
+  | 'nobody' | 'many' | 'cropped' | 'hidden' | 'turned' | 'posture' | 'leaning' | 'armsClose' | 'tilted' | 'small' | 'unstable';
 
 export type Ratios = Record<PhotoTrait, number>;
 export type PoseMeasure = { ratios: Ratios };
@@ -93,8 +93,8 @@ function check(b: Body, frame: { width: number; height: number }, scale: number)
   const roll = deg(Math.atan2(Math.abs(b.left.shoulder.y - b.right.shoulder.y), width));
   if (lean > 7 || roll > 8) return 'tilted';
 
-  // penché vers l'avant ou l'arrière : le buste paraît plus court et les épaules plus larges
-  if (Math.abs(center.z - hips.z) > 0.4 * dist(center, hips)) return 'posture';
+  // penché vers l'avant ou l'arrière (le téléphone, le plus souvent) : le buste paraît plus court et les épaules plus larges
+  if (Math.abs(center.z - hips.z) > 0.4 * dist(center, hips)) return 'leaning';
 
   const uneven = (f: (s: Side) => number) => Math.abs(f(b.left) - f(b.right)) / ((f(b.left) + f(b.right)) / 2);
   for (const s of sides) {
@@ -110,11 +110,87 @@ function check(b: Body, frame: { width: number; height: number }, scale: number)
   return null;
 }
 
+export type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * Cadre serré autour de la personne la plus grande, en pixels. Les moyennes ont été relevées sur des photos cadrées
+ * ainsi ; de loin, sans ce recadrage, la mesure change trop d'un essai à l'autre.
+ */
+export function personBox(people: Landmark[][], size: { width: number; height: number }): Box | null {
+  const boxes = people.map((points) => {
+    const xs = points.map((p) => p.x * size.width);
+    const ys = points.map((p) => p.y * size.height);
+    return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+  });
+  const b = boxes.sort((p, q) => q.bottom - q.top - (p.bottom - p.top))[0];
+  if (!b) return null;
+  const h = b.bottom - b.top;
+  const x = Math.max(0, Math.round(b.left - 0.15 * h));
+  const y = Math.max(0, Math.round(b.top - 0.15 * h)); // le premier point est au niveau des yeux
+  const width = Math.min(size.width, Math.round(b.right + 0.15 * h)) - x;
+  const height = Math.min(size.height, Math.round(b.bottom + 0.08 * h)) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : null;
+}
+
 /** Une deuxième vraie personne, et pas la même détectée deux fois. */
 function hasCompany(a: Body, b: Body): boolean {
   const size = bodyHeight(a);
   const apart = Math.abs(mid(a.left.hip, a.right.hip).x - mid(b.left.hip, b.right.hip).x);
   return bodyHeight(b) > 0.5 * size && apart > 0.15 * size;
+}
+
+// ---------------------------------------------------------------------------
+// Guidage en direct, avant la photo
+// ---------------------------------------------------------------------------
+
+/** Inclinaison du téléphone, en degrés : vers l'avant ou l'arrière, et sur le côté. */
+export type Tilt = { pitch: number; roll: number };
+export type LiveHint =
+  | 'level' | 'roll' | 'nobody' | 'many' | 'farther' | 'closer' | 'center' | 'raise' | 'lower'
+  | 'hidden' | 'turned' | 'leaning' | 'posture' | 'armsClose' | 'tilted';
+
+/** À 3 m, du nez aux chevilles, on occupe environ 40 % du grand côté de l'image ; à 2,3 m, la moitié. */
+const TOO_CLOSE = 0.5;
+const TOO_FAR = 0.28;
+const MAX_TILT = 5;
+
+/**
+ * La première chose à corriger sur l'image de la caméra, ou null si la photo sera bonne.
+ * `people` : la personne suivie en premier. On commence par le téléphone, puis la distance, puis la pose. `slack` : tolérance en plus une fois que c'est bon,
+ * pour qu'un petit mouvement n'annule pas le compte à rebours.
+ */
+export function liveHint(
+  people: Landmark[][],
+  frame: { width: number; height: number },
+  tilt: Tilt | null,
+  slack: boolean,
+): LiveHint | null {
+  const extra = slack ? 1.3 : 1;
+  if (tilt && Math.abs(tilt.pitch) > MAX_TILT * extra) return 'level';
+  if (tilt && Math.abs(tilt.roll) > MAX_TILT * extra) return 'roll';
+  if (!people.length) return 'nobody';
+  const shot = { people, width: frame.width, height: frame.height, pad: 0, flip: false };
+  const [b, ...others] = people.map((p) => toBody(p, shot));
+  if (others.some((o) => hasCompany(b, o))) return 'many';
+
+  const long = Math.max(frame.width, frame.height);
+  const size = bodyHeight(b);
+  if (size > TOO_CLOSE * long * (slack ? 1.05 : 1)) return 'farther';
+  // la mesure a aussi besoin d'assez de pixels
+  if (size < Math.max(TOO_FAR * long, 400) / (slack ? 1.05 : 1)) return 'closer';
+
+  const hips = mid(b.left.hip, b.right.hip);
+  if (hips.x < frame.width * 0.22 || hips.x > frame.width * 0.78) return 'center';
+
+  // téléphone droit : le milieu de l'image est à la hauteur de l'objectif, qui doit être celle des hanches
+  const offset = (hips.y - frame.height / 2) / size;
+  if (tilt && Math.abs(offset) > 0.3 * extra) return offset > 0 ? 'lower' : 'raise';
+
+  const problem = check(b, frame, 1);
+  if (problem === 'cropped') return tilt || Math.abs(offset) < 0.15 ? 'farther' : offset > 0 ? 'lower' : 'raise';
+  if (problem === 'small') return 'closer';
+  // ces trois-là ne sortent pas de check()
+  return problem === 'nobody' || problem === 'many' || problem === 'unstable' ? null : problem;
 }
 
 /** Écart maximal entre les essais (écart-type relatif) pour s'y fier. */

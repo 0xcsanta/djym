@@ -10,6 +10,9 @@ export const restAfter = (ex: { restSeconds: number }, set: RestSet) => set.rest
 /** Les séries n'ont pas toutes le même repos. */
 export const mixedRest = <S extends RestSet>(ex: Exercise<S>) => new Set(ex.sets.map((s) => restAfter(ex, s))).size > 1;
 
+/** Séries suivies d'un repos : une dégressive s'enchaîne juste après la précédente. */
+export const hasRest = (sets: { type: string }[], index: number) => sets[index + 1]?.type !== 'drop';
+
 /** Change le repos après une série, ou après toutes si `index` est null. */
 export function withRest<S extends RestSet, E extends Exercise<S>>(ex: E, index: number | null, seconds: number): E {
   if (index === null) return { ...ex, restSeconds: seconds, sets: ex.sets.map((s) => ({ ...s, rest: null })) };

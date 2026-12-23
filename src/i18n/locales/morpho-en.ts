@@ -22,6 +22,7 @@ export const morphoEn: MorphoTexts = {
 
   guide: {
     steps: {
+      placeLive: 'Set your phone at hip height, upright, then step back about 3 metres (4 big steps). djym guides you out loud and takes the photo by itself.',
       place: 'Set your phone at hip height, upright, about 3 metres away. Use the timer or ask someone.',
       stand: 'Stand tall, facing the camera, feet under your hips, arms straight and slightly away from your body.',
       frame: 'Your whole body must be visible, head to feet, with a little margin.',
@@ -56,6 +57,39 @@ export const morphoEn: MorphoTexts = {
   analyzing: 'Analysing on your phone…',
   analyzingHint: 'A few seconds. Nothing is sent.',
 
+  live: {
+    starting: 'Getting the camera ready…',
+    hold: 'Perfect, hold still',
+    done: 'Done, photo taken.',
+    degrees: 'It leans by {{count}}°. Aim for 0.',
+    voice: 'Spoken instructions',
+    flip: 'Switch camera',
+    ok: 'done',
+    todo: 'to fix',
+    steps: {
+      phone: 'Phone',
+      distance: 'Distance',
+      pose: 'Pose',
+    },
+    hints: {
+      level: 'Tilt your phone less',
+      roll: 'Your phone leans sideways',
+      nobody: 'Stand in front of the camera, head to feet',
+      many: 'You need to be alone in front of the camera',
+      farther: 'Move back',
+      closer: 'Come closer',
+      center: 'Move to the middle',
+      raise: 'Raise the phone to hip height',
+      lower: 'Lower the phone to hip height',
+      hidden: 'I can barely see you, add some light',
+      turned: 'Face the camera',
+      leaning: 'Stand up straighter',
+      posture: 'Legs and arms straight, feet under your hips',
+      armsClose: 'Arms straight down, slightly out',
+      tilted: 'Stand up straighter',
+    },
+  },
+
   errors: {
     unsupported: 'This browser cannot run the analysis. Update it, or fill in your profile without a photo.',
     load: 'The analysis tool did not load. Check your connection and try again.',
@@ -66,6 +100,9 @@ export const morphoEn: MorphoTexts = {
     hidden: 'A shoulder, arm or leg is hard to see. Try with more light and more fitted clothes.',
     turned: 'You are not quite facing the camera. Point your shoulders and hips at it.',
     posture: 'Stand tall, legs and arms straight, feet under your hips.',
+    leaning: 'The phone is probably tilted up or down. Set it upright, at hip height, 3 metres away.',
+    camera: 'The guided camera does not work on this device. Tap “Take the photo” to open your camera app.',
+    cameraDenied: 'The camera is blocked. Allow it in your browser settings, or tap “Take the photo” to open your camera app.',
     armsClose: 'Your arms are against your body or raised too high. Move them out just a little, straight down.',
     tilted: 'The photo is tilted. Keep the phone upright, at hip height.',
     small: 'You are too far away or the photo is too small. Move closer while staying fully visible.',

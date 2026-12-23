@@ -21,7 +21,7 @@ import { useCycle } from '@/lib/cycle';
 import { mediaUrls, useLibraryExercise } from '@/lib/exercises';
 import { usePrefs } from '@/lib/prefs';
 import { deloadTarget, GOAL_RANGES, rangeFromNotes, suggestNext, warmupSets } from '@/lib/progression';
-import { mixedRest, restAfter } from '@/lib/rest';
+import { hasRest, restAfter } from '@/lib/rest';
 import { formatNumber, noteHeight, parseNumber } from '@/lib/workout-math';
 import { previousValues, useBar, useWorkout, type SetType, type Values, type WorkoutExercise, type WorkoutSet } from '@/lib/workout-store';
 
@@ -67,7 +67,6 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
   const current = active ? (sets.find((s) => s.id === selected) ?? next) : undefined;
   const work = sets.filter((s) => s.type !== 'warmup');
   const options = sets.find((s) => s.id === optionsFor);
-  const resting = sets.find((s) => s.id === restFor);
 
   /** « 80 kg », « 8 reps »… ; les cases vides prennent la valeur de la dernière fois. */
   const parts = (values: Values, previous: Values = {}): string[] => {
@@ -189,7 +188,7 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
       {sets.map((s, i) => {
         // le repos à venir, sauf s'il n'y en a pas : superset, dégressive juste après, série déjà faite
         const gap =
-          s.done || position.linkedToNext || sets[i + 1]?.type === 'drop' ? null : (
+          s.done || position.linkedToNext || !hasRest(sets, i) ? null : (
             <RestGap seconds={restAfter(exercise, s)} after={label(s)} onPress={() => setRestFor(s.id)} />
           );
         if (s.id === current?.id)
@@ -285,15 +284,16 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
       </Sheet>
 
       <RestSheet
-        visible={!!resting}
-        onClose={() => setRestFor(null)}
-        after={resting ? label(resting) : null}
-        current={resting ? restAfter(exercise, resting) : exercise.restSeconds}
-        common={mixedRest(exercise) || !sets.length ? null : restAfter(exercise, sets[0])}
-        onPick={(sec, all) => {
-          if (resting) setRest(exercise.id, sec, all ? undefined : resting.id);
+        visible={!!restFor || view === 'rest'}
+        onClose={() => {
           setRestFor(null);
+          if (view === 'rest') setView(null);
         }}
+        rows={sets
+          .map((s) => ({ key: s.id, name: s.type === 'normal' ? `${t('workout.set')} ${label(s)}` : title(s), seconds: restAfter(exercise, s) }))
+          .filter((_, i) => hasRest(sets, i))}
+        start={restFor ?? next?.id ?? null}
+        onChange={(id, sec) => setRest(exercise.id, sec, id ?? undefined)}
       />
 
       <ExerciseMenu exercise={exercise} name={name} view={view} onView={setView} position={position} warmups={warmups} />

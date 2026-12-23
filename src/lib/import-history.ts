@@ -8,6 +8,7 @@ import { IMPORT_NAMES } from '@/constants/import-names';
 import { fetchMeasurements } from '@/lib/body';
 import { normalize, saveCustomExercise, useExerciseLibrary, type LibraryExercise, type Tracking } from '@/lib/exercises';
 import type { ImportMeasure, ImportSource, ImportWorkout } from '@/lib/import-parse';
+import { MAX_ROUTINE_EXERCISES, MAX_ROUTINE_SETS, useRoutines, type Routine, type SaveError } from '@/lib/routines';
 import { supabase } from '@/lib/supabase';
 import { normalizeSupersets } from '@/lib/superset';
 import { useWorkout } from '@/lib/workout-store';
@@ -283,6 +284,84 @@ function toPayload(
       };
     }),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Routines
+// ---------------------------------------------------------------------------
+
+/** Nom donné d'office à une séance commencée sans routine (« Afternoon workout 💪 »). */
+const AUTO_NAME =
+  /^((early |late )?(morning|midday|noon|lunch|afternoon|evening|night)( time)? workout|(seance|entrainement) (du |de la |de l.|d.)?(matin|matinal|midi|apres-midi|soir|nuit)e?)\b/;
+
+export const routineKey = (name: string) => normalize(name).trim();
+
+/** Une routine retrouvée : la dernière séance faite sous ce nom lui sert de modèle. */
+export type FoundRoutine = { key: string; name: string; times: number; last: ImportWorkout };
+
+/**
+ * Ni Hevy ni Strong n'exportent les routines, mais une séance porte le nom de la routine qui l'a lancée.
+ * Les plus faites d'abord.
+ */
+export function findRoutines(workouts: ImportWorkout[]): FoundRoutine[] {
+  const found = new Map<string, FoundRoutine>();
+  for (const w of workouts) {
+    const key = routineKey(w.name);
+    if (!key || AUTO_NAME.test(key) || !w.exercises.length) continue;
+    const r = found.get(key);
+    const last = r && r.last.start > w.start ? r.last : w;
+    found.set(key, { key, name: last.name.trim(), times: (r?.times ?? 0) + 1, last });
+  }
+  return [...found.values()].sort((a, b) => b.times - a.times || a.name.localeCompare(b.name));
+}
+
+/** Les fichiers ne donnent pas les temps de repos : le même que pour un exercice ajouté à la main. */
+const REST = 90;
+
+function toRoutine(r: FoundRoutine, exercises: ReadonlyMap<string, LibraryExercise>): Routine {
+  return {
+    id: randomUUID(),
+    name: [...r.name].slice(0, 80).join(''),
+    notes: '',
+    exercises: normalizeSupersets(r.last.exercises.slice(0, MAX_ROUTINE_EXERCISES)).map((e) => {
+      const exercise = exercises.get(e.name) as LibraryExercise;
+      const { tracking } = exercise;
+      return {
+        id: randomUUID(),
+        exerciseId: exercise.id,
+        restSeconds: tracking === 'distance_duration' ? 0 : REST,
+        notes: '',
+        superset: e.superset,
+        sets: e.sets.slice(0, MAX_ROUTINE_SETS).map((s) => ({
+          type: s.type,
+          weight: tracking === 'weight_reps' && !isAssisted(e.name) ? s.weight || null : null,
+          reps: tracking === 'weight_reps' || tracking === 'reps' ? s.reps : null,
+          seconds: tracking === 'duration' || tracking === 'distance_duration' ? s.seconds : null,
+        })),
+      };
+    }),
+  };
+}
+
+/** Enregistre les routines retrouvées. S'arrête à la première erreur : relancer reprend où ça s'est arrêté. */
+export async function importRoutines(
+  userId: string,
+  list: FoundRoutine[],
+  targets: ReadonlyMap<string, Target>,
+): Promise<{ added: number; error: ImportError | SaveError | null }> {
+  let added = 0;
+  try {
+    const exercises = await resolveTargets(userId, list.map((r) => r.last), targets);
+    if (typeof exercises === 'string') return { added, error: exercises };
+    for (const r of list) {
+      const res = await useRoutines.getState().save(userId, toRoutine(r, exercises));
+      if (!res.ok) return { added, error: res.error };
+      added += 1;
+    }
+    return { added, error: null };
+  } catch {
+    return { added, error: 'network' };
+  }
 }
 
 /** Ajoute les mesures absentes du compte (même jour et mêmes valeurs = déjà là). Null si l'envoi échoue. */

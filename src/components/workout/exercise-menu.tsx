@@ -4,7 +4,6 @@ import { TechniqueSheet } from '@/components/coach/technique-sheet';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { BarSheet } from '@/components/workout/bar-sheet';
-import { RestSheet } from '@/components/workout/rest-gap';
 import { useWeight } from '@/hooks/use-weight';
 import { useLibraryExercise } from '@/lib/exercises';
 import { mixedRest, restAfter } from '@/lib/rest';
@@ -90,18 +89,6 @@ export function ExerciseMenu({ exercise, name, view, onView, position, warmups }
           onPress={run(() => store.removeExercise(exercise.id))}
         />
       </Sheet>
-
-      <RestSheet
-        visible={view === 'rest'}
-        onClose={close}
-        after={null}
-        current={common}
-        common={mixed ? null : common}
-        onPick={(sec) => {
-          close();
-          store.setRest(exercise.id, sec);
-        }}
-      />
 
       <BarSheet exerciseId={exercise.exerciseId} visible={view === 'bar'} onClose={close} />
 

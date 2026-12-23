@@ -8,11 +8,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { measurePose, type Landmark, type PoseError, type PoseMeasure, type Shot } from '@/lib/morpho-measure';
+import { measurePose, personBox, type Box, type Landmark, type PoseError, type PoseMeasure, type Shot } from '@/lib/morpho-measure';
 
 const BASE = '/pose/0.10.21/';
 
-type Detector = { detect: (image: HTMLCanvasElement) => { landmarks: Landmark[][] }; close: () => void };
+export type Detector = { detect: (image: HTMLCanvasElement) => { landmarks: Landmark[][] }; close: () => void };
 type DetectorCtor = {
   createFromOptions: (
     files: { wasmLoaderPath: string; wasmBinaryPath: string },
@@ -26,6 +26,9 @@ type DetectorCtor = {
 type PoseWindow = Window & { djymPose?: DetectorCtor };
 
 export const canAnalyzePhoto = Platform.OS === 'web';
+/** Caméra guidée : le navigateur doit donner accès à l'image en direct. */
+export const canGuidePhoto = () =>
+  canAnalyzePhoto && typeof WebAssembly !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 
 export type PoseResult =
   | { ok: true; measure: PoseMeasure }
@@ -69,10 +72,14 @@ const VARIANTS = [
   { scale: 0.62, pad: 0.2, flip: true },
 ];
 
-function draw(image: ImageBitmap, v: (typeof VARIANTS)[number]): HTMLCanvasElement {
-  const k = (v.scale * SIZE) / Math.max(image.width, image.height);
-  const w = image.width * k;
-  const h = image.height * k;
+type Picture = ImageBitmap | HTMLCanvasElement;
+
+const whole = (image: Picture): Box => ({ x: 0, y: 0, width: image.width, height: image.height });
+
+function draw(image: Picture, v: (typeof VARIANTS)[number] = VARIANTS[0], box = whole(image), size = SIZE): HTMLCanvasElement {
+  const k = (v.scale * size) / Math.max(box.width, box.height);
+  const w = box.width * k;
+  const h = box.height * k;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(w * (1 + 2 * v.pad));
   canvas.height = Math.round(h * (1 + 2 * v.pad));
@@ -84,11 +91,70 @@ function draw(image: ImageBitmap, v: (typeof VARIANTS)[number]): HTMLCanvasEleme
     ctx.translate(canvas.width, 0);
     ctx.scale(-1, 1);
   }
-  ctx.drawImage(image, w * v.pad, h * v.pad, w, h);
+  ctx.drawImage(image, box.x, box.y, box.width, box.height, w * v.pad, h * v.pad, w, h);
   return canvas;
 }
 
 const nextFrame = () => new Promise<void>((r) => setTimeout(r, 16));
+
+/** Prépare le détecteur. À fermer avec close(). */
+export async function openDetector(): Promise<Detector> {
+  const api = await loadApi();
+  return api.createFromOptions(
+    { wasmLoaderPath: `${BASE}vision_wasm_internal.js`, wasmBinaryPath: `${BASE}vision_wasm_internal.wasm` },
+    {
+      baseOptions: { modelAssetPath: `${BASE}pose_landmarker_full.task`, delegate: 'CPU' },
+      runningMode: 'IMAGE',
+      numPoses: 2,
+    },
+  );
+}
+
+/** Détection dans une partie de l'image, points remis à l'échelle de l'image entière. */
+function detectIn(detector: Detector, image: Picture, box: Box, size: number): Landmark[][] {
+  return detector.detect(draw(image, VARIANTS[0], box, size)).landmarks.map((points) =>
+    points.map((p) => ({
+      ...p,
+      x: (box.x + p.x * box.width) / image.width,
+      y: (box.y + p.y * box.height) / image.height,
+      z: (p.z * box.width) / image.width,
+    })),
+  );
+}
+
+/** Cherche dans toute l'image, puis de plus près au milieu : à 3 m, une personne n'en occupe qu'une petite partie. */
+function find(detector: Detector, image: Picture, size: number): Landmark[][] {
+  const people = detectIn(detector, image, whole(image), size);
+  if (people.length) return people;
+  const { width, height } = image;
+  return detectIn(detector, image, { x: width * 0.2, y: height * 0.15, width: width * 0.6, height: height * 0.7 }, size);
+}
+
+const LIVE_SIZE = 512;
+
+/** Image de la caméra : la personne la plus grande en premier, vue de près, puis tout ce qui a été trouvé. */
+export function detectLive(detector: Detector, image: Picture): Landmark[][] {
+  const people = find(detector, image, LIVE_SIZE);
+  const box = personBox(people, image);
+  const [main] = box ? detectIn(detector, image, box, LIVE_SIZE) : [];
+  return main ? [main, ...people] : people;
+}
+
+export async function measurePicture(detector: Detector, image: Picture): Promise<PoseResult> {
+  try {
+    const box = personBox(find(detector, image, SIZE), image) ?? whole(image);
+    const shots: Shot[] = [];
+    for (const variant of VARIANTS) {
+      await nextFrame(); // laisse l'écran respirer entre deux calculs
+      const canvas = draw(image, variant, box);
+      const { width, height } = canvas;
+      shots.push({ people: detector.detect(canvas).landmarks, width, height, pad: variant.pad, flip: variant.flip });
+    }
+    return measurePose(shots, box);
+  } catch {
+    return { ok: false, error: 'image' };
+  }
+}
 
 /** Ouvre l'appareil photo ou la galerie, puis mesure les proportions. `onStart` : photo choisie, l'analyse démarre. */
 export async function analyzeBodyPhoto(source: 'camera' | 'library', onStart: () => void): Promise<PoseResult> {
@@ -109,35 +175,15 @@ export async function analyzeBodyPhoto(source: 'camera' | 'library', onStart: ()
     if (uri.startsWith('blob:')) URL.revokeObjectURL(uri);
   }
 
-  let detector: Detector | null = null;
+  let detector: Detector;
   try {
-    const api = await loadApi();
-    detector = await api.createFromOptions(
-      { wasmLoaderPath: `${BASE}vision_wasm_internal.js`, wasmBinaryPath: `${BASE}vision_wasm_internal.wasm` },
-      {
-        baseOptions: { modelAssetPath: `${BASE}pose_landmarker_full.task`, delegate: 'CPU' },
-        runningMode: 'IMAGE',
-        numPoses: 2,
-      },
-    );
+    detector = await openDetector();
   } catch {
     image.close();
     return { ok: false, error: 'load' };
   }
-
-  try {
-    const shots: Shot[] = [];
-    for (const variant of VARIANTS) {
-      await nextFrame(); // laisse l'écran respirer entre deux calculs
-      const canvas = draw(image, variant);
-      const { width, height } = canvas;
-      shots.push({ people: detector.detect(canvas).landmarks, width, height, pad: variant.pad, flip: variant.flip });
-    }
-    return measurePose(shots, { width: image.width, height: image.height });
-  } catch {
-    return { ok: false, error: 'image' };
-  } finally {
-    image.close();
-    detector.close();
-  }
+  const result = await measurePicture(detector, image);
+  image.close();
+  detector.close();
+  return result;
 }

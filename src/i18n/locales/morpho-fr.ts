@@ -23,6 +23,7 @@ export const morphoFr = {
 
   guide: {
     steps: {
+      placeLive: 'Pose le téléphone à hauteur de hanche, bien vertical, puis recule d’environ 3 mètres (4 grands pas). djym te guide à voix haute et prend la photo tout seul.',
       place: 'Pose le téléphone à hauteur de hanche, bien vertical, à environ 3 mètres. Utilise le retardateur ou demande à quelqu’un.',
       stand: 'Tiens-toi droit, de face, pieds sous les hanches, bras tendus légèrement écartés du corps.',
       frame: 'On doit te voir en entier, des pieds à la tête, avec un peu de marge.',
@@ -57,6 +58,39 @@ export const morphoFr = {
   analyzing: 'Analyse sur ton téléphone…',
   analyzingHint: 'Quelques secondes. Rien n’est envoyé.',
 
+  live: {
+    starting: 'La caméra se prépare…',
+    hold: 'Parfait, ne bouge plus',
+    done: 'C’est bon, photo prise.',
+    degrees: 'Il penche de {{count}}°. Vise 0.',
+    voice: 'Consignes à voix haute',
+    flip: 'Changer de caméra',
+    ok: 'c’est bon',
+    todo: 'à corriger',
+    steps: {
+      phone: 'Téléphone',
+      distance: 'Distance',
+      pose: 'Pose',
+    },
+    hints: {
+      level: 'Penche moins ton téléphone',
+      roll: 'Ton téléphone penche sur le côté',
+      nobody: 'Place-toi devant la caméra, en entier',
+      many: 'Il faut être seul devant la caméra',
+      farther: 'Éloigne-toi',
+      closer: 'Rapproche-toi',
+      center: 'Mets-toi au milieu',
+      raise: 'Monte le téléphone à hauteur de hanche',
+      lower: 'Baisse le téléphone à hauteur de hanche',
+      hidden: 'Je te vois mal, ajoute de la lumière',
+      turned: 'Mets-toi bien de face',
+      leaning: 'Tiens-toi plus droit',
+      posture: 'Jambes et bras tendus, pieds sous les hanches',
+      armsClose: 'Bras tendus vers le bas, un peu écartés',
+      tilted: 'Tiens-toi plus droit',
+    },
+  },
+
   errors: {
     unsupported: 'Ce navigateur ne peut pas faire l’analyse. Mets-le à jour, ou remplis ton profil sans photo.',
     load: 'L’outil d’analyse ne s’est pas chargé. Vérifie ta connexion et réessaie.',
@@ -67,6 +101,9 @@ export const morphoFr = {
     hidden: 'Une épaule, un bras ou une jambe est mal visible. Essaie avec plus de lumière et une tenue plus près du corps.',
     turned: 'Tu n’es pas tout à fait de face. Mets les épaules et les hanches face à l’appareil.',
     posture: 'Tiens-toi droit, jambes et bras tendus, pieds sous les hanches.',
+    leaning: 'Le téléphone est sans doute penché vers le haut ou vers le bas. Mets-le bien vertical, à hauteur de hanche, à 3 mètres.',
+    camera: 'La caméra guidée ne marche pas sur cet appareil. Touche « Prendre la photo » pour ouvrir ton appareil photo.',
+    cameraDenied: 'La caméra est bloquée. Autorise-la dans les réglages du navigateur, ou touche « Prendre la photo » pour ouvrir ton appareil photo.',
     armsClose: 'Tes bras sont collés au corps ou trop levés. Écarte-les juste un peu, tendus vers le bas.',
     tilted: 'La photo est penchée. Garde le téléphone bien vertical, à hauteur de hanche.',
     small: 'Tu es trop loin ou la photo est trop petite. Rapproche-toi en restant visible en entier.',

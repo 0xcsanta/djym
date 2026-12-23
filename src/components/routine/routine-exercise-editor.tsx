@@ -19,7 +19,7 @@ import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
 import { exerciseName, mediaUrls, useLibraryExercise, type Tracking } from '@/lib/exercises';
-import { mixedRest, restAfter, withRest } from '@/lib/rest';
+import { hasRest, mixedRest, restAfter, withRest } from '@/lib/rest';
 import { MAX_ROUTINE_SETS, ROUTINE_FIELDS } from '@/lib/routines';
 import { applyTechnique, techniquesFor, type Partner } from '@/lib/techniques';
 import { formatRest, noteHeight } from '@/lib/workout-math';
@@ -99,8 +99,8 @@ export function RoutineExerciseEditor({
   const media = mediaUrls(lib);
   const marks = useMorphoMarks();
   const [typeFor, setTypeFor] = useState<string | null>(null);
-  /** repos à régler : après une série (son rang) ou après toutes */
-  const [restFor, setRestFor] = useState<number | 'all' | null>(null);
+  /** série dont on règle le repos */
+  const [restFor, setRestFor] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
@@ -123,7 +123,6 @@ export function RoutineExerciseEditor({
 
   const mixed = mixedRest(exercise);
   const common = exercise.sets.length ? restAfter(exercise, exercise.sets[0]) : exercise.restSeconds;
-  const restIndex = typeof restFor === 'number' ? restFor : null;
 
   // « 3 séries de 8 », ou « 3 séries » si elles diffèrent
   const work = exercise.sets.filter((s) => s.type !== 'warmup');
@@ -219,8 +218,8 @@ export function RoutineExerciseEditor({
                     ))}
                   </View>
                 </SwipeToDelete>
-                {linkedToNext || exercise.sets[i + 1]?.type === 'drop' ? null : (
-                  <RestGap seconds={restAfter(exercise, s)} after={labels[i]} onPress={() => setRestFor(i)} />
+                {linkedToNext || !hasRest(exercise.sets, i) ? null : (
+                  <RestGap seconds={restAfter(exercise, s)} after={labels[i]} onPress={() => setRestFor(s.key)} />
                 )}
               </Fragment>
             ))}
@@ -236,7 +235,7 @@ export function RoutineExerciseEditor({
                 </Text>
               </Pressable>
               <Pressable
-                onPress={() => setRestFor('all')}
+                onPress={() => setRestFor(exercise.sets[0]?.key ?? null)}
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
                 <Text variant="label" tone="ink2">
@@ -291,13 +290,17 @@ export function RoutineExerciseEditor({
         <RestSheet
           visible={restFor !== null}
           onClose={() => setRestFor(null)}
-          after={restIndex === null ? null : labels[restIndex]}
-          current={restIndex === null ? common : restAfter(exercise, exercise.sets[restIndex] ?? {})}
-          common={mixed ? null : common}
-          onPick={(sec, all) => {
-            onChange((ex) => withRest<DraftSet, DraftExercise>(ex, all ? null : restIndex, sec));
-            setRestFor(null);
-          }}
+          rows={exercise.sets
+            .map((s, i) => ({
+              key: s.key,
+              name: s.type === 'normal' ? `${t('workout.set')} ${labels[i]}` : t(`workout.setTypes.${s.type}`),
+              seconds: restAfter(exercise, s),
+            }))
+            .filter((_, i) => hasRest(exercise.sets, i))}
+          start={restFor}
+          onChange={(key, sec) =>
+            onChange((ex) => withRest<DraftSet, DraftExercise>(ex, key === null ? null : ex.sets.findIndex((s) => s.key === key), sec))
+          }
         />
 
         <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={name}>

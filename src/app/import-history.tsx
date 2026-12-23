@@ -23,16 +23,20 @@ import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
 import {
   fetchImported,
   fileExercises,
+  findRoutines,
   importMeasures,
+  importRoutines,
   importWorkouts,
   matchExercises,
   newWorkouts,
   removeImported,
+  routineKey,
   type ImportError,
   type Target,
 } from '@/lib/import-history';
 import { IMPORT_SOURCES, parseFile, SOURCE_NAMES, type ImportMeasure, type ImportSource, type ImportWorkout } from '@/lib/import-parse';
 import { pickTextFiles } from '@/lib/pick-files';
+import { MAX_ROUTINES, useRoutines, useUserRoutines } from '@/lib/routines';
 import { formatNumber } from '@/lib/workout-math';
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -51,7 +55,7 @@ type Loaded = {
 };
 
 type Imported = { id: string; source: ImportSource }[];
-type Done = { workouts: number; measures: number };
+type Done = { workouts: number; routines: number; measures: number };
 
 /**
  * Import de l'historique depuis Hevy ou Strong : fichiers, vérification des exercices, envoi.
@@ -77,6 +81,8 @@ export default function ImportHistoryScreen() {
   /** choix faits à la main, par nom dans le fichier */
   const [picked, setPicked] = useState<Record<string, Target>>({});
   const [withMeasures, setWithMeasures] = useState(true);
+  /** routines décochées ou recochées à la main */
+  const [routineChoice, setRoutineChoice] = useState<Record<string, boolean>>({});
   const [showMatched, setShowMatched] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [step, setStep] = useState<'menu' | 'library' | 'muscle'>('menu');
@@ -94,11 +100,29 @@ export default function ImportHistoryScreen() {
 
   useEffect(() => {
     // page rouverte directement : l'accord déjà donné n'est pas encore connu
-    if (userId) void useAccount.getState().load(userId);
+    if (!userId) return;
+    void useAccount.getState().load(userId);
+    void useRoutines.getState().load(userId);
   }, [userId]);
 
-  // seulement les exercices des séances à envoyer
-  const exercises = useMemo(() => fileExercises(data?.fresh ?? data?.workouts ?? []), [data]);
+  const mine = useUserRoutines(userId);
+  const found = useMemo(() => findRoutines(data?.workouts ?? []), [data]);
+  // celles qui existent déjà sous ce nom ne sont ni proposées ni écrasées
+  const routines = useMemo(() => {
+    const names = new Set(mine.map((r) => routineKey(r.name)));
+    return found.filter((r) => !names.has(r.key));
+  }, [found, mine]);
+  const room = Math.max(0, MAX_ROUTINES - mine.length);
+  const chosen = useMemo(
+    () => routines.filter((r, i) => routineChoice[r.key] ?? i < room).slice(0, room),
+    [routines, routineChoice, room],
+  );
+
+  // seulement les exercices des séances à envoyer et des routines à créer
+  const exercises = useMemo(
+    () => fileExercises([...new Set([...(data?.fresh ?? data?.workouts ?? []), ...routines.map((r) => r.last)])]),
+    [data, routines],
+  );
   const guessed = useMemo(() => matchExercises(exercises, library), [exercises, library]);
   const targetOf = useCallback((name: string) => picked[name] ?? guessed.get(name), [picked, guessed]);
 
@@ -139,6 +163,7 @@ export default function ImportHistoryScreen() {
       if (!texts.length) return;
       setReading(true);
       setPicked({});
+      setRoutineChoice({});
       setDone(null);
       await read(texts, false);
     } catch {
@@ -179,10 +204,17 @@ export default function ImportHistoryScreen() {
         return;
       }
     }
+    const made = chosen.length ? await importRoutines(userId, chosen, targets) : { added: 0, error: null };
+    if (made.error) {
+      setProgress(null);
+      setData({ ...data, fresh: [] });
+      setProblem(t(made.error === 'limit' ? 'routines.limit' : 'imports.errors.routines'));
+      return;
+    }
     const measures = data.measures.length && withMeasures && consented ? await importMeasures(userId, data.measures) : 0;
     setProgress(null);
     if (measures === null) setProblem(t('imports.errors.measures'));
-    setDone({ workouts: added, measures: measures ?? 0 });
+    setDone({ workouts: added, routines: made.added, measures: measures ?? 0 });
     setData(null);
     void fetchImported().then(setImported);
   };
@@ -221,9 +253,10 @@ export default function ImportHistoryScreen() {
         {done ? (
           <View style={styles.block}>
             <Text variant="heading" tone="okText" accessibilityLiveRegion="polite">
-              {done.workouts || done.measures ? t('imports.done') : t('imports.nothingNew')}
+              {done.workouts || done.routines || done.measures ? t('imports.done') : t('imports.nothingNew')}
             </Text>
             {done.workouts ? <Text tone="ink2">{t('imports.doneWorkouts', { count: done.workouts })}</Text> : null}
+            {done.routines ? <Text tone="ink2">{t('imports.doneRoutines', { count: done.routines })}</Text> : null}
             {done.measures ? <Text tone="ink2">{t('imports.doneMeasures', { count: done.measures })}</Text> : null}
             {done.workouts ? <Text tone="ink2">{t('imports.doneHint')}</Text> : null}
           </View>
@@ -283,6 +316,11 @@ export default function ImportHistoryScreen() {
   const to = data.workouts.length ? date(data.workouts[data.workouts.length - 1].start) : '';
   const sendsMeasures = data.measures.length > 0 && withMeasures && consented;
   const busy = progress !== null;
+  const runLabel = todo.length
+    ? t('imports.run', { count: todo.length }) + (chosen.length ? t('imports.andRoutines', { count: chosen.length }) : '')
+    : chosen.length
+      ? t('imports.runRoutines', { count: chosen.length })
+      : t('imports.runMeasures');
   const edited = editing ? targetOf(editing) : undefined;
 
   const setTarget = (target: Target) => {
@@ -312,15 +350,15 @@ export default function ImportHistoryScreen() {
       footer={
         <>
           {problem ? <Problem text={problem} /> : null}
-          {busy ? (
+          {busy && todo.length ? (
             <Text variant="label" tone="ink2" accessibilityLiveRegion="polite">
               {t('imports.sending', { done: number(progress), total: number(todo.length) })}
             </Text>
           ) : null}
           <Button
-            label={todo.length ? t('imports.run', { count: todo.length }) : t('imports.runMeasures')}
+            label={runLabel}
             loading={busy}
-            disabled={(!todo.length && !sendsMeasures) || (!!todo.length && !library.length)}
+            disabled={(!todo.length && !chosen.length && !sendsMeasures) || ((!!todo.length || !!chosen.length) && !library.length)}
             onPress={run}
           />
           {busy ? null : (
@@ -361,6 +399,39 @@ export default function ImportHistoryScreen() {
           />
           <Text variant="caption" tone="ink2">
             {t('imports.unitHint')}
+          </Text>
+        </View>
+      ) : null}
+
+      {routines.length ? (
+        <View style={styles.block}>
+          <Rows title={t('imports.routines')}>
+            {routines.map((r) => {
+              const on = chosen.includes(r);
+              return (
+                <Row
+                  key={r.key}
+                  label={r.name}
+                  hint={`${t('imports.routineTimes', { count: r.times })}, ${t('imports.routineSize', { count: r.last.exercises.length })}`}
+                  role="switch"
+                  checked={on}
+                  trailing={<Switch on={on} />}
+                  onPress={
+                    busy
+                      ? undefined
+                      : () => {
+                          if (!on && chosen.length >= room) return setProblem(t('routines.limit'));
+                          setProblem(null);
+                          // on fige les choix affichés : décocher l'une ne doit pas en cocher une autre
+                          setRoutineChoice({ ...Object.fromEntries(routines.map((x) => [x.key, chosen.includes(x)])), [r.key]: !on });
+                        }
+                  }
+                />
+              );
+            })}
+          </Rows>
+          <Text variant="caption" tone="ink2">
+            {t('imports.routinesHint', { app: SOURCE_NAMES[data.source] })}
           </Text>
         </View>
       ) : null}
