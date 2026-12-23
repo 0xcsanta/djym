@@ -15,8 +15,10 @@ import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { exerciseName, mediaUrls, useLibraryExercise, type Tracking } from '@/lib/exercises';
 import { supabase } from '@/lib/supabase';
+import { toUnit } from '@/lib/units';
 import { estimated1RM, formatNumber } from '@/lib/workout-math';
 import type { HistorySet } from '@/lib/workout-store';
 
@@ -77,6 +79,7 @@ export default function ExerciseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const weight = useWeight();
   const router = useRouter();
   const back = useBack('/exercises');
   const exercise = useLibraryExercise(id);
@@ -139,14 +142,15 @@ export default function ExerciseScreen() {
     [sessions, metrics],
   );
   const metric = picked ?? metrics.find((m) => series[m].length >= 2) ?? metrics[0];
-  const points = series[metric];
+  const inWeight = metric === 'e1rm' || metric === 'weight' || metric === 'volume';
+  const points = inWeight ? series[metric].map((p) => ({ ...p, value: toUnit(p.value, weight.unit) })) : series[metric];
 
   const fmt = (v: number, d = 1) => formatNumber(Math.round(v * 10 ** d) / 10 ** d, lang);
 
   const setText = (x: HistorySet) => {
     switch (tracking) {
       case 'weight_reps':
-        return `${fmt(n(x.weight_kg) ?? 0, 2)} kg × ${n(x.reps) ?? 0}`;
+        return `${weight.text(n(x.weight_kg) ?? 0)} × ${n(x.reps) ?? 0}`;
       case 'reps':
         return t('report.reps', { count: n(x.reps) ?? 0 });
       case 'duration':
@@ -178,9 +182,9 @@ export default function ExerciseScreen() {
   const records: { label: string; value: string }[] = stats
     ? tracking === 'weight_reps'
       ? [
-          { label: t('exercises.detail.bestWeight'), value: `${fmt(stats.bestWeight, 2)} kg` },
+          { label: t('exercises.detail.bestWeight'), value: weight.text(stats.bestWeight) },
           { label: t('exercises.detail.bestSet'), value: stats.bestSet ? setText(stats.bestSet) : '–' },
-          { label: t('exercises.detail.bestE1rm'), value: `${fmt(stats.bestE1rm)} kg` },
+          { label: t('exercises.detail.bestE1rm'), value: weight.text(stats.bestE1rm, 1) },
         ]
       : tracking === 'reps'
         ? [{ label: t('exercises.detail.maxReps'), value: String(stats.maxReps) }]
@@ -254,7 +258,7 @@ export default function ExerciseScreen() {
               />
             ) : null}
             {points.length >= 2 ? (
-              <ProgressChart points={points} lang={lang} label={t(`exercises.detail.metricTitles.${metric}`)} />
+              <ProgressChart points={points} lang={lang} label={t(`exercises.detail.metricTitles.${metric}`, { unit: weight.unit })} />
             ) : (
               <Text tone="ink2">{t('exercises.detail.fewPoints')}</Text>
             )}

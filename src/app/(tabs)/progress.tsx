@@ -18,6 +18,7 @@ import { useAgo } from '@/hooks/use-ago';
 import { useNow } from '@/hooks/use-now';
 import { useRecentLoads } from '@/hooks/use-recent-loads';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { FEED_WEEKS, useWorkoutFeed } from '@/hooks/use-workout-feed';
 import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
@@ -29,7 +30,6 @@ import { recovery } from '@/lib/muscle-load';
 import { fetchProfileStats, type ProfileStats } from '@/lib/profile';
 import { activity, familySplit, strengthTrends, weekStreak } from '@/lib/progress-stats';
 import { recentRecords } from '@/lib/records';
-import { formatNumber } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
 const METRICS = ['volume', 'sets', 'workouts', 'minutes'] as const;
@@ -42,6 +42,7 @@ export default function ProgressScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const theme = useTheme();
+  const weightText = useWeight();
   const router = useRouter();
   const userId = useAuth().session?.user.id;
   const female = useUserAccount(userId)?.sex === 'female';
@@ -79,13 +80,11 @@ export default function ProgressScreen() {
   const records = useMemo(() => recentRecords(period ?? [], history).slice(0, RECORDS), [period, history]);
   const tired = useMemo(() => recovery(loads, library).filter((r) => r.readyAt > now), [loads, library, now]);
 
-  const tons = (kg: number) =>
-    kg >= 10000 ? `${formatNumber(kg / 1000, lang, 1)} t` : `${formatNumber(Math.round(kg), lang)} kg`;
   const text = (m: Metric, v: number) => {
     if (m === 'workouts') return t('progress.workouts', { count: Math.round(v) });
     if (m === 'sets') return t('today.sets', { count: Math.round(v) });
     if (m === 'minutes') return formatMinutes(v);
-    return tons(v);
+    return weightText.short(v);
   };
   const shortDate = (d: Date) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(d);
   const current = week === FEED_WEEKS - 1;
@@ -123,7 +122,7 @@ export default function ProgressScreen() {
         <WideTile
           art="scale"
           label={t('body.title')}
-          hint={weight ? `${formatNumber(weight, lang, 1)} kg` : undefined}
+          hint={weight ? weightText.text(weight, 1) : undefined}
           onPress={() => router.push('/body')}
         />
         <WideTile
@@ -177,7 +176,7 @@ export default function ProgressScreen() {
                   label: t('progress.regular.streak', { count: streak }),
                 },
                 { art: 'time', value: formatMinutes(average), label: t('progress.regular.average') },
-                ...(totals ? [{ art: 'volume' as const, value: tons(totals.volumeKg), label: t('progress.regular.total') }] : []),
+                ...(totals ? [{ art: 'volume' as const, value: weightText.short(totals.volumeKg), label: t('progress.regular.total') }] : []),
               ]}
             />
             <ActivityGrid weeks={days} lang={lang} />
@@ -197,7 +196,6 @@ export default function ProgressScreen() {
                     key={r.exerciseId}
                     trend={r}
                     name={name(r.exerciseId)}
-                    lang={lang}
                     onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: r.exerciseId } })}
                   />
                 ))}
@@ -222,7 +220,7 @@ export default function ProgressScreen() {
                       </Text>
                     </View>
                     <Text tone="record" style={styles.recordValue}>
-                      {formatNumber(r.set.weight_kg ?? 0, lang)} kg × {r.set.reps}
+                      {weightText.text(r.set.weight_kg ?? 0)} × {r.set.reps}
                     </Text>
                   </PressScale>
                 ))}

@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Language } from '@/i18n';
 import type { TrainingGoal } from '@/lib/progression';
+import type { WeightUnit } from '@/lib/units';
 
 type Prefs = {
   /** objectif de séances par semaine (anneau de l'accueil) */
@@ -16,6 +17,10 @@ type Prefs = {
   /** objectif d'entraînement : règle la fourchette de répétitions des charges suggérées */
   trainingGoal: TrainingGoal;
   setTrainingGoal: (g: TrainingGoal) => void;
+  /** kilos ou livres, à l'écran et au clavier (tout est enregistré en kg) */
+  weightUnit: WeightUnit;
+  /** compte dont l'unité choisie hors ligne n'est pas encore dans le profil */
+  unitPendingFor: string | null;
   /** proposer l'échauffement au lancement d'une séance, et les étirements à la fin */
   warmupPrompt: boolean;
   stretchPrompt: boolean;
@@ -31,6 +36,8 @@ export const usePrefs = create<Prefs>()(
       setLanguage: (language) => set({ language }),
       trainingGoal: 'hypertrophy',
       setTrainingGoal: (trainingGoal) => set({ trainingGoal }),
+      weightUnit: 'kg',
+      unitPendingFor: null,
       warmupPrompt: true,
       stretchPrompt: true,
       setPrompt: (kind, on) => set({ [kind]: on }),
@@ -39,10 +46,12 @@ export const usePrefs = create<Prefs>()(
       name: 'djym-prefs',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ weeklyGoal, language, trainingGoal, warmupPrompt, stretchPrompt }) => ({
+      partialize: ({ weeklyGoal, language, trainingGoal, weightUnit, unitPendingFor, warmupPrompt, stretchPrompt }) => ({
         weeklyGoal,
         language,
         trainingGoal,
+        weightUnit,
+        unitPendingFor,
         warmupPrompt,
         stretchPrompt,
       }),

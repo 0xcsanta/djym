@@ -1,4 +1,5 @@
 /** Calculs de séance : mêmes formules que la fonction SQL exercise_history. */
+import type { WeightUnit } from '@/lib/units';
 
 /** Lit un nombre saisi au clavier, virgule ou point. Renvoie null si vide ou invalide. */
 export function parseNumber(input: string | undefined): number | null {
@@ -51,14 +52,22 @@ export function formatRest(seconds: number): string {
   return s ? `${m} min ${String(s).padStart(2, '0')}` : `${m} min`;
 }
 
-/** Disques par côté pour une barre de 20 kg, du plus lourd au plus léger. */
-export const PLATE_SIZES = [25, 20, 15, 10, 5, 2.5, 1.25] as const;
-export type PlateSize = (typeof PLATE_SIZES)[number];
+/** Disques du plus lourd au plus léger. Mêmes couleurs dans les deux séries, pas les mêmes poids. */
+export const PLATES = {
+  kg: [25, 20, 15, 10, 5, 2.5, 1.25],
+  lb: [55, 45, 35, 25, 10, 5, 2.5],
+} as const;
+export type PlateSize = (typeof PLATES)[WeightUnit][number];
 
-export function platesPerSide(totalKg: number, barKg = 20): PlateSize[] {
-  let side = (totalKg - barKg) / 2;
+/** Barre olympique. */
+export const BAR_WEIGHT: Record<WeightUnit, number> = { kg: 20, lb: 45 };
+
+/** Disques à mettre de chaque côté de la barre, pour une charge totale dans l'unité donnée. */
+export function platesPerSide(total: number, unit: WeightUnit): PlateSize[] {
+  let side = (total - BAR_WEIGHT[unit]) / 2;
   const plates: PlateSize[] = [];
-  for (const p of PLATE_SIZES) {
+  for (const p of PLATES[unit]) {
+    if (p === 55) continue; // rare en salle : on charge avec des 45 lb
     while (side >= p - 1e-9 && plates.length < 12) {
       side -= p;
       plates.push(p);

@@ -11,6 +11,7 @@ import { Page } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
 import { estimateKcal } from '@/lib/calories';
@@ -28,6 +29,7 @@ const MAX_MINUTES = 180;
 export default function WorkoutSummaryScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const weightText = useWeight();
   const router = useRouter();
   const lang = i18n.language;
   const userId = useAuth().session?.user.id;
@@ -64,7 +66,7 @@ export default function WorkoutSummaryScreen() {
   const ms = new Date(summary.endedAt).getTime() - new Date(summary.startedAt).getTime();
   const minutes = Math.min(MAX_MINUTES, ms / 60000);
   const kcal = weight ? estimateKcal(weight, minutes) : null;
-  const volume = `${formatNumber(Math.round(summary.volume), lang)} kg`;
+  const volume = weightText.total(summary.volume);
   const duration = formatElapsed(ms);
   const name = (r: { names: { fr: string; en: string } }) => (lang.startsWith('fr') ? r.names.fr : r.names.en);
   const date = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(summary.startedAt));
@@ -84,7 +86,7 @@ export default function WorkoutSummaryScreen() {
             ? { value: `≈ ${formatNumber(kcal, lang)}`, label: t('summary.kcal') }
             : { value: String(summary.records.length), label: t('workout.records') },
         ],
-        records: summary.records.map((r) => `${name(r)}, ${t('summary.e1rm', { value: formatNumber(r.e1rm, lang) })}`),
+        records: summary.records.map((r) => `${name(r)}, ${t('summary.e1rm', { value: weightText.text(r.e1rm, 1) })}`),
         recordsTitle: t('summary.records'),
         footer: t('summary.footer'),
         colors: { bg: theme.bg, primary: theme.primary, ink: theme.ink, ink2: theme.ink2, tile: theme.surface },
@@ -117,7 +119,7 @@ export default function WorkoutSummaryScreen() {
                 key={i}
                 leading={<Ionicons name="trophy" size={18} color={theme.record} />}
                 label={name(r)}
-                value={t('summary.e1rm', { value: formatNumber(r.e1rm, lang) })}
+                value={t('summary.e1rm', { value: weightText.text(r.e1rm, 1) })}
                 valueTone="record"
               />
             ))}

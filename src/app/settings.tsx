@@ -8,9 +8,10 @@ import { useTheme } from '@/hooks/use-theme';
 import { supportedLanguages, type Language } from '@/i18n';
 import { useAuth } from '@/lib/auth-context';
 import { usePrefs } from '@/lib/prefs';
-import { setLanguage } from '@/lib/profile';
+import { setLanguage, setWeightUnit } from '@/lib/profile';
+import { WEIGHT_UNITS } from '@/lib/units';
 
-/** Réglages de l'app : langue, propositions avant et après la séance. */
+/** Réglages de l'app : langue, unité de poids, propositions avant et après la séance. */
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -18,6 +19,7 @@ export default function SettingsScreen() {
   const userId = useAuth().session?.user.id;
   const warmup = usePrefs((s) => s.warmupPrompt);
   const stretch = usePrefs((s) => s.stretchPrompt);
+  const unit = usePrefs((s) => s.weightUnit);
   const lang: Language = i18n.language.startsWith('fr') ? 'fr' : 'en';
 
   return (
@@ -31,6 +33,19 @@ export default function SettingsScreen() {
             label={t(`profile.languages.${l}`)}
             trailing={lang === l ? <Ionicons name="checkmark" size={22} color={theme.accentText} /> : null}
             onPress={() => void setLanguage(userId, l)}
+          />
+        ))}
+      </Rows>
+
+      <Rows title={t('settings.unit')}>
+        {WEIGHT_UNITS.map((u) => (
+          <Row
+            key={u}
+            role="radio"
+            checked={unit === u}
+            label={t(`settings.units.${u}`)}
+            trailing={unit === u ? <Ionicons name="checkmark" size={22} color={theme.accentText} /> : null}
+            onPress={() => void setWeightUnit(userId, u)}
           />
         ))}
       </Rows>

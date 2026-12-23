@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import type { WeightUnit } from '@/lib/units';
 import type { PlateSize } from '@/lib/workout-math';
 
 /**
@@ -19,14 +20,27 @@ import type { PlateSize } from '@/lib/workout-math';
  * `t` : épaisseur du disque à l'écran. Toutes font HEIGHT de haut, l'axe de la barre au milieu.
  */
 const FORESHORTEN = Math.cos((24 * Math.PI) / 180);
-const LOOK: Record<PlateSize, { on: number; off: number; w: number; t: number }> = {
-  25: { on: require('@/assets/images/barbell/plate-25.webp'), off: require('@/assets/images/barbell/ghost-25.webp'), w: 66, t: 18 },
-  20: { on: require('@/assets/images/barbell/plate-20.webp'), off: require('@/assets/images/barbell/ghost-20.webp'), w: 66, t: 16 },
-  15: { on: require('@/assets/images/barbell/plate-15.webp'), off: require('@/assets/images/barbell/ghost-15.webp'), w: 60, t: 15 },
-  10: { on: require('@/assets/images/barbell/plate-10.webp'), off: require('@/assets/images/barbell/ghost-10.webp'), w: 52, t: 13 },
-  5: { on: require('@/assets/images/barbell/plate-5.webp'), off: require('@/assets/images/barbell/ghost-5.webp'), w: 40, t: 10 },
-  2.5: { on: require('@/assets/images/barbell/plate-2_5.webp'), off: require('@/assets/images/barbell/ghost-2_5.webp'), w: 32, t: 8 },
-  1.25: { on: require('@/assets/images/barbell/plate-1_25.webp'), off: require('@/assets/images/barbell/ghost-1_25.webp'), w: 28, t: 7 },
+type Look = { on: number; off: number; w: number; t: number };
+const LOOK: Record<WeightUnit, Partial<Record<PlateSize, Look>>> = {
+  kg: {
+    25: { on: require('@/assets/images/barbell/plate-25.webp'), off: require('@/assets/images/barbell/ghost-25.webp'), w: 66, t: 18 },
+    20: { on: require('@/assets/images/barbell/plate-20.webp'), off: require('@/assets/images/barbell/ghost-20.webp'), w: 66, t: 16 },
+    15: { on: require('@/assets/images/barbell/plate-15.webp'), off: require('@/assets/images/barbell/ghost-15.webp'), w: 60, t: 15 },
+    10: { on: require('@/assets/images/barbell/plate-10.webp'), off: require('@/assets/images/barbell/ghost-10.webp'), w: 52, t: 13 },
+    5: { on: require('@/assets/images/barbell/plate-5.webp'), off: require('@/assets/images/barbell/ghost-5.webp'), w: 40, t: 10 },
+    2.5: { on: require('@/assets/images/barbell/plate-2_5.webp'), off: require('@/assets/images/barbell/ghost-2_5.webp'), w: 32, t: 8 },
+    1.25: { on: require('@/assets/images/barbell/plate-1_25.webp'), off: require('@/assets/images/barbell/ghost-1_25.webp'), w: 28, t: 7 },
+  },
+  lb: {
+    55: { on: require('@/assets/images/barbell/plate-lb-55.webp'), off: require('@/assets/images/barbell/ghost-lb-55.webp'), w: 66, t: 18 },
+    45: { on: require('@/assets/images/barbell/plate-lb-45.webp'), off: require('@/assets/images/barbell/ghost-lb-45.webp'), w: 66, t: 16 },
+    35: { on: require('@/assets/images/barbell/plate-lb-35.webp'), off: require('@/assets/images/barbell/ghost-lb-35.webp'), w: 60, t: 15 },
+    25: { on: require('@/assets/images/barbell/plate-lb-25.webp'), off: require('@/assets/images/barbell/ghost-lb-25.webp'), w: 52, t: 13 },
+    10: { on: require('@/assets/images/barbell/plate-lb-10.webp'), off: require('@/assets/images/barbell/ghost-lb-10.webp'), w: 40, t: 10 },
+    5: { on: require('@/assets/images/barbell/plate-lb-5.webp'), off: require('@/assets/images/barbell/ghost-lb-5.webp'), w: 32, t: 8 },
+    // le plus petit disque n'a pas de chiffre : même image que 1,25 kg
+    2.5: { on: require('@/assets/images/barbell/plate-1_25.webp'), off: require('@/assets/images/barbell/ghost-1_25.webp'), w: 28, t: 7 },
+  },
 };
 const BAR = require('@/assets/images/barbell/bar.webp');
 
@@ -45,27 +59,32 @@ type Props = {
   plates: PlateSize[];
   /** disques à venir, éteints */
   ghosts?: PlateSize[];
+  /** disques en kg ou en livres */
+  unit: WeightUnit;
   /** 1 = pleine taille (accueil) */
   scale?: number;
   label?: string;
 };
 
-type Slot = { key: string; kg: PlateSize; on: boolean; at: number; leaving: boolean };
+type Slot = { key: string; look: Look; on: boolean; at: number; leaving: boolean };
 
 /** Place de chaque disque sur le manchon. Une barre très chargée serre ses disques. */
-function layout(plates: PlateSize[], ghosts: PlateSize[]): Slot[] {
-  const all = [...plates.map((kg) => ({ kg, on: true })), ...ghosts.map((kg) => ({ kg, on: false }))];
-  const need = all.reduce((sum, p) => sum + LOOK[p.kg].t * FORESHORTEN + 1, 0);
+function layout(plates: PlateSize[], ghosts: PlateSize[], unit: WeightUnit): Slot[] {
+  const all = [...plates.map((size) => ({ size, on: true })), ...ghosts.map((size) => ({ size, on: false }))].flatMap((p) => {
+    const look = LOOK[unit][p.size];
+    return look ? [{ ...p, look }] : [];
+  });
+  const need = all.reduce((sum, p) => sum + p.look.t * FORESHORTEN + 1, 0);
   const squeeze = need > SLEEVE ? SLEEVE / need : 1;
   const seen = new Map<PlateSize, number>();
   let offset = START;
-  return all.map(({ kg, on }) => {
-    const t = LOOK[kg].t * FORESHORTEN;
-    const rank = seen.get(kg) ?? 0;
-    seen.set(kg, rank + 1);
+  return all.map(({ size, look, on }) => {
+    const t = look.t * FORESHORTEN;
+    const rank = seen.get(size) ?? 0;
+    seen.set(size, rank + 1);
     const at = offset + (t * squeeze) / 2;
     offset += (t + 1) * squeeze;
-    return { key: `${kg}-${rank}`, kg, on, at, leaving: false };
+    return { key: `${size}${unit}-${rank}`, look, on, at, leaving: false };
   });
 }
 
@@ -74,10 +93,10 @@ function layout(plates: PlateSize[], ghosts: PlateSize[]): Slot[] {
  * pendant une série, les disques à mettre pour la charge notée. Un disque ajouté arrive en glissant sur la barre,
  * un disque enlevé repart par le bout.
  */
-export function Barbell({ plates, ghosts = [], scale = 1, label }: Props) {
+export function Barbell({ plates, ghosts = [], unit, scale = 1, label }: Props) {
   const { width } = useWindowDimensions();
   const k = scale * Math.min(1, width / 372); // petit écran : la barre entière reste visible
-  const slots = layout(plates, ghosts);
+  const slots = layout(plates, ghosts, unit);
   const wanted = slots.map((s) => `${s.key}${s.on ? '+' : ''}`).join();
 
   // les disques enlevés restent le temps de sortir de la barre
@@ -134,7 +153,7 @@ export function Barbell({ plates, ghosts = [], scale = 1, label }: Props) {
 
 /** Un disque, puis la partie de la barre qui en ressort : elle passe devant lui. */
 function Plate({ slot, side, k, delay }: { slot: Slot; side: -1 | 1; k: number; delay: number }) {
-  const look = LOOK[slot.kg];
+  const { look } = slot;
   const x = useSharedValue(slot.at + TRAVEL);
   const seen = useSharedValue(0);
   const lit = useSharedValue(1);

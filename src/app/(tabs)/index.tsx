@@ -27,7 +27,7 @@ import { lastDone, nextRoutine } from '@/lib/next-routine';
 import { usePrefs } from '@/lib/prefs';
 import { useProfile } from '@/lib/profile';
 import { useRoutines, useUserRoutines, type Routine } from '@/lib/routines';
-import { PLATE_SIZES } from '@/lib/workout-math';
+import { PLATES } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 import { zoneOf } from '@/lib/zones';
 
@@ -49,6 +49,7 @@ export default function TodayScreen() {
   const routines = useUserRoutines(userId);
   const routinesStatus = useRoutines((s) => s.status);
   const goal = usePrefs((s) => s.weeklyGoal);
+  const unit = usePrefs((s) => s.weightUnit);
   const name = useProfile((s) => (s.userId === userId ? s.displayName : ''));
   const avatarUrl = useProfile((s) => (s.userId === userId ? s.avatarUrl : null));
   const { start, startEmpty, sheet } = useStartRoutine();
@@ -78,8 +79,9 @@ export default function TodayScreen() {
 
   const date = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(now));
   const caption = done >= goal ? t('today.weekDone', { count: done }) : t('today.week', { count: done, goal });
-  const loaded = Math.min(done, PLATE_SIZES.length);
-  const total = Math.max(loaded, Math.min(goal, PLATE_SIZES.length));
+  const plates = PLATES[unit];
+  const loaded = Math.min(done, plates.length);
+  const total = Math.max(loaded, Math.min(goal, plates.length));
 
   return (
     <>
@@ -102,7 +104,7 @@ export default function TodayScreen() {
           accessibilityLabel={caption}
           accessibilityHint={t('today.goalHint')}
           style={styles.week}>
-          <Barbell plates={PLATE_SIZES.slice(0, loaded)} ghosts={PLATE_SIZES.slice(loaded, total)} />
+          <Barbell plates={plates.slice(0, loaded)} ghosts={plates.slice(loaded, total)} unit={unit} />
           <Text variant="label" tone={done >= goal ? 'okText' : 'ink2'} style={styles.caption}>
             {caption}
           </Text>

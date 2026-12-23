@@ -207,7 +207,7 @@ export function applyTechnique<S extends SetLike>(
   const scaled = (factor: number): Values => {
     if (!weight) return lastWork?.values.weight === '0' ? { weight: '0' } : {};
     const step = weightStep(ex.equipment);
-    return { weight: String(Math.max(step, Math.round((weight * factor) / step) * step)) };
+    return { weight: String(Math.round(Math.max(step, Math.round((weight * factor) / step) * step) * 100) / 100) };
   };
 
   if (id === 'drop' && !ex.sets.some((s) => s.type === 'drop'))

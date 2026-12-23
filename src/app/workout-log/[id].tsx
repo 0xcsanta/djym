@@ -11,6 +11,7 @@ import { SupersetFrame } from '@/components/workout/superset-frame';
 import { PagePadding, Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { exerciseName, useExerciseLibrary, type Tracking } from '@/lib/exercises';
 import {
   deleteWorkout,
@@ -30,6 +31,7 @@ export default function WorkoutLogScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const weight = useWeight();
   const router = useRouter();
   const library = useExerciseLibrary((s) => s.exercises);
   const [workout, setWorkout] = useState<LoggedWorkout | null | 'missing'>(null);
@@ -74,7 +76,7 @@ export default function WorkoutLogScreen() {
   const setText = (s: LoggedSet, tracking: Tracking) => {
     switch (tracking) {
       case 'weight_reps':
-        return `${fmt(s.weight_kg ?? 0)} kg × ${s.reps ?? 0}`;
+        return `${weight.text(s.weight_kg ?? 0)} × ${s.reps ?? 0}`;
       case 'reps':
         return t('report.reps', { count: s.reps ?? 0 });
       case 'duration':
@@ -109,7 +111,7 @@ export default function WorkoutLogScreen() {
   );
   const facts = [
     t('today.sets', { count: workoutSets(workout) }),
-    `${formatNumber(Math.round(workoutVolume(workout)), lang)} kg`,
+    weight.total(workoutVolume(workout)),
     formatMinutes(workoutMinutes(workout)),
   ].join(', ');
 

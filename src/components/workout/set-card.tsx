@@ -1,18 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import { NumberInput } from '@/components/ui/number-input';
 import { Text } from '@/components/ui/text';
 import { Barbell } from '@/components/workout/barbell';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { primeBeep } from '@/lib/beep';
-import { formatNumber, parseNumber, platesPerSide } from '@/lib/workout-math';
+import { toUnit } from '@/lib/units';
+import { BAR_WEIGHT, formatNumber, parseNumber, platesPerSide } from '@/lib/workout-math';
 import { FIELDS, isComplete, useWorkout, type Field, type Values, type WorkoutExercise, type WorkoutSet } from '@/lib/workout-store';
-
-const BAR = 20;
 
 type Props = {
   exercise: WorkoutExercise;
@@ -31,15 +32,18 @@ type Props = {
 export function SetCard({ exercise, set, title, previous, onOptions, onValidated, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const { unit, number } = useWeight();
   const { setValue, toggleDone } = useWorkout.getState();
   const [missing, setMissing] = useState(false);
   const [focused, setFocused] = useState<Field | null>(null);
   const fields = FIELDS[exercise.tracking];
-  const weight = parseNumber(set.values.weight) ?? parseNumber(previous.weight);
-  const plates = exercise.equipment === 'barbell' && weight !== null && weight >= BAR ? platesPerSide(weight) : null;
+  const kg = parseNumber(set.values.weight) ?? parseNumber(previous.weight);
+  const load = kg === null ? 0 : toUnit(kg, unit);
+  const plates = exercise.equipment === 'barbell' && load >= BAR_WEIGHT[unit] ? platesPerSide(load, unit) : null;
+  const fieldName = (f: Field) => (f === 'weight' ? unit : t(`workout.fields.${f}`));
   const platesText = plates
     ? plates.length
-      ? t('workout.plates', { plates: plates.map((p) => formatNumber(p, i18n.language)).join(' + ') })
+      ? t('workout.plates', { plates: plates.map((p) => formatNumber(p, i18n.language)).join(' + '), unit })
       : t('workout.platesNone')
     : undefined;
 
@@ -65,7 +69,7 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
 
       {plates ? (
         <View style={styles.bar}>
-          <Barbell plates={plates} scale={0.62} />
+          <Barbell plates={plates} unit={unit} scale={0.62} />
           <Text variant="caption" tone="ink2" style={styles.center}>
             {platesText}
           </Text>
@@ -78,23 +82,22 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
           const empty = missing && !parseNumber(set.values[f]) && !previous[f];
           return (
             <View key={f} style={[styles.field, { backgroundColor: theme.bg, borderColor: empty ? theme.danger : focused === f ? theme.primary : 'transparent' }]}>
-              <TextInput
-                // les valeurs remplies par l'app ont un point : on montre la virgule du français
-                value={i18n.language.startsWith('fr') ? (set.values[f] ?? '').replace('.', ',') : (set.values[f] ?? '')}
-                onChangeText={(v) => setValue(exercise.id, set.id, f, v.replace(/[^0-9.,]/g, ''))}
-                placeholder={previous[f] ? formatNumber(Number(previous[f]), i18n.language) : '0'}
+              <NumberInput
+                key={set.id}
+                value={set.values[f]}
+                onChange={(v) => setValue(exercise.id, set.id, f, v)}
+                unit={f === 'weight' ? unit : undefined}
+                whole={whole}
+                placeholder={!previous[f] ? '0' : f === 'weight' ? number(Number(previous[f])) : formatNumber(Number(previous[f]), i18n.language)}
                 placeholderTextColor={theme.ink2}
-                keyboardType={whole ? 'number-pad' : 'decimal-pad'}
-                inputMode={whole ? 'numeric' : 'decimal'}
                 selectTextOnFocus
                 onFocus={() => setFocused(f)}
                 onBlur={() => setFocused((x) => (x === f ? null : x))}
-                maxLength={7}
-                accessibilityLabel={`${title}, ${t(`workout.fields.${f}`)}`}
+                accessibilityLabel={`${title}, ${fieldName(f)}`}
                 style={[styles.input, { color: theme.ink }]}
               />
               <Text tone="ink2" pointerEvents="none">
-                {t(`workout.fields.${f}`).toLowerCase()}
+                {fieldName(f).toLowerCase()}
               </Text>
             </View>
           );

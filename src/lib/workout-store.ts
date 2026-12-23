@@ -584,7 +584,7 @@ export const useWorkout = create<WorkoutState>()(
                 if (s.done || s.type === 'warmup' || (parseNumber(s.values.reps) ?? 0) >= 50) return s;
                 if (s.type === 'drop') {
                   // dégressive : 20 % de moins à chaque baisse
-                  dropWeight = Math.max(step, Math.round((dropWeight * 0.8) / step) * step);
+                  dropWeight = round(Math.max(step, Math.round((dropWeight * 0.8) / step) * step), 2);
                   return { ...s, values: { ...s.values, weight: String(dropWeight) } };
                 }
                 return { ...s, values: { ...s.values, weight: String(weight), reps: String(reps) } };

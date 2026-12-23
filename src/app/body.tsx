@@ -15,9 +15,11 @@ import { Text } from '@/components/ui/text';
 import { Fonts, PagePadding, Radius, Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { addMeasurement, deleteMeasurement, fetchMeasurements, MEASURE_FIELDS, type Measurement, type MeasureField } from '@/lib/body';
+import { fromUnit, toUnit } from '@/lib/units';
 import { formatNumber, parseNumber } from '@/lib/workout-math';
 
 const PAGE = 8;
@@ -39,6 +41,7 @@ function isoDay(d: Date): string {
 export default function BodyScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const weight = useWeight();
   const back = useBack('/progress');
   const userId = useAuth().session?.user.id;
   const account = useUserAccount(userId);
@@ -72,7 +75,7 @@ export default function BodyScreen() {
   );
 
   const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
-  const unit = (f: MeasureField) => (f === 'weight_kg' ? 'kg' : f === 'body_fat_pct' ? '%' : 'cm');
+  const show = (f: MeasureField, v: number) => (f === 'weight_kg' ? weight.text(v, 1) : `${formatNumber(v, lang, 1)} ${f === 'body_fat_pct' ? '%' : 'cm'}`);
 
   const remove = async (m: Measurement) => {
     setMenuFor(null);
@@ -81,7 +84,7 @@ export default function BodyScreen() {
 
   const latest = points[points.length - 1];
   const first = points[0];
-  const diff = latest && points.length > 1 ? Math.round((latest.value - first.value) * 10) / 10 : null;
+  const diff = latest && points.length > 1 ? Math.round((latest.value - first.value) * 100) / 100 : null;
   const shortDate = (d: Date) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(d);
 
   return (
@@ -109,19 +112,25 @@ export default function BodyScreen() {
             {latest ? (
               <View>
                 <Text variant="hero">
-                  {formatNumber(latest.value, lang, 1)} {unit(current)}
+                  {show(current, latest.value)}
                 </Text>
                 <Text tone="ink2">
                   {diff === null
                     ? shortDate(latest.date)
                     : t('body.since', {
-                        change: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${formatNumber(Math.abs(diff), lang, 1)} ${unit(current)}`,
+                        change: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${show(current, Math.abs(diff))}`,
                         date: shortDate(first.date),
                       })}
                 </Text>
               </View>
             ) : null}
-            {points.length >= 2 ? <ProgressChart points={points} lang={lang} label={t(`body.fields.${current}`)} /> : null}
+            {points.length >= 2 ? (
+              <ProgressChart
+                points={current === 'weight_kg' ? points.map((p) => ({ ...p, value: toUnit(p.value, weight.unit) })) : points}
+                lang={lang}
+                label={t(`body.fields.${current}`, { unit: weight.unit })}
+              />
+            ) : null}
 
             <Rows title={t('body.history')}>
               {items.slice(0, shown).map((m) => (
@@ -129,7 +138,7 @@ export default function BodyScreen() {
                   key={m.id}
                   label={dateFmt.format(new Date(`${m.measured_on}T12:00:00`))}
                   hint={MEASURE_FIELDS.filter((f) => m[f] !== null)
-                    .map((f) => `${t(`body.short.${f}`)} ${formatNumber(m[f] as number, lang, 1)} ${unit(f)}`)
+                    .map((f) => `${t(`body.short.${f}`)} ${show(f, m[f] as number)}`)
                     .join(', ')}
                   trailing={<Ionicons name="ellipsis-horizontal" size={20} color={theme.ink2} />}
                   onPress={() => setMenuFor(m)}
@@ -164,6 +173,7 @@ export default function BodyScreen() {
 function AddSheet({ userId, onClose, onAdded }: { userId: string; onClose: () => void; onAdded: (m: Measurement) => void }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const { unit, number } = useWeight();
   const [day, setDay] = useState(() => new Date());
   const [values, setValues] = useState<Partial<Record<MeasureField, string>>>({});
   const [error, setError] = useState<string | null>(null);
@@ -180,17 +190,19 @@ function AddSheet({ userId, onClose, onAdded }: { userId: string; onClose: () =>
   const save = async () => {
     const parsed: Partial<Record<MeasureField, number | null>> = {};
     for (const f of MEASURE_FIELDS) {
-      const v = parseNumber(values[f]);
-      if (v === null) {
+      const typed = parseNumber(values[f]);
+      if (typed === null) {
         parsed[f] = null;
         continue;
       }
+      const inPounds = f === 'weight_kg' && unit === 'lb';
+      const v = inPounds ? fromUnit(typed, unit) : Math.round(typed * 10) / 10;
       const [lo, hi] = LIMITS[f];
       if (v < lo || v > hi) {
-        setError(`${t(`body.fields.${f}`)} : ${lo}–${hi}`);
+        setError(`${t(`body.fields.${f}`, { unit })} : ${inPounds ? `${number(lo, 0)}–${number(hi, 0)}` : `${lo}–${hi}`}`);
         return;
       }
-      parsed[f] = Math.round(v * 10) / 10;
+      parsed[f] = v;
     }
     if (MEASURE_FIELDS.every((f) => parsed[f] === null)) {
       setError(t('body.needOne'));
@@ -228,7 +240,7 @@ function AddSheet({ userId, onClose, onAdded }: { userId: string; onClose: () =>
         {MEASURE_FIELDS.map((f) => (
           <View key={f} style={styles.fieldRow}>
             <Text variant="label" style={styles.flex}>
-              {t(`body.fields.${f}`)}
+              {t(`body.fields.${f}`, { unit })}
             </Text>
             <TextInput
               value={values[f] ?? ''}
@@ -237,7 +249,7 @@ function AddSheet({ userId, onClose, onAdded }: { userId: string; onClose: () =>
               placeholderTextColor={theme.ink2}
               keyboardType="decimal-pad"
               inputMode="decimal"
-              accessibilityLabel={t(`body.fields.${f}`)}
+              accessibilityLabel={t(`body.fields.${f}`, { unit })}
               style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
             />
           </View>

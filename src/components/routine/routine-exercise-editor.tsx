@@ -9,10 +9,12 @@ import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
 import { IconButton } from '@/components/ui/page';
+import { NumberInput } from '@/components/ui/number-input';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { exerciseName, mediaUrls, useLibraryExercise, type Tracking } from '@/lib/exercises';
 import { MAX_ROUTINE_SETS, ROUTINE_FIELDS } from '@/lib/routines';
 import { applyTechnique, techniquesFor, type Partner } from '@/lib/techniques';
@@ -78,9 +80,11 @@ export function RoutineExerciseEditor({
 }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const { unit } = useWeight();
   const lib = useLibraryExercise(exercise.exerciseId);
   const tracking: Tracking = lib?.tracking ?? 'weight_reps';
   const fields = ROUTINE_FIELDS[tracking];
+  const fieldName = (f: Field) => (f === 'weight' ? unit : t(`workout.fields.${f}`));
   const name = lib ? exerciseName(lib, i18n.language) : t('routines.unknownExercise');
   const media = mediaUrls(lib);
   const marks = useMorphoMarks();
@@ -152,7 +156,7 @@ export function RoutineExerciseEditor({
             <View style={styles.setCell} />
             {fields.map((f) => (
               <Text key={f} variant="caption" tone="ink2" style={styles.headField}>
-                {t(`workout.fields.${f}`)}
+                {fieldName(f)}
               </Text>
             ))}
           </View>
@@ -178,19 +182,16 @@ export function RoutineExerciseEditor({
                 </Text>
               </Pressable>
               {fields.map((f: Field) => (
-                <TextInput
+                <NumberInput
                   key={f}
-                  value={s.values[f] ?? ''}
-                  onChangeText={(v) =>
-                    updateSet(s.key, (x) => ({ ...x, values: { ...x.values, [f]: v.replace(/[^0-9.,]/g, '').slice(0, 7) } }))
-                  }
+                  value={s.values[f]}
+                  onChange={(v) => updateSet(s.key, (x) => ({ ...x, values: { ...x.values, [f]: v } }))}
+                  unit={f === 'weight' ? unit : undefined}
+                  whole={f === 'reps' || f === 'seconds'}
                   placeholder="–"
                   placeholderTextColor={theme.ink2}
-                  keyboardType={f === 'reps' || f === 'seconds' ? 'number-pad' : 'decimal-pad'}
-                  inputMode={f === 'reps' || f === 'seconds' ? 'numeric' : 'decimal'}
                   selectTextOnFocus
-                  maxLength={7}
-                  accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${t(`workout.fields.${f}`)}`}
+                  accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${fieldName(f)}`}
                   style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
                 />
               ))}

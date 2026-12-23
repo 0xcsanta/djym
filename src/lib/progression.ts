@@ -3,6 +3,8 @@
  * On reste dans une fourchette de répétitions ; quand toutes les séries de travail atteignent
  * le haut de la fourchette, on ajoute un petit poids et on repart du bas de la fourchette.
  */
+import { currentUnit, fromUnit, LB, toUnit, type WeightUnit } from '@/lib/units';
+import { BAR_WEIGHT } from '@/lib/workout-math';
 import type { HistorySet } from '@/lib/workout-store';
 
 export type TrainingGoal = 'strength' | 'hypertrophy' | 'endurance';
@@ -15,8 +17,9 @@ export const GOAL_RANGES: Record<TrainingGoal, [number, number]> = {
   endurance: [15, 20],
 };
 
-/** Plus petit écart de charge disponible selon le matériel, en kg. */
-export function weightStep(equipment: string): number {
+/** Plus petit écart de charge disponible selon le matériel, en kg. En livres, tout va de 5 en 5. */
+export function weightStep(equipment: string, unit: WeightUnit = currentUnit()): number {
+  if (unit === 'lb') return 5 * LB;
   switch (equipment) {
     case 'dumbbell':
       return 2;
@@ -52,7 +55,7 @@ export type Suggestion = {
  * Prochaine cible d'après la dernière séance de l'exercice.
  * Renvoie null s'il n'y a pas de séance précédente avec charge et répétitions.
  */
-export function suggestNext(lastSets: HistorySet[], range: [number, number], equipment: string): Suggestion | null {
+export function suggestNext(lastSets: HistorySet[], range: [number, number], equipment: string, unit: WeightUnit): Suggestion | null {
   const working = lastSets.filter(
     (s) => s.set_type !== 'warmup' && s.weight_kg !== null && s.reps !== null && Number(s.reps) > 0,
   );
@@ -62,8 +65,11 @@ export function suggestNext(lastSets: HistorySet[], range: [number, number], equ
   const [low, high] = range;
 
   if (atTop.every((r) => r >= high)) {
-    const step = top === 0 ? 0 : weightStep(equipment);
-    return { weight: round(top + step), reps: low, kind: step ? 'increase' : 'reps', delta: step };
+    const step = top === 0 ? 0 : weightStep(equipment, unit);
+    // une charge notée dans l'autre unité ne tombe pas juste (61,23 kg, 176,4 lb) : on repart sur une charge qui existe
+    const next = toUnit(top + step, unit);
+    const weight = round(next % 0.25 === 0 || !step ? top + step : fromUnit(Math.round(next / 2.5) * 2.5, unit));
+    return { weight, reps: low, kind: step ? 'increase' : 'reps', delta: round(weight - top) };
   }
   const worst = Math.min(...atTop);
   if (worst < low) return { weight: top, reps: low, kind: 'hold', delta: 0 };
@@ -77,7 +83,7 @@ export const DELOAD_FACTOR = 0.85;
  * Cible de la semaine de décharge : environ 85 % de la dernière charge de travail, mêmes répétitions,
  * arrondie au matériel. Le delta (négatif) indique la baisse en kg.
  */
-export function deloadTarget(lastSets: HistorySet[], equipment: string): Suggestion | null {
+export function deloadTarget(lastSets: HistorySet[], equipment: string, unit: WeightUnit): Suggestion | null {
   const working = lastSets.filter(
     (s) => s.set_type !== 'warmup' && s.weight_kg !== null && s.reps !== null && Number(s.reps) > 0,
   );
@@ -85,7 +91,7 @@ export function deloadTarget(lastSets: HistorySet[], equipment: string): Suggest
   const top = Math.max(...working.map((s) => Number(s.weight_kg)));
   const reps = Math.max(...working.filter((s) => Number(s.weight_kg) === top).map((s) => Number(s.reps)));
   if (top <= 0) return { weight: 0, reps, kind: 'deload', delta: 0 };
-  const step = weightStep(equipment);
+  const step = weightStep(equipment, unit);
   const weight = Math.max(step, Math.round((top * DELOAD_FACTOR) / step) * step);
   return { weight: round(Math.min(weight, top)), reps, kind: 'deload', delta: round(Math.min(weight, top) - top) };
 }
@@ -94,12 +100,12 @@ export type WarmupSet = { weight: number; reps: number };
 
 /**
  * Séries d'échauffement avant une charge de travail : 40 % × 8, 60 % × 5, 80 % × 3,
- * arrondies au matériel. À la barre, on commence par la barre seule (20 kg).
+ * arrondies au matériel. À la barre, on commence par la barre seule (20 kg ou 45 lb).
  */
-export function warmupSets(workWeight: number, equipment: string): WarmupSet[] {
+export function warmupSets(workWeight: number, equipment: string, unit: WeightUnit): WarmupSet[] {
   if (workWeight <= 0) return [];
-  const step = weightStep(equipment);
-  const bar = equipment === 'barbell' ? 20 : 0;
+  const step = weightStep(equipment, unit);
+  const bar = equipment === 'barbell' ? fromUnit(BAR_WEIGHT[unit], unit) : 0;
   const steps: [number, number][] = [
     [0.4, 8],
     [0.6, 5],
@@ -108,9 +114,9 @@ export function warmupSets(workWeight: number, equipment: string): WarmupSet[] {
   const out: WarmupSet[] = [];
   if (bar && workWeight > bar + step) out.push({ weight: bar, reps: 10 });
   for (const [pct, reps] of steps) {
-    const w = Math.max(bar, Math.round((workWeight * pct) / step) * step);
+    const w = round(Math.max(bar, Math.round((workWeight * pct) / step) * step));
     const last = out[out.length - 1]?.weight ?? 0;
-    if (w > last && w < workWeight) out.push({ weight: round(w), reps });
+    if (w > last && w < workWeight) out.push({ weight: w, reps });
   }
   return out;
 }

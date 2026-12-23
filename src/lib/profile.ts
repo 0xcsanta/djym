@@ -14,6 +14,7 @@ import { fetchAllWorkouts } from '@/lib/feed';
 import { fetchMeasurements } from '@/lib/body';
 import { usePrefs } from '@/lib/prefs';
 import { supabase } from '@/lib/supabase';
+import { currentUnit, type WeightUnit } from '@/lib/units';
 
 type ProfileState = {
   userId: string | null;
@@ -50,10 +51,13 @@ export const useProfile = create<ProfileState>()(
           set({ userId, displayName: '', avatarPath: null, avatarUrl: null, avatarExpires: 0 });
         const { data } = await supabase
           .from('profiles')
-          .select('display_name, avatar_path')
+          .select('display_name, avatar_path, weight_unit')
           .eq('id', userId)
           .maybeSingle();
         if (!data) return;
+        const { unitPendingFor, weightUnit } = usePrefs.getState();
+        if (unitPendingFor === userId) void setWeightUnit(userId, weightUnit);
+        else usePrefs.setState({ weightUnit: data.weight_unit === 'lb' ? 'lb' : 'kg' });
         const path: string | null = data.avatar_path ?? null;
         set({ displayName: data.display_name ?? '' });
         if (!path) {
@@ -163,6 +167,14 @@ export async function setLanguage(userId: string | undefined, lang: Language) {
   if (userId) await supabase.from('profiles').update({ language: lang }).eq('id', userId);
 }
 
+/** Change l'unité des poids, sur l'appareil puis dans le profil. Hors ligne, l'envoi est repris au prochain chargement du profil. */
+export async function setWeightUnit(userId: string | undefined, unit: WeightUnit) {
+  usePrefs.setState({ weightUnit: unit, unitPendingFor: userId ?? null });
+  if (!userId) return;
+  const { error } = await supabase.from('profiles').update({ weight_unit: unit }).eq('id', userId);
+  if (!error && currentUnit() === unit) usePrefs.setState({ unitPendingFor: null });
+}
+
 export type ProfileStats = { workouts: number; volumeKg: number; minutes: number; firstWorkout: string | null };
 
 export async function fetchProfileStats(): Promise<ProfileStats | null> {
@@ -259,7 +271,7 @@ export async function exportData(): Promise<boolean> {
     supabase
       .from('profiles')
       .select(
-        'display_name, language, training_goal, experience, days_per_week, equipment, sex, birth_year, height_cm, ' +
+        'display_name, language, weight_unit, training_goal, experience, days_per_week, equipment, sex, birth_year, height_cm, ' +
           'health_consent_at, terms_accepted_at, reminders_enabled, reminder_time',
       )
       .maybeSingle(),

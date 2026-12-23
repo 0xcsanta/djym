@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { useAuth } from '@/lib/auth-context';
 import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
 import { addDays, fetchAllWorkouts, formatMinutes, type LoggedWorkout } from '@/lib/feed';
@@ -32,6 +33,7 @@ const STABLE = 0.01;
 export default function ReportScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const weight = useWeight();
   const router = useRouter();
   const lang = i18n.language;
   const params = useLocalSearchParams<{ kind?: string; offset?: string }>();
@@ -81,7 +83,6 @@ export default function ReportScreen() {
   };
 
   const fmt = (v: number, d = 1) => formatNumber(v, lang, d);
-  const kg = (v: number) => (v >= 10000 ? `${fmt(v / 1000)} t` : `${fmt(v, 0)} kg`);
   const date = (d: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, options).format(d);
   const nameOf = (id: string) => {
     const e = byId.get(id);
@@ -105,7 +106,7 @@ export default function ReportScreen() {
 
   /** « 80 kg × 8 », « 15 reps », « 1 min 30 »… */
   const setText = ({ measure, set }: ExerciseChange) => {
-    if (measure === 'e1rm') return `${fmt(set.weight_kg ?? 0, 2)} kg × ${set.reps ?? 0}`;
+    if (measure === 'e1rm') return `${weight.text(set.weight_kg ?? 0)} × ${set.reps ?? 0}`;
     if (measure === 'reps') return t('report.reps', { count: set.reps ?? 0 });
     if (measure === 'seconds') return seconds(set.duration_seconds ?? 0);
     return `${fmt((set.distance_m ?? 0) / 1000, 2)} km`;
@@ -113,7 +114,7 @@ export default function ReportScreen() {
   const gainText = ({ measure, value, before }: ExerciseChange) => {
     if (!before) return t('report.firstLoad');
     const d = value - before;
-    if (measure === 'e1rm') return signed(d, `${fmt(Math.max(0.1, Math.abs(d)))} kg`);
+    if (measure === 'e1rm') return signed(d, weight.text(Math.max(0.1, Math.abs(d)), 1));
     if (measure === 'reps') return signed(d, t('report.reps', { count: Math.abs(d) }));
     if (measure === 'seconds') return signed(d, seconds(Math.abs(d)));
     return signed(d, `${fmt(Math.max(0.01, Math.abs(d) / 1000), 2)} km`);
@@ -130,7 +131,7 @@ export default function ReportScreen() {
         date: label,
         stats: [
           { value: String(report.stats.workouts), label: t('home.stats.workouts') },
-          { value: kg(report.stats.volume), label: t('home.stats.volume') },
+          { value: weight.short(report.stats.volume), label: t('home.stats.volume') },
           { value: formatMinutes(report.stats.minutes), label: t('home.stats.duration') },
           { value: String(report.records.length), label: t('workout.records') },
         ],
@@ -139,7 +140,7 @@ export default function ReportScreen() {
         footer: t('summary.footer'),
         colors: { bg: theme.bg, primary: theme.primary, ink: theme.ink, ink2: theme.ink2, tile: theme.surface },
       },
-      t('report.shareText', { title, date: label, count: report.stats.workouts, volume: kg(report.stats.volume) }),
+      t('report.shareText', { title, date: label, count: report.stats.workouts, volume: weight.short(report.stats.volume) }),
     );
     setSharing(false);
   };
@@ -201,7 +202,7 @@ export default function ReportScreen() {
       <>
         <View>
           <Text variant="hero" accessibilityRole="header">
-            {byVolume ? kg(stats.volume) : t('progress.workouts', { count: stats.workouts })}
+            {byVolume ? weight.short(stats.volume) : t('progress.workouts', { count: stats.workouts })}
           </Text>
           <Text tone="ink2">
             {byVolume ? t('report.lifted') : ''}
@@ -212,7 +213,7 @@ export default function ReportScreen() {
         <Bars
           values={report.trend.map((p) => (byVolume ? p.stats.volume : p.stats.workouts))}
           labels={report.trend.map(
-            (p) => `${date(p.start, { day: 'numeric', month: 'long' })}, ${byVolume ? kg(p.stats.volume) : p.stats.workouts}`,
+            (p) => `${date(p.start, { day: 'numeric', month: 'long' })}, ${byVolume ? weight.short(p.stats.volume) : p.stats.workouts}`,
           )}
           from={date(report.trend[0].start, kind === 'month' ? { month: 'short' } : { day: 'numeric', month: 'short' })}
           to={date(period.start, kind === 'month' ? { month: 'short' } : { day: 'numeric', month: 'short' })}
@@ -229,7 +230,7 @@ export default function ReportScreen() {
             <Row
               label={t('report.biggest')}
               hint={date(new Date(biggest.workout.started_at), { weekday: 'long', day: 'numeric', month: 'long' })}
-              value={kg(biggest.volume)}
+              value={weight.short(biggest.volume)}
               valueTone="ink"
               onPress={() => router.push({ pathname: '/workout-log/[id]', params: { id: biggest.workout.id } })}
             />

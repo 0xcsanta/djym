@@ -17,6 +17,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Barbell } from '@/components/workout/barbell';
 import { MaxContentWidth, PagePadding, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { prefersPounds } from '@/i18n';
 import {
   EQUIPMENTS,
   EXPERIENCES,
@@ -33,13 +34,17 @@ import { addMeasurement } from '@/lib/body';
 import { useMorphology } from '@/lib/morphology';
 import { canAnalyzePhoto } from '@/lib/pose';
 import { usePrefs } from '@/lib/prefs';
+import { setWeightUnit } from '@/lib/profile';
 import { pick, programById } from '@/lib/programs';
 import { TRAINING_GOALS, type TrainingGoal } from '@/lib/progression';
 import { localDay } from '@/lib/supplements';
-import { parseNumber } from '@/lib/workout-math';
+import { fromUnit, WEIGHT_UNITS, type WeightUnit } from '@/lib/units';
+import { parseNumber, PLATES } from '@/lib/workout-math';
 
 type Step = 'welcome' | 'goal' | 'experience' | 'days' | 'equipment' | 'consent' | 'body' | 'morpho' | 'done';
 const DAYS = [2, 3, 4, 5, 6];
+/** poids accepté : 25 à 350 kg */
+const WEIGHT_RANGE: Record<WeightUnit, [number, number]> = { kg: [25, 350], lb: [55, 770] };
 
 /**
  * Questions de départ, juste après l'inscription (ou depuis le profil avec ?edit=1) :
@@ -84,6 +89,7 @@ export default function OnboardingScreen() {
   const [birthYear, setBirthYear] = useState(account.birthYear ? String(account.birthYear) : '');
   const [height, setHeight] = useState(account.heightCm ? String(account.heightCm) : '');
   const [weight, setWeight] = useState('');
+  const [unit, setUnit] = useState<WeightUnit>(() => (!account.onboardedAt && prefersPounds() ? 'lb' : usePrefs.getState().weightUnit));
   const [errors, setErrors] = useState<{ birthYear?: string; height?: string; weight?: string }>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -112,7 +118,8 @@ export default function OnboardingScreen() {
       const e: typeof errors = {};
       if (year !== null && (year < 1900 || year > thisYear - MIN_AGE)) e.birthYear = t('onboarding.errors.birthYear', { age: MIN_AGE });
       if (h !== null && (h < 100 || h > 250)) e.height = t('onboarding.errors.height');
-      if (w !== null && (w < 25 || w > 350)) e.weight = t('onboarding.errors.weight');
+      if (w !== null && (w < WEIGHT_RANGE[unit][0] || w > WEIGHT_RANGE[unit][1]))
+        e.weight = t('onboarding.errors.weight', { min: WEIGHT_RANGE[unit][0], max: WEIGHT_RANGE[unit][1], unit });
       setErrors(e);
       if (e.birthYear || e.height || e.weight) return;
     }
@@ -134,7 +141,7 @@ export default function OnboardingScreen() {
     if (ok && consent && withBody && w !== null) {
       await addMeasurement(userId, {
         measured_on: localDay(),
-        weight_kg: Math.round(w * 10) / 10,
+        weight_kg: unit === 'lb' ? fromUnit(w, unit) : Math.round(w * 10) / 10,
         body_fat_pct: null,
         waist_cm: null,
         chest_cm: null,
@@ -147,6 +154,7 @@ export default function OnboardingScreen() {
     if (!ok) return setSaveError(t('onboarding.errors.save'));
     usePrefs.getState().setTrainingGoal(goal);
     usePrefs.getState().setWeeklyGoal(days);
+    if (unit !== usePrefs.getState().weightUnit) void setWeightUnit(userId, unit);
     if (editing) router.back();
     // sans accord pour les données de santé, on ne propose pas l'analyse ici (elle reste dans le profil)
     else setIndex(flow.indexOf(consent ? 'morpho' : 'done'));
@@ -286,6 +294,12 @@ export default function OnboardingScreen() {
               keyboardType="number-pad"
               error={errors.birthYear}
             />
+            <Choices
+              label={t('settings.unit')}
+              items={WEIGHT_UNITS.map((u) => ({ key: u, label: t(`settings.units.${u}`) }))}
+              selected={(u) => u === unit}
+              onSelect={setUnit}
+            />
             <View style={styles.pair}>
               <View style={styles.flex}>
                 <TextField
@@ -299,8 +313,8 @@ export default function OnboardingScreen() {
               </View>
               <View style={styles.flex}>
                 <TextField
-                  label={t('onboarding.weight')}
-                  placeholder="72"
+                  label={t('onboarding.weight', { unit })}
+                  placeholder={unit === 'lb' ? '160' : '72'}
                   value={weight}
                   onChangeText={(v) => setWeight(v.slice(0, 5))}
                   keyboardType="decimal-pad"
@@ -334,7 +348,7 @@ export default function OnboardingScreen() {
       case 'done':
         return (
           <>
-            <Barbell plates={[25, 20, 15, 10]} />
+            <Barbell plates={PLATES[unit].slice(0, 4)} unit={unit} />
             <Title title={t('onboarding.doneTitle')} hint={t('onboarding.doneHint')} />
             {program ? (
               <View style={styles.program}>

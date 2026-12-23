@@ -8,8 +8,8 @@ import { Grow, PressScale } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
 import { Fonts, GymColors, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { FAMILIES, type Day, type Family, type Trend } from '@/lib/progress-stats';
-import { formatNumber } from '@/lib/workout-math';
 
 /** Partie de la page : un titre, une phrase si le titre ne suffit pas, puis le contenu. */
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -128,9 +128,10 @@ export function FamilyBars({ split }: { split: Record<Family, number> }) {
 const SPARK = { w: 84, h: 34, pad: 5 };
 
 /** Un exercice : son nom, la courbe de ses séances, sa force estimée et ce qui a changé. */
-export function TrendRow({ trend, name, lang, onPress }: { trend: Trend; name: string; lang: string; onPress: () => void }) {
+export function TrendRow({ trend, name, onPress }: { trend: Trend; name: string; onPress: () => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const weight = useWeight();
   const { values, change } = trend;
   const lo = Math.min(...values);
   const span = Math.max(...values) - lo || 1;
@@ -155,7 +156,7 @@ export function TrendRow({ trend, name, lang, onPress }: { trend: Trend; name: s
         <Circle cx={x(last)} cy={y(values[last])} r={4} fill={color} />
       </Svg>
       <View style={styles.trendValue}>
-        <Text style={styles.strong}>{formatNumber(Math.round(values[last]), lang)} kg</Text>
+        <Text style={styles.strong}>{weight.total(values[last])}</Text>
         <Text variant="caption" tone={change > 0 ? 'okText' : 'ink2'}>
           {change > 0 ? `+${change} %` : change < 0 ? `−${-change} %` : t('progress.strength.same')}
         </Text>

@@ -20,12 +20,13 @@ import { SupersetFrame } from '@/components/workout/superset-frame';
 import { MaxContentWidth, PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { cycleStatus, useUserCycle } from '@/lib/cycle';
 import { useExerciseLibrary } from '@/lib/exercises';
 import { usePrefs } from '@/lib/prefs';
 import { supersetInfo } from '@/lib/superset';
 import { firstToDo, focusAfter } from '@/lib/workout-focus';
-import { formatElapsed, formatNumber, formatTimer, parseNumber } from '@/lib/workout-math';
+import { formatElapsed, formatTimer, parseNumber } from '@/lib/workout-math';
 import { useWorkout, type ActiveWorkout as Workout } from '@/lib/workout-store';
 import { zonesOfExercises } from '@/lib/zones';
 
@@ -55,6 +56,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const now = useNow(1000);
   const { addExercises, discard, finish, loadHistory } = useWorkout.getState();
   const lang = i18n.language;
+  const weight = useWeight();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [sheet, setSheet] = useState<'finish' | 'discard' | null>(null);
   const [name, setName] = useState(workout.name);
@@ -256,7 +258,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
             {t('workout.recap', {
               count: stats.done,
               time: formatElapsed(elapsed),
-              volume: formatNumber(Math.round(stats.volume), lang),
+              volume: weight.total(stats.volume),
             })}{' '}
             {stats.total > stats.done && stats.done > 0 ? t('workout.unfinishedSets', { count: stats.total - stats.done }) : ''}
           </Text>

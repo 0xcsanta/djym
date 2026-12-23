@@ -13,6 +13,9 @@ function deviceLanguage(): Language {
   return code === 'fr' ? 'fr' : 'en';
 }
 
+/** Téléphone réglé sur les États-Unis : on propose les livres au départ. */
+export const prefersPounds = () => getLocales()[0]?.regionCode === 'US';
+
 const i18n = createInstance();
 
 void i18n.use(initReactI18next).init({

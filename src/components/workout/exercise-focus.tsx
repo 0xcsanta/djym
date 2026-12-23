@@ -13,6 +13,7 @@ import { ExerciseMenu, type MenuView } from '@/components/workout/exercise-menu'
 import { SetCard } from '@/components/workout/set-card';
 import { Fonts, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { useCycle } from '@/lib/cycle';
 import { mediaUrls, useLibraryExercise } from '@/lib/exercises';
 import { usePrefs } from '@/lib/prefs';
@@ -41,6 +42,7 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const lang = i18n.language;
+  const weight = useWeight();
   const history = useWorkout((s) => s.history[exercise.exerciseId]);
   // séries d'avant la décharge, si elle vient d'avoir lieu : la progression repart de là
   const resume = useCycle((s) => s.resume[exercise.exerciseId]);
@@ -58,14 +60,14 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
   const current = active ? (sets.find((s) => s.id === selected) ?? next) : undefined;
   const work = sets.filter((s) => s.type !== 'warmup');
   const options = sets.find((s) => s.id === optionsFor);
-  const kg = (n: number) => `${formatNumber(n, lang)} kg`;
 
   /** « 80 kg », « 8 reps »… ; les cases vides prennent la valeur de la dernière fois. */
   const parts = (values: Values, previous: Values = {}): string[] => {
     const v = (f: keyof Values) => parseNumber(values[f]) ?? parseNumber(previous[f]);
     const show = (n: number | null, unit: string) => (n === null ? '–' : `${formatNumber(n, lang)} ${unit}`);
     const reps = show(v('reps'), t('workout.fields.reps').toLowerCase());
-    if (tracking === 'weight_reps') return [show(v('weight'), 'kg'), reps];
+    const load = v('weight');
+    if (tracking === 'weight_reps') return [load === null ? '–' : weight.text(load), reps];
     if (tracking === 'reps') return [reps];
     if (tracking === 'duration') return [show(v('seconds'), 's')];
     return [show(v('km'), 'km'), show(v('minutes'), 'min')];
@@ -78,7 +80,7 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
   const lastTime = shown ? previousValues(history, sets.indexOf(shown), tracking) : {};
   const lastText = Object.keys(lastTime).length
     ? tracking === 'weight_reps' && lastTime.weight
-      ? `${kg(Number(lastTime.weight))} × ${lastTime.reps ?? '–'}`
+      ? `${weight.text(Number(lastTime.weight))} × ${lastTime.reps ?? '–'}`
       : parts(lastTime).join(', ')
     : null;
 
@@ -89,8 +91,8 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
   const suggestion =
     tracking === 'weight_reps' && basis
       ? deload
-        ? deloadTarget(basis, exercise.equipment)
-        : suggestNext(basis, range, exercise.equipment)
+        ? deloadTarget(basis, exercise.equipment, weight.unit)
+        : suggestNext(basis, range, exercise.equipment, weight.unit)
       : null;
   const started = work.some((s) => s.done);
 
@@ -98,7 +100,7 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
   const workWeight = parseNumber(work[0]?.values.weight) ?? suggestion?.weight ?? null;
   const warmups =
     !started && tracking === 'weight_reps' && exercise.equipment !== 'bodyweight' && workWeight
-      ? warmupSets(workWeight, exercise.equipment)
+      ? warmupSets(workWeight, exercise.equipment, weight.unit)
       : [];
 
   return (
@@ -134,11 +136,11 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
         <View style={styles.target}>
           <View style={styles.flex}>
             <Text variant="bodyStrong">
-              {t('workout.target', { weight: formatNumber(suggestion.weight, lang), reps: suggestion.reps })}
+              {t('workout.target', { weight: weight.text(suggestion.weight), reps: suggestion.reps })}
             </Text>
             <Text variant="caption" tone="ink2">
               {suggestion.kind === 'increase'
-                ? t('workout.targetIncrease', { delta: formatNumber(suggestion.delta, lang) })
+                ? t('workout.targetIncrease', { delta: weight.text(suggestion.delta) })
                 : t(
                     suggestion.kind === 'deload'
                       ? 'workout.targetDeload'
@@ -154,7 +156,7 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
               setApplied(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel={t('workout.targetApplyLabel', { weight: formatNumber(suggestion.weight, lang), reps: suggestion.reps })}
+            accessibilityLabel={t('workout.targetApplyLabel', { weight: weight.text(suggestion.weight), reps: suggestion.reps })}
             style={({ pressed }) => [styles.apply, pressed && { opacity: 0.6 }]}>
             <Text variant="bodyStrong" tone="accentText">
               {t('workout.targetApply')}

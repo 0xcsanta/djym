@@ -10,9 +10,9 @@ import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { useAuth } from '@/lib/auth-context';
 import { fetchWorkouts, formatMinutes, workoutMinutes, workoutVolume, type LoggedWorkout } from '@/lib/feed';
-import { formatNumber } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
 const PAGE = 20;
@@ -22,6 +22,7 @@ export default function HistoryScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const theme = useTheme();
+  const weight = useWeight();
   const router = useRouter();
   const back = useBack('/progress');
   const userId = useAuth().session?.user.id;
@@ -63,7 +64,7 @@ export default function HistoryScreen() {
   const day = (w: LoggedWorkout) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric' }).format(new Date(w.started_at));
   const detail = (w: LoggedWorkout) => {
     const volume = workoutVolume(w);
-    return [formatMinutes(workoutMinutes(w)), volume > 0 ? `${formatNumber(Math.round(volume), lang)} kg` : null].filter(Boolean).join(', ');
+    return [formatMinutes(workoutMinutes(w)), volume > 0 ? weight.total(volume) : null].filter(Boolean).join(', ');
   };
 
   return (
