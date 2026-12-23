@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
+import { GymArt, SET_ART } from '@/components/ui/gym-art';
 import { Enter, Pop } from '@/components/ui/motion';
 import { IconButton } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
@@ -246,6 +247,7 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
         {SET_TYPES.map((type) => (
           <SheetAction
             key={type}
+            figure={<GymArt name={SET_ART[type]} size={42} />}
             label={t(`workout.setTypes.${type}`)}
             hint={t(`workout.setTypeHints.${type}`)}
             selected={options?.type === type}

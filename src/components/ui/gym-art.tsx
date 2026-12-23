@@ -3,11 +3,12 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { GymColors as C } from '@/constants/theme';
 import type { TrainingGoal } from '@/lib/progression';
+import type { SetType } from '@/lib/workout-store';
 
 export type GymArtName =
   | 'programs' | 'exercises' | 'warmup' | 'stretch' | 'techniques' | 'custom' | 'cycle' | 'target' | 'empty' | 'routine'
   | 'report' | 'recovery' | 'scale' | 'history' | 'streak' | 'time' | 'volume' | 'trophy' | 'sets'
-  | 'lose' | 'maintain' | 'gain' | 'strength' | 'endurance' | 'gym' | 'home' | 'bodyweight' | 'folder';
+  | 'lose' | 'maintain' | 'gain' | 'strength' | 'endurance' | 'gym' | 'home' | 'bodyweight' | 'folder' | 'dropSet' | 'failure';
 
 const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -91,6 +92,28 @@ const ART: Record<GymArtName, ReactNode> = {
       <Path d="M8 40H92V76C92 82 88 86 82 86H18C12 86 8 82 8 76Z" fill={C.blue} />
       <Path d="M34 63H66" {...line} stroke={C.steelLight} strokeWidth={4} />
       <Path d="M36 55V71M64 55V71" {...line} stroke={C.yellow} strokeWidth={8} />
+    </>
+  ),
+  // trois disques de plus en plus légers
+  dropSet: (
+    <>
+      <Rect x={2} y={62} width={96} height={7} rx={3.5} fill={C.steel} />
+      <Rect x={9} y={37} width={20} height={57} rx={7} fill={C.red} />
+      <Rect x={40} y={46} width={18} height={39} rx={6} fill={C.blue} />
+      <Rect x={69} y={54} width={15} height={23} rx={5} fill={C.yellow} />
+      <Path d="M34 10L80 34" {...line} stroke={C.green} strokeWidth={8} />
+      <Path d="M81 15V35L61 38" {...line} stroke={C.green} strokeWidth={8} />
+    </>
+  ),
+  // pile à plat
+  failure: (
+    <>
+      <Rect x={38} y={5} width={24} height={12} rx={4} fill={C.steel} />
+      <Rect x={22} y={13} width={56} height={80} rx={12} fill={C.steelLight} />
+      <Rect x={29} y={20} width={42} height={66} rx={7} fill={C.ironDark} />
+      <Rect x={33} y={71} width={34} height={11} rx={4} fill={C.red} />
+      <Path d="M50 32V49" {...line} stroke={C.red} strokeWidth={8} />
+      <Circle cx={50} cy={61} r={4.5} fill={C.red} />
     </>
   ),
   // carnet d'entraînement, avec sa barre
@@ -299,6 +322,9 @@ const ART: Record<GymArtName, ReactNode> = {
     </>
   ),
 };
+
+/** Dessin de chaque type de série. */
+export const SET_ART: Record<SetType, GymArtName> = { normal: 'exercises', warmup: 'warmup', drop: 'dropSet', failure: 'failure' };
 
 /** Dessin de chaque objectif d'entraînement. */
 export const GOAL_ART: Record<TrainingGoal, GymArtName> = { strength: 'strength', hypertrophy: 'gain', endurance: 'endurance' };

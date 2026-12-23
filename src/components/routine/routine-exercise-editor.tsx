@@ -8,6 +8,7 @@ import { TechniqueSheet } from '@/components/coach/technique-sheet';
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
+import { GymArt, SET_ART } from '@/components/ui/gym-art';
 import { IconButton } from '@/components/ui/page';
 import { NumberInput } from '@/components/ui/number-input';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
@@ -246,6 +247,7 @@ export function RoutineExerciseEditor({
           {SET_TYPES.map((type) => (
             <SheetAction
               key={type}
+              figure={<GymArt name={SET_ART[type]} size={42} />}
               label={t(`workout.setTypes.${type}`)}
               hint={t(`workout.setTypeHints.${type}`)}
               selected={selected?.type === type}
