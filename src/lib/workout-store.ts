@@ -11,6 +11,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { LibraryExercise, Tracking } from '@/lib/exercises';
 import { useCycle } from '@/lib/cycle';
 import { weightStep } from '@/lib/progression';
+import { restAfter, withRest } from '@/lib/rest';
 import { routineSetValues, type Routine } from '@/lib/routines';
 import { supabase } from '@/lib/supabase';
 import { chainsToNext, linkWithNext, normalizeSupersets, unlinkSuperset } from '@/lib/superset';
@@ -31,13 +32,13 @@ export const FIELDS: Record<Tracking, Field[]> = {
   distance_duration: ['km', 'minutes'],
 };
 
-export const REST_OPTIONS = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300] as const;
-
 export type WorkoutSet = {
   id: string;
   type: SetType;
   values: Values;
   done: boolean;
+  /** repos après cette série ; absent : celui de l'exercice */
+  rest?: number | null;
   completedAt?: string;
   /** record battu sur cette série (1RM estimé) */
   record?: boolean;
@@ -145,7 +146,8 @@ type WorkoutState = {
   unlink: (weId: string) => void;
   setNotes: (weId: string, notes: string) => void;
   toggleNotes: (weId: string) => void;
-  setRestSeconds: (weId: string, seconds: number) => void;
+  /** Repos après une série, ou après toutes sans `setId`. */
+  setRest: (weId: string, seconds: number, setId?: string) => void;
   setBar: (exerciseId: string, kg: number) => void;
   addSet: (weId: string) => void;
   removeSet: (weId: string, setId: string) => void;
@@ -431,7 +433,7 @@ export const useWorkout = create<WorkoutState>()(
               superset: rex.superset ?? null,
               fresh: true,
               sets: (rex.sets.length ? rex.sets : [null]).map((s) =>
-                s ? newSet(s.type, stripEmpty(routineSetValues(s, ex.tracking))) : newSet(),
+                s ? { ...newSet(s.type, stripEmpty(routineSetValues(s, ex.tracking))), rest: s.rest } : newSet(),
               ),
             });
           }
@@ -545,11 +547,14 @@ export const useWorkout = create<WorkoutState>()(
         setNotes: (weId, notes) => updateExercise(weId, (ex) => ({ ...ex, notes: notes.slice(0, 500) })),
         toggleNotes: (weId) => updateExercise(weId, (ex) => ({ ...ex, showNotes: !ex.showNotes })),
 
-        setRestSeconds: (weId, seconds) => {
+        setRest: (weId, seconds, setId) => {
           const ex = get().active?.exercises.find((e) => e.id === weId);
           if (!ex) return;
-          updateExercise(weId, (e) => ({ ...e, restSeconds: seconds }));
-          set((s) => ({ restPrefs: { ...s.restPrefs, [ex.exerciseId]: seconds } }));
+          const index = setId ? ex.sets.findIndex((s) => s.id === setId) : null;
+          if (index === -1) return;
+          updateExercise(weId, (e) => withRest(e, index, seconds));
+          // réglé pour toutes les séries : gardé pour la prochaine fois qu'on ajoute cet exercice
+          if (index === null) set((s) => ({ restPrefs: { ...s.restPrefs, [ex.exerciseId]: seconds } }));
         },
 
         setBar: (exerciseId, kg) => set((s) => ({ barPrefs: { ...s.barPrefs, [exerciseId]: kg } })),
@@ -557,9 +562,9 @@ export const useWorkout = create<WorkoutState>()(
         addSet: (weId) =>
           updateExercise(weId, (ex) => {
             const last = ex.sets[ex.sets.length - 1];
-            // la nouvelle série reprend les valeurs de la précédente, comme sur un carnet
+            // la nouvelle série reprend les valeurs et le repos de la précédente, comme sur un carnet
             const values = last ? { ...last.values } : {};
-            return { ...ex, sets: [...ex.sets, newSet('normal', values)] };
+            return { ...ex, sets: [...ex.sets, { ...newSet('normal', values), rest: last?.rest }] };
           }),
 
         removeSet: (weId, setId) => updateExercise(weId, (ex) => ({ ...ex, sets: ex.sets.filter((s) => s.id !== setId) })),
@@ -635,8 +640,9 @@ export const useWorkout = create<WorkoutState>()(
           const dropNext = next?.type === 'drop' && !next.done;
           if (dropNext || (active && chainsToNext(active.exercises, active.exercises.indexOf(ex)))) {
             set({ rest: null });
-          } else if (ex.restSeconds > 0) {
-            set({ rest: { endsAt: Date.now() + ex.restSeconds * 1000, total: ex.restSeconds } });
+          } else {
+            const seconds = restAfter(ex, current);
+            set({ rest: seconds > 0 ? { endsAt: Date.now() + seconds * 1000, total: seconds } : null });
           }
           return true;
         },

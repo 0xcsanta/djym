@@ -26,6 +26,20 @@ export function RuleText({ rule }: { rule: MatchedRule }) {
   );
 }
 
+/** Ce qui, dans le profil, déclenche ces règles : « Clavicules : courtes, Bras : longs ». */
+export function useTraitsText(rules: MatchedRule[]): string {
+  const { t, i18n } = useTranslation();
+  const all = rules
+    .flatMap((r) => Object.entries(r.when) as [Trait, Level][])
+    .map(([trait, level]) =>
+      t('morpho.profile.gauge', {
+        name: t(`morpho.traits.${trait}.name`),
+        value: t(`morpho.traits.${trait}.levels.${level}`).toLocaleLowerCase(i18n.language),
+      }),
+    );
+  return [...new Set(all)].join(', ');
+}
+
 function ExerciseLinks({ title, exercises, marks }: { title: string; exercises: LibraryExercise[]; marks: MorphoMarks }) {
   const { i18n } = useTranslation();
   const router = useRouter();
@@ -55,25 +69,13 @@ export function AdviceCard({
   library: LibraryExercise[];
   equipment: Equipment | null | undefined;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const marks = useMorphoMarks();
   const exercises = pickExercises(advice.picks, library, equipment);
   const caution = advice.caution.map((slug) => library.find((e) => e.slug === slug)).filter((e): e is LibraryExercise => !!e);
-  // ce qui, dans le profil, déclenche ces conseils : « Clavicules : courtes »
-  const because = [
-    ...new Set(
-      advice.rules
-        .flatMap((r) => Object.entries(r.when) as [Trait, Level][])
-        .map(([trait, level]) =>
-          t('morpho.profile.gauge', {
-            name: t(`morpho.traits.${trait}.name`),
-            value: t(`morpho.traits.${trait}.levels.${level}`).toLocaleLowerCase(i18n.language),
-          }),
-        ),
-    ),
-  ];
+  const because = useTraitsText(advice.rules);
   return (
     <View style={{ borderTopWidth: 1, borderTopColor: theme.line }}>
       <Pressable
@@ -84,7 +86,7 @@ export function AdviceCard({
         <View style={styles.flex}>
           <Text variant="bodyStrong">{t(`morpho.movements.${advice.movement}`)}</Text>
           <Text variant="caption" tone="ink2">
-            {because.join(', ')}
+            {because}
           </Text>
         </View>
         <Text variant="label" tone={advice.verdict === 'good' ? 'okText' : advice.verdict === 'neutral' ? 'ink2' : 'accentText'}>

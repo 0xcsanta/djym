@@ -11,6 +11,7 @@ import { useRecentLoads } from '@/hooks/use-recent-loads';
 import { useTheme } from '@/hooks/use-theme';
 import { useExerciseLibrary } from '@/lib/exercises';
 import { recovery } from '@/lib/muscle-load';
+import { restAfter } from '@/lib/rest';
 import type { Routine } from '@/lib/routines';
 import { zonesOfExercises } from '@/lib/zones';
 
@@ -38,7 +39,7 @@ export function NextRoutine({ routine, userId, now, onOpen, onStart }: Props) {
     () => recovery(loads, library).filter((r) => r.readyAt > now && zones.includes(r.zone)),
     [zones, loads, library, now],
   );
-  const seconds = routine.exercises.reduce((a, ex) => a + ex.sets.length * (ex.restSeconds + SET_SECONDS), 0);
+  const seconds = routine.exercises.reduce((a, ex) => a + ex.sets.reduce((n, s) => n + restAfter(ex, s) + SET_SECONDS, 0), 0);
   const minutes = Math.max(5, Math.round(seconds / 300) * 5);
 
   return (

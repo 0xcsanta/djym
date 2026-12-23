@@ -35,7 +35,7 @@ function toDraft(r: Routine, tracking: (exerciseId: string) => LibraryExercise['
       restSeconds: ex.restSeconds,
       notes: ex.notes,
       superset: ex.superset ?? null,
-      sets: ex.sets.map((s) => newDraftSet(s.type, clean(routineSetValues(s, tracking(ex.exerciseId))))),
+      sets: ex.sets.map((s) => ({ ...newDraftSet(s.type, clean(routineSetValues(s, tracking(ex.exerciseId)))), rest: s.rest })),
     })),
   };
 }
@@ -46,7 +46,7 @@ function clean<T extends Record<string, string | undefined>>(v: T): T {
 
 /** Contenu comparable (sans les clés internes des séries), pour savoir s'il y a des changements. */
 const snapshot = (d: Draft) =>
-  JSON.stringify({ ...d, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => [s.type, s.values]) })) });
+  JSON.stringify({ ...d, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => [s.type, s.values, s.rest ?? null]) })) });
 
 export default function RoutineEditorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -161,7 +161,7 @@ function Editor({ routine }: { routine?: Routine }) {
         restSeconds: ex.restSeconds,
         notes: ex.notes,
         superset: ex.superset ?? null,
-        sets: ex.sets.map((s) => valuesToRoutineSet(s.type, s.values, trackingOf(ex.exerciseId))),
+        sets: ex.sets.map((s) => ({ ...valuesToRoutineSet(s.type, s.values, trackingOf(ex.exerciseId)), rest: s.rest ?? null })),
       })),
     };
     setSaving(true);

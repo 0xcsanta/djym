@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AuthScreen, FormError } from '@/components/auth/auth-screen';
+import { Bars } from '@/components/ui/bars';
 import { Button } from '@/components/ui/button';
 import { Grow } from '@/components/ui/motion';
 import { OtpInput } from '@/components/ui/otp-input';
@@ -14,7 +15,15 @@ import INVITES from '@/constants/invites.json';
 import { Radius, Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
-import { adminSignOut, fetchInviteStats, hasAdminSession, requestAdminCode, verifyAdminCode, type InviteStat } from '@/lib/admin';
+import {
+  adminSignOut,
+  fetchAdminStats,
+  hasAdminSession,
+  requestAdminCode,
+  verifyAdminCode,
+  type AdminStats,
+  type Signups,
+} from '@/lib/admin';
 import { authErrorKey, isValidEmail, OTP_LENGTH, RESEND_COOLDOWN_SECONDS } from '@/lib/auth-errors';
 
 type Period = 'week' | 'month' | 'total';
@@ -23,13 +32,13 @@ type Period = 'week' | 'month' | 'total';
 export default function AdminScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const [stats, setStats] = useState<InviteStat[] | null>(null);
+  const [stats, setStats] = useState<AdminStats | null>(null);
   const [state, setState] = useState<'loading' | 'out' | 'in'>('loading');
   const [error, setError] = useState<string | null>(null);
 
   /** Charge les chiffres ; renvoie le message à afficher si l'accès est refusé. */
   const load = useCallback(async () => {
-    const result = await fetchInviteStats();
+    const result = await fetchAdminStats();
     if (result === 'forbidden') {
       const refusal = t('admin.forbidden');
       await adminSignOut();
@@ -162,7 +171,7 @@ function Login({ error: initialError, onDone }: { error: string | null; onDone: 
   );
 }
 
-function Stats({ stats, error, onRefresh, onLeave }: { stats: InviteStat[] | null; error: string | null; onRefresh: () => Promise<unknown>; onLeave: () => void }) {
+function Stats({ stats, error, onRefresh, onLeave }: { stats: AdminStats | null; error: string | null; onRefresh: () => Promise<unknown>; onLeave: () => void }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const back = useBack('/');
@@ -171,7 +180,7 @@ function Stats({ stats, error, onRefresh, onLeave }: { stats: InviteStat[] | nul
   const number = (n: number) => new Intl.NumberFormat(i18n.language).format(n);
 
   // les versions française et anglaise d'une phrase portent le même numéro : on les additionne
-  const clicks = (code: string) => stats?.find((s) => s.code === code)?.[period] ?? 0;
+  const clicks = (code: string) => stats?.invites.find((s) => s.code === code)?.[period] ?? 0;
   const rows = INVITES[lang].phrases
     .map((phrase, i) => {
       const fr = clicks(`fr-${i + 1}`);
@@ -187,6 +196,10 @@ function Stats({ stats, error, onRefresh, onLeave }: { stats: InviteStat[] | nul
       <FormError message={error} />
       {stats ? (
         <>
+          <SignupsChart signups={stats.signups} />
+          <Text variant="heading" accessibilityRole="header" style={styles.section}>
+            {t('admin.invites')}
+          </Text>
           <Segmented
             items={[
               { key: 'week', label: t('admin.periods.week') },
@@ -234,7 +247,43 @@ function Stats({ stats, error, onRefresh, onLeave }: { stats: InviteStat[] | nul
   );
 }
 
+/** Une barre par semaine ; toucher une barre affiche son nombre au-dessus. */
+function SignupsChart({ signups: { total, weeks } }: { signups: Signups }) {
+  const { t, i18n } = useTranslation();
+  const [selected, setSelected] = useState(weeks.length - 1);
+  // « 2026-12-21 » est un jour, pas une heure : midi évite de tomber la veille selon le fuseau
+  const day = (iso: string) => new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' }).format(new Date(`${iso}T12:00:00`));
+  const when = (i: number) => (i === weeks.length - 1 ? t('admin.thisWeek') : t('admin.weekOf', { date: day(weeks[i].week) }));
+  const week = weeks[selected];
+  if (!week) return null;
+  return (
+    <View style={styles.chart}>
+      <Text variant="heading" accessibilityRole="header">
+        {t('admin.signups')}
+      </Text>
+      <View accessibilityLiveRegion="polite">
+        <Text variant="display">{new Intl.NumberFormat(i18n.language).format(week.signups)}</Text>
+        <Text tone="ink2">{when(selected)}</Text>
+      </View>
+      <Bars
+        values={weeks.map((w) => w.signups)}
+        labels={weeks.map((w, i) => `${when(i)}, ${w.signups}`)}
+        from={day(weeks[0].week)}
+        to={t('admin.thisWeek')}
+        selected={selected}
+        onSelect={setSelected}
+        label={t('admin.signups')}
+      />
+      <Text variant="caption" tone="ink2">
+        {t('admin.accounts', { count: total })}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  chart: { gap: Spacing.two },
+  section: { marginTop: Spacing.three },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   form: { gap: Spacing.three },
   rows: { gap: Spacing.four, paddingVertical: Spacing.two },

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +12,7 @@ import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { ExerciseMenu, type MenuView } from '@/components/workout/exercise-menu';
+import { RestGap, RestSheet } from '@/components/workout/rest-gap';
 import { SetCard } from '@/components/workout/set-card';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -20,6 +21,7 @@ import { useCycle } from '@/lib/cycle';
 import { mediaUrls, useLibraryExercise } from '@/lib/exercises';
 import { usePrefs } from '@/lib/prefs';
 import { deloadTarget, GOAL_RANGES, rangeFromNotes, suggestNext, warmupSets } from '@/lib/progression';
+import { mixedRest, restAfter } from '@/lib/rest';
 import { formatNumber, noteHeight, parseNumber } from '@/lib/workout-math';
 import { previousValues, useBar, useWorkout, type SetType, type Values, type WorkoutExercise, type WorkoutSet } from '@/lib/workout-store';
 
@@ -48,13 +50,15 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
   const history = useWorkout((s) => s.history[exercise.exerciseId]);
   // séries d'avant la décharge, si elle vient d'avoir lieu : la progression repart de là
   const resume = useCycle((s) => s.resume[exercise.exerciseId]);
-  const { addSet, removeSet, setType, setNotes, applyTarget } = useWorkout.getState();
+  const { addSet, removeSet, setType, setNotes, setRest, applyTarget } = useWorkout.getState();
   const trainingGoal = usePrefs((s) => s.trainingGoal);
   const marks = useMorphoMarks();
   const bar = useBar(exercise.exerciseId);
   const lib = useLibraryExercise(exercise.exerciseId);
   const media = mediaUrls(lib);
   const [optionsFor, setOptionsFor] = useState<string | null>(null);
+  /** série dont on règle le repos */
+  const [restFor, setRestFor] = useState<string | null>(null);
   const [applied, setApplied] = useState(false);
   const [view, setView] = useState<MenuView>(null);
   const name = lang.startsWith('fr') ? exercise.names.fr : exercise.names.en;
@@ -63,6 +67,7 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
   const current = active ? (sets.find((s) => s.id === selected) ?? next) : undefined;
   const work = sets.filter((s) => s.type !== 'warmup');
   const options = sets.find((s) => s.id === optionsFor);
+  const resting = sets.find((s) => s.id === restFor);
 
   /** « 80 kg », « 8 reps »… ; les cases vides prennent la valeur de la dernière fois. */
   const parts = (values: Values, previous: Values = {}): string[] => {
@@ -182,55 +187,66 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
       ) : null}
 
       {sets.map((s, i) => {
+        // le repos à venir, sauf s'il n'y en a pas : superset, dégressive juste après, série déjà faite
+        const gap =
+          s.done || position.linkedToNext || sets[i + 1]?.type === 'drop' ? null : (
+            <RestGap seconds={restAfter(exercise, s)} after={label(s)} onPress={() => setRestFor(s.id)} />
+          );
         if (s.id === current?.id)
           return (
-            <Enter key={`card-${s.id}`} y={10} scale={0.97}>
-              <SwipeToDelete kind="workoutSet" name={title(s)} radius={Radius.lg} onDelete={() => removeSet(exercise.id, s.id)}>
-                <SetCard
-                  exercise={exercise}
-                  set={s}
-                  title={title(s)}
-                  previous={previousValues(history, i, tracking)}
-                  onOptions={() => setOptionsFor(s.id)}
-                  onBar={() => setView('bar')}
-                  onClose={() => onSelect(null)}
-                  onValidated={() => {
-                    onSelect(null);
-                    onValidated(s.id);
-                  }}
-                />
-              </SwipeToDelete>
-            </Enter>
+            <Fragment key={s.id}>
+              <Enter key={`card-${s.id}`} y={10} scale={0.97}>
+                <SwipeToDelete kind="workoutSet" name={title(s)} radius={Radius.lg} onDelete={() => removeSet(exercise.id, s.id)}>
+                  <SetCard
+                    exercise={exercise}
+                    set={s}
+                    title={title(s)}
+                    previous={previousValues(history, i, tracking)}
+                    onOptions={() => setOptionsFor(s.id)}
+                    onBar={() => setView('bar')}
+                    onClose={() => onSelect(null)}
+                    onValidated={() => {
+                      onSelect(null);
+                      onValidated(s.id);
+                    }}
+                  />
+                </SwipeToDelete>
+              </Enter>
+              {gap}
+            </Fragment>
           );
         const values = parts(s.values, s.done ? {} : previousValues(history, i, tracking));
         const tone = s.done ? 'ink' : 'ink2';
         return (
-          <SwipeToDelete key={s.id} kind="workoutSet" name={title(s)} onDelete={() => removeSet(exercise.id, s.id)}>
-            <Pressable
-              onPress={() => onSelect(s.id)}
-              accessibilityRole="button"
-              accessibilityLabel={`${title(s)}, ${values.join(', ')}${s.done ? `, ${t('workout.setDone')}` : ''}`}
-              style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-              <Text
-                tone={s.type === 'warmup' ? 'warmup' : s.type === 'normal' ? tone : 'danger'}
-                style={[styles.number, { fontFamily: Fonts.semibold }]}>
-                {label(s)}
-              </Text>
-              {values.map((v, k) => (
-                <Text key={k} tone={s.record && k === 0 ? 'record' : tone} style={styles.flex}>
-                  {v}
+          <Fragment key={s.id}>
+            <SwipeToDelete kind="workoutSet" name={title(s)} onDelete={() => removeSet(exercise.id, s.id)}>
+              <Pressable
+                onPress={() => onSelect(s.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`${title(s)}, ${values.join(', ')}${s.done ? `, ${t('workout.setDone')}` : ''}`}
+                style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+                <Text
+                  tone={s.type === 'warmup' ? 'warmup' : s.type === 'normal' ? tone : 'danger'}
+                  style={[styles.number, { fontFamily: Fonts.semibold }]}>
+                  {label(s)}
                 </Text>
-              ))}
-              {s.record ? (
-                <Text variant="label" tone="record" style={{ fontFamily: Fonts.semibold }}>
-                  {t('workout.recordShort')}
-                </Text>
-              ) : null}
-              <Pop on={s.done} from={0.2}>
-                <Ionicons name="checkmark" size={20} color={s.done ? theme.okText : theme.ghost} />
-              </Pop>
-            </Pressable>
-          </SwipeToDelete>
+                {values.map((v, k) => (
+                  <Text key={k} tone={s.record && k === 0 ? 'record' : tone} style={styles.flex}>
+                    {v}
+                  </Text>
+                ))}
+                {s.record ? (
+                  <Text variant="label" tone="record" style={{ fontFamily: Fonts.semibold }}>
+                    {t('workout.recordShort')}
+                  </Text>
+                ) : null}
+                <Pop on={s.done} from={0.2}>
+                  <Ionicons name="checkmark" size={20} color={s.done ? theme.okText : theme.ghost} />
+                </Pop>
+              </Pressable>
+            </SwipeToDelete>
+            {gap}
+          </Fragment>
         );
       })}
 
@@ -267,6 +283,18 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
           }}
         />
       </Sheet>
+
+      <RestSheet
+        visible={!!resting}
+        onClose={() => setRestFor(null)}
+        after={resting ? label(resting) : null}
+        current={resting ? restAfter(exercise, resting) : exercise.restSeconds}
+        common={mixedRest(exercise) || !sets.length ? null : restAfter(exercise, sets[0])}
+        onPick={(sec, all) => {
+          if (resting) setRest(exercise.id, sec, all ? undefined : resting.id);
+          setRestFor(null);
+        }}
+      />
 
       <ExerciseMenu exercise={exercise} name={name} view={view} onView={setView} position={position} warmups={warmups} />
     </View>

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/ui/text';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
@@ -65,23 +65,6 @@ export function MorphoLabel({ slug, marks }: MarkProps) {
   );
 }
 
-/** Sur la fiche d'un exercice : l'avertissement complet, ou « Conseillé pour toi ». */
-export function MorphoNotice({ slug, marks }: MarkProps) {
-  const { t } = useTranslation();
-  const theme = useTheme();
-  if (kindOf({ slug, marks }) !== 'caution') return <MorphoLabel slug={slug} marks={marks} />;
-  return (
-    <View style={styles.notice}>
-      <Ionicons name="warning" size={20} color={theme.warmup} />
-      <Text variant="label" style={styles.flex}>
-        {t('morpho.recommended.cautionText')}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   label: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  notice: { flexDirection: 'row', gap: Spacing.two },
 });

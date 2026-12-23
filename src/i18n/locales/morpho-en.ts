@@ -50,8 +50,6 @@ export const morphoEn: MorphoTexts = {
     filter: 'For you',
     caution: 'With caution',
     cautionList: 'Do with caution',
-    cautionText:
-      'According to some specialists, this exercise is not recommended for your build. If you do it, be careful: light weight, controlled movement, and stop if it hurts.',
     legend: 'The star marks these exercises across the app. The triangle flags the ones some specialists advise against for your build.',
   },
 
@@ -267,7 +265,15 @@ export const morphoEn: MorphoTexts = {
 
   card: {
     title: 'For your build',
-    see: 'See my analysis',
+    notForYou: 'Not recommended for you',
+    insteadOf: 'Suggested instead of: {{list}}.',
+    instead: 'Do instead: {{list}}.',
+    inFavor: 'In your favour',
+    care: 'If you do it anyway: light weight, controlled movement, and stop if it hurts.',
+    source: 'According to some specialists in strength training anatomy. A starting point, not a ban.',
+    more: 'What to do? See the full diagnosis',
+    less: 'Show less',
+    why: 'Why?',
   },
 
   rules: {

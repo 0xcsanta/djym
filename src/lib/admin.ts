@@ -37,10 +37,16 @@ export async function hasAdminSession() {
   return !!data.session;
 }
 
-export async function fetchInviteStats(): Promise<InviteStat[] | 'forbidden' | 'error'> {
-  const { data, error } = await adminClient().rpc('admin_invite_stats');
+/** Inscriptions par semaine, de la plus ancienne à celle en cours. */
+export type Signups = { total: number; weeks: { week: string; signups: number }[] };
+
+export type AdminStats = { invites: InviteStat[]; signups: Signups };
+
+export async function fetchAdminStats(): Promise<AdminStats | 'forbidden' | 'error'> {
+  const [invites, signups] = await Promise.all([adminClient().rpc('admin_invite_stats'), adminClient().rpc('admin_signups')]);
+  const error = invites.error ?? signups.error;
   if (error) return error.code === '42501' ? 'forbidden' : 'error';
-  return data as InviteStat[];
+  return { invites: invites.data as InviteStat[], signups: signups.data as Signups };
 }
 
 export const adminSignOut = () => adminClient().auth.signOut({ scope: 'local' });

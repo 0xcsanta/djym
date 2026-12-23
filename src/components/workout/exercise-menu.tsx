@@ -4,11 +4,13 @@ import { TechniqueSheet } from '@/components/coach/technique-sheet';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { BarSheet } from '@/components/workout/bar-sheet';
+import { RestSheet } from '@/components/workout/rest-gap';
 import { useWeight } from '@/hooks/use-weight';
 import { useLibraryExercise } from '@/lib/exercises';
+import { mixedRest, restAfter } from '@/lib/rest';
 import { techniquesFor } from '@/lib/techniques';
 import { formatNumber, formatRest } from '@/lib/workout-math';
-import { REST_OPTIONS, useBar, useWorkout, type WorkoutExercise } from '@/lib/workout-store';
+import { useBar, useWorkout, type WorkoutExercise } from '@/lib/workout-store';
 
 export type MenuView = 'menu' | 'rest' | 'info' | 'technique' | 'bar' | null;
 
@@ -29,6 +31,8 @@ export function ExerciseMenu({ exercise, name, view, onView, position, warmups }
   const lib = useLibraryExercise(exercise.exerciseId);
   const { unit } = useWeight();
   const bar = useBar(exercise.exerciseId);
+  const mixed = mixedRest(exercise);
+  const common = exercise.sets.length ? restAfter(exercise, exercise.sets[0]) : exercise.restSeconds;
   const close = () => onView(null);
   const run = (fn: () => void) => () => {
     close();
@@ -39,7 +43,7 @@ export function ExerciseMenu({ exercise, name, view, onView, position, warmups }
       <Sheet visible={view === 'menu'} onClose={close} title={name}>
         {lib ? <SheetAction label={t('exercise.details')} icon="information-circle-outline" onPress={() => onView('info')} /> : null}
         <SheetAction
-          label={exercise.restSeconds ? t('workout.restOf', { time: formatRest(exercise.restSeconds) }) : t('workout.restOff')}
+          label={t(`workout.${mixed ? 'restMixed' : common ? 'restOf' : 'restOff'}`, { time: formatRest(common) })}
           icon="timer-outline"
           onPress={() => onView('rest')}
         />
@@ -87,16 +91,17 @@ export function ExerciseMenu({ exercise, name, view, onView, position, warmups }
         />
       </Sheet>
 
-      <Sheet visible={view === 'rest'} onClose={close} title={t('workout.restTitle')}>
-        {REST_OPTIONS.map((sec) => (
-          <SheetAction
-            key={sec}
-            label={sec ? formatRest(sec) : t('workout.restOff')}
-            selected={exercise.restSeconds === sec}
-            onPress={run(() => store.setRestSeconds(exercise.id, sec))}
-          />
-        ))}
-      </Sheet>
+      <RestSheet
+        visible={view === 'rest'}
+        onClose={close}
+        after={null}
+        current={common}
+        common={mixed ? null : common}
+        onPick={(sec) => {
+          close();
+          store.setRest(exercise.id, sec);
+        }}
+      />
 
       <BarSheet exerciseId={exercise.exerciseId} visible={view === 'bar'} onClose={close} />
 

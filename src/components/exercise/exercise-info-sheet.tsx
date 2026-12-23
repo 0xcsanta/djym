@@ -6,7 +6,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { exerciseFacts, ExerciseGuide } from '@/components/exercise/exercise-guide';
-import { MorphoNotice, useMorphoMarks } from '@/components/morphology/recommended';
+import { ExerciseMorphoCard } from '@/components/morphology/exercise-morpho-card';
 import { PagePadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { exerciseName, isLineDrawing, mediaUrls, type LibraryExercise } from '@/lib/exercises';
@@ -23,7 +23,6 @@ type Props = {
 export function ExerciseInfoSheet({ exercise, visible, onClose, action }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const marks = useMorphoMarks();
   if (!exercise) return null;
   const name = exerciseName(exercise, i18n.language);
   const urls = mediaUrls(exercise);
@@ -32,7 +31,7 @@ export function ExerciseInfoSheet({ exercise, visible, onClose, action }: Props)
     <Sheet visible={visible} onClose={onClose} title={name}>
       <View style={styles.body}>
         <Text tone="ink2">{exerciseFacts(exercise, t)}</Text>
-        <MorphoNotice slug={exercise.slug} marks={marks} />
+        <ExerciseMorphoCard key={exercise.id} slug={exercise.slug} />
         {urls.length ? (
           <View style={styles.media}>
             {/* même fond que la feuille, sinon le dessin inversé garde un cadre */}

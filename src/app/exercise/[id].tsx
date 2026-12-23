@@ -1,18 +1,19 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { exerciseFacts, ExerciseGuide } from '@/components/exercise/exercise-guide';
 import { ProgressChart, type ChartPoint } from '@/components/exercise/progress-chart';
 import { ExerciseMorphoCard } from '@/components/morphology/exercise-morpho-card';
+import { MorphoLabel, useMorphoMarks } from '@/components/morphology/recommended';
 import { Button } from '@/components/ui/button';
 import { Row, Rows } from '@/components/ui/list';
 import { IconButton, Page } from '@/components/ui/page';
 import { TextTabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
@@ -80,6 +81,7 @@ export default function ExerciseScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const weight = useWeight();
+  const marks = useMorphoMarks();
   const router = useRouter();
   const back = useBack('/exercises');
   const exercise = useLibraryExercise(id);
@@ -173,6 +175,7 @@ export default function ExerciseScreen() {
 
   const name = exerciseName(exercise, lang);
   const media = mediaUrls(exercise);
+  const marked = !!exercise.slug && (marks.caution.has(exercise.slug) || marks.recommended.has(exercise.slug));
   const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
   const sessionDate = (iso: string) => {
     const text = dateFmt.format(new Date(iso));
@@ -218,6 +221,16 @@ export default function ExerciseScreen() {
         value={tab}
         onChange={setChosenTab}
       />
+
+      {tab === 'results' && marked ? (
+        <Pressable
+          onPress={() => setChosenTab('how')}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.verdict, { backgroundColor: theme.surface2 }, pressed && { opacity: 0.6 }]}>
+          <MorphoLabel slug={exercise.slug} marks={marks} />
+          <Text variant="label">{t('morpho.card.why')}</Text>
+        </Pressable>
+      ) : null}
 
       {tab === 'how' ? (
         <>
@@ -296,6 +309,14 @@ export default function ExerciseScreen() {
 }
 
 const styles = StyleSheet.create({
+  verdict: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: TouchTarget,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.md,
+  },
   media: { alignItems: 'center', gap: Spacing.one },
   animation: { width: '80%', aspectRatio: 1, maxHeight: 340 },
   loader: { marginTop: Spacing.four },

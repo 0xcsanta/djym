@@ -51,8 +51,6 @@ export const morphoFr = {
     filter: 'Pour toi',
     caution: 'Avec précaution',
     cautionList: 'À faire avec précaution',
-    cautionText:
-      'D’après certains spécialistes, cet exercice n’est pas recommandé pour ta morphologie. Si tu le fais, vas-y avec précaution : charge légère, mouvement contrôlé, et stop si ça fait mal.',
     legend: 'L’étoile marque ces exercices partout dans l’app. Le triangle signale ceux que certains spécialistes déconseillent pour ta morphologie.',
   },
 
@@ -268,7 +266,15 @@ export const morphoFr = {
 
   card: {
     title: 'Pour ta morphologie',
-    see: 'Voir mon analyse',
+    notForYou: 'Pas recommandé pour toi',
+    insteadOf: 'Conseillé à la place de : {{list}}.',
+    instead: 'À la place : {{list}}.',
+    inFavor: 'En ta faveur',
+    care: 'Si tu le fais quand même : charge légère, mouvement contrôlé, et stop si ça fait mal.',
+    source: 'D’après certains spécialistes de l’anatomie en musculation. Un point de départ, pas une interdiction.',
+    more: 'Que faire ? Voir le diagnostic complet',
+    less: 'Réduire',
+    why: 'Pourquoi ?',
   },
 
   rules: {

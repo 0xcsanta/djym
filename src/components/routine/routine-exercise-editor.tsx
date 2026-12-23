@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -14,16 +14,24 @@ import { NumberInput } from '@/components/ui/number-input';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
+import { RestGap, RestSheet } from '@/components/workout/rest-gap';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
 import { exerciseName, mediaUrls, useLibraryExercise, type Tracking } from '@/lib/exercises';
+import { mixedRest, restAfter, withRest } from '@/lib/rest';
 import { MAX_ROUTINE_SETS, ROUTINE_FIELDS } from '@/lib/routines';
 import { applyTechnique, techniquesFor, type Partner } from '@/lib/techniques';
 import { formatRest, noteHeight } from '@/lib/workout-math';
-import { REST_OPTIONS, type Field, type SetType, type Values } from '@/lib/workout-store';
+import type { Field, SetType, Values } from '@/lib/workout-store';
 
-export type DraftSet = { key: string; type: SetType; values: Values };
+export type DraftSet = {
+  key: string;
+  type: SetType;
+  values: Values;
+  /** repos après cette série ; absent : celui de l'exercice */
+  rest?: number | null;
+};
 export type DraftExercise = {
   id: string;
   exerciseId: string;
@@ -91,7 +99,8 @@ export function RoutineExerciseEditor({
   const media = mediaUrls(lib);
   const marks = useMorphoMarks();
   const [typeFor, setTypeFor] = useState<string | null>(null);
-  const [restOpen, setRestOpen] = useState(false);
+  /** repos à régler : après une série (son rang) ou après toutes */
+  const [restFor, setRestFor] = useState<number | 'all' | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
@@ -109,8 +118,12 @@ export function RoutineExerciseEditor({
     onChange((ex) => {
       if (ex.sets.length >= MAX_ROUTINE_SETS) return ex;
       const last = ex.sets[ex.sets.length - 1];
-      return { ...ex, sets: [...ex.sets, newDraftSet('normal', last ? { ...last.values } : {})] };
+      return { ...ex, sets: [...ex.sets, { ...newDraftSet('normal', last ? { ...last.values } : {}), rest: last?.rest }] };
     });
+
+  const mixed = mixedRest(exercise);
+  const common = exercise.sets.length ? restAfter(exercise, exercise.sets[0]) : exercise.restSeconds;
+  const restIndex = typeof restFor === 'number' ? restFor : null;
 
   // « 3 séries de 8 », ou « 3 séries » si elles diffèrent
   const work = exercise.sets.filter((s) => s.type !== 'warmup');
@@ -165,47 +178,51 @@ export function RoutineExerciseEditor({
             </View>
 
             {exercise.sets.map((s, i) => (
-              <SwipeToDelete
-                key={s.key}
-                kind="routineSet"
-                name={`${t('workout.set')} ${labels[i]}`}
-                disabled={exercise.sets.length < 2}
-                onDelete={() => onChange((ex) => ({ ...ex, sets: ex.sets.filter((x) => x.key !== s.key) }))}>
-                <View style={styles.row}>
-                  <Pressable
-                    onPress={() => setTypeFor(s.key)}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${t(`workout.setTypes.${s.type}`)}`}
-                    style={[styles.setCell, styles.setPress]}>
-                    <Text
-                      variant="heading"
-                      style={[
-                        styles.center,
-                        {
-                          fontFamily: Fonts.displayBold,
-                          color: s.type === 'warmup' ? theme.warmup : s.type === 'normal' ? theme.ink : theme.danger,
-                        },
-                      ]}>
-                      {labels[i]}
-                    </Text>
-                  </Pressable>
-                  {fields.map((f: Field) => (
-                    <NumberInput
-                      key={f}
-                      value={s.values[f]}
-                      onChange={(v) => updateSet(s.key, (x) => ({ ...x, values: { ...x.values, [f]: v } }))}
-                      unit={f === 'weight' ? unit : undefined}
-                      whole={f === 'reps' || f === 'seconds'}
-                      placeholder="–"
-                      placeholderTextColor={theme.ink2}
-                      selectTextOnFocus
-                      accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${fieldName(f)}`}
-                      style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
-                    />
-                  ))}
-                </View>
-              </SwipeToDelete>
+              <Fragment key={s.key}>
+                <SwipeToDelete
+                  kind="routineSet"
+                  name={`${t('workout.set')} ${labels[i]}`}
+                  disabled={exercise.sets.length < 2}
+                  onDelete={() => onChange((ex) => ({ ...ex, sets: ex.sets.filter((x) => x.key !== s.key) }))}>
+                  <View style={styles.row}>
+                    <Pressable
+                      onPress={() => setTypeFor(s.key)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${t(`workout.setTypes.${s.type}`)}`}
+                      style={[styles.setCell, styles.setPress]}>
+                      <Text
+                        variant="heading"
+                        style={[
+                          styles.center,
+                          {
+                            fontFamily: Fonts.displayBold,
+                            color: s.type === 'warmup' ? theme.warmup : s.type === 'normal' ? theme.ink : theme.danger,
+                          },
+                        ]}>
+                        {labels[i]}
+                      </Text>
+                    </Pressable>
+                    {fields.map((f: Field) => (
+                      <NumberInput
+                        key={f}
+                        value={s.values[f]}
+                        onChange={(v) => updateSet(s.key, (x) => ({ ...x, values: { ...x.values, [f]: v } }))}
+                        unit={f === 'weight' ? unit : undefined}
+                        whole={f === 'reps' || f === 'seconds'}
+                        placeholder="–"
+                        placeholderTextColor={theme.ink2}
+                        selectTextOnFocus
+                        accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${fieldName(f)}`}
+                        style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
+                      />
+                    ))}
+                  </View>
+                </SwipeToDelete>
+                {linkedToNext || exercise.sets[i + 1]?.type === 'drop' ? null : (
+                  <RestGap seconds={restAfter(exercise, s)} after={labels[i]} onPress={() => setRestFor(i)} />
+                )}
+              </Fragment>
             ))}
 
             <View style={styles.links}>
@@ -219,11 +236,11 @@ export function RoutineExerciseEditor({
                 </Text>
               </Pressable>
               <Pressable
-                onPress={() => setRestOpen(true)}
+                onPress={() => setRestFor('all')}
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
                 <Text variant="label" tone="ink2">
-                  {exercise.restSeconds ? t('workout.restOf', { time: formatRest(exercise.restSeconds) }) : t('workout.restOff')}
+                  {t(`workout.${mixed ? 'restMixed' : common ? 'restOf' : 'restOff'}`, { time: formatRest(common) })}
                 </Text>
               </Pressable>
             </View>
@@ -271,19 +288,17 @@ export function RoutineExerciseEditor({
           ) : null}
         </Sheet>
 
-        <Sheet visible={restOpen} onClose={() => setRestOpen(false)} title={t('workout.restTitle')}>
-          {REST_OPTIONS.map((sec) => (
-            <SheetAction
-              key={sec}
-              label={sec ? formatRest(sec) : t('workout.restOff')}
-              selected={exercise.restSeconds === sec}
-              onPress={() => {
-                onChange((ex) => ({ ...ex, restSeconds: sec }));
-                setRestOpen(false);
-              }}
-            />
-          ))}
-        </Sheet>
+        <RestSheet
+          visible={restFor !== null}
+          onClose={() => setRestFor(null)}
+          after={restIndex === null ? null : labels[restIndex]}
+          current={restIndex === null ? common : restAfter(exercise, exercise.sets[restIndex] ?? {})}
+          common={mixed ? null : common}
+          onPick={(sec, all) => {
+            onChange((ex) => withRest<DraftSet, DraftExercise>(ex, all ? null : restIndex, sec));
+            setRestFor(null);
+          }}
+        />
 
         <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
           {lib ? (

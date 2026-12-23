@@ -25,6 +25,8 @@ export type RoutineSet = {
   reps: number | null;
   /** durée cible en secondes (exercices chronométrés et cardio) */
   seconds: number | null;
+  /** repos après cette série ; absent : celui de l'exercice */
+  rest?: number | null;
 };
 
 export type RoutineExercise = {
@@ -127,6 +129,7 @@ type Row = {
       target_weight_kg: number | null;
       target_reps: number | null;
       target_duration_seconds: number | null;
+      rest_seconds: number | null;
     }[];
   }[];
 };
@@ -151,6 +154,7 @@ function fromRow(r: Row): Routine {
         weight: num(s.target_weight_kg),
         reps: num(s.target_reps),
         seconds: num(s.target_duration_seconds),
+        rest: s.rest_seconds,
       })),
     })),
   };
@@ -172,6 +176,7 @@ function toPayload(r: Routine) {
         target_weight_kg: s.weight,
         target_reps: s.reps,
         target_duration_seconds: s.seconds,
+        rest_seconds: s.rest ?? null,
       })),
     })),
   };
@@ -202,7 +207,7 @@ const folderName = (name: string) => name.trim().slice(0, 50);
 
 const SELECT =
   'id, name, notes, folder_id, routine_exercises (id, exercise_id, position, rest_seconds, notes, superset_group, ' +
-  'routine_sets (position, set_type, target_weight_kg, target_reps, target_duration_seconds))';
+  'routine_sets (position, set_type, target_weight_kg, target_reps, target_duration_seconds, rest_seconds))';
 
 export const useRoutines = create<State>()(
   persist(
