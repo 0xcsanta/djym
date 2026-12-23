@@ -1,5 +1,5 @@
 import { BodyMap2D } from '@/components/body3d/body-map-2d';
-import type { BodyMode, Heat } from '@/lib/body-scene';
+import type { BodyMode, BodyScene, Heat } from '@/lib/body-scene';
 import type { Zone } from '@/lib/zones';
 
 export type BodyModelProps = {
@@ -12,6 +12,8 @@ export type BodyModelProps = {
   onSelect: (zone: Zone | null) => void;
   height: number;
   label: string;
+  /** la scène 3D quand elle est prête, pour en faire une image (web) */
+  onScene?: (scene: BodyScene | null) => void;
 };
 
 /** App native : version dessinée. Sur le web, voir body-model.web.tsx. */

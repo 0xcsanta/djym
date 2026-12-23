@@ -108,6 +108,15 @@ export const between = (list: LoggedWorkout[], from: Date, to: Date) =>
     return at >= from.getTime() && at < to.getTime();
   });
 
+/** En dessous de 1 % d'écart, on parle de charge stable. */
+export const STABLE = 0.01;
+export const gainOf = (c: ExerciseChange) => c.value / (c.before ?? c.value) - 1;
+
+/** Exercices en progrès (records compris), sur ceux qu'on peut comparer. */
+export function progressOf({ records, changes }: Report): { up: number; compared: number } {
+  return { up: records.length + changes.filter((c) => gainOf(c) >= STABLE).length, compared: records.length + changes.length };
+}
+
 export function buildReport(
   all: LoggedWorkout[],
   period: Period,

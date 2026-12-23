@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -16,19 +16,25 @@ import { StepperNav } from '@/components/ui/stepper-nav';
 import { TextTabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
+import { useFoodReport } from '@/hooks/use-food-report';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
 import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
+import type { BodyScene } from '@/lib/body-scene';
 import { fetchMeasurements, type Measurement } from '@/lib/body';
 import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
-import { addDays, fetchAllWorkouts, formatMinutes, type LoggedWorkout } from '@/lib/feed';
+import { addDays, fetchAllWorkouts, type LoggedWorkout } from '@/lib/feed';
+import { zoneWork } from '@/lib/heat';
+import { toLoads } from '@/lib/muscle-load';
 import { usePrefs } from '@/lib/prefs';
-import { between, buildReport, offsetOf, periodAt, previous, trend, type ExerciseChange, type ReportKind } from '@/lib/report';
+import { between, buildReport, offsetOf, periodAt, previous, progressOf, trend, type ExerciseChange, type ReportKind } from '@/lib/report';
+import { drawReportCard } from '@/lib/report-card';
+import { foodBlocks, muscleBlocks, strengthBlocks, summaryBlocks } from '@/lib/report-card-content';
 import { daysOf, detailsOf, strengthRatio } from '@/lib/report-details';
 import { fetchFirstFoodDay } from '@/lib/report-health';
-import { shareCard } from '@/lib/share-card';
+import { shareImage } from '@/lib/share-card';
 import { formatNumber } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
@@ -57,6 +63,10 @@ export default function ReportScreen() {
   const [measurements, setMeasurements] = useState<Measurement[] | null | undefined>(undefined);
   const [firstFood, setFirstFood] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const scene = useRef<BodyScene | null>(null);
+  const onScene = useCallback((s: BodyScene | null) => {
+    scene.current = s;
+  }, []);
 
   const receive = useCallback((list: LoggedWorkout[] | null) => {
     setFailed(!list);
@@ -109,6 +119,8 @@ export default function ReportScreen() {
   const now = new Date(minute);
   const period = periodAt(kind, now, offset);
   const lastDay = addDays(period.end, -1);
+  const weeks = Math.max(1, daysOf(period, now).length / 7);
+  const food = useFoodReport({ enabled: tab === 'food', userId, period, list: report?.list ?? [], measurements, now });
   const thisYear = period.start.getFullYear() === now.getFullYear() && lastDay.getFullYear() === now.getFullYear();
   const label =
     kind === 'month'
@@ -141,34 +153,58 @@ export default function ReportScreen() {
     return signed(d, `${fmt(Math.max(0.01, Math.abs(d) / 1000), 2)} km`);
   };
 
+  const canShare = tab === 'food' ? !!food.data?.food.logged : !!report?.stats.workouts;
+  /** L'image reprend l'onglet ouvert : la nutrition n'y va que si on partage depuis Nutrition. */
   const share = async () => {
     if (!report) return;
-    setSharing(true);
+    const { list, prevList, details } = report;
+    const common = { t, lang, weight, report, details, nameOf, setText, gainText };
+    const work = (l: LoggedWorkout[]) => zoneWork(toLoads(l), library, 0, Infinity, weeks);
+    const blocks =
+      tab === 'food'
+        ? food.data
+          ? foodBlocks({ t, lang, data: food.data })
+          : []
+        : tab === 'muscles'
+          ? muscleBlocks({ ...common, work: work(list), past: work(prevList), scene: scene.current })
+          : tab === 'strength'
+            ? strengthBlocks({ ...common, ...progressOf(report) })
+            : summaryBlocks({ ...common, list, before: detailsOf(prevList, measurements ?? null), goal, now });
     const title = t(`report.${kind}.shareTitle`);
-    await shareCard(
-      {
-        title,
-        caption: t('report.title'),
-        date: label,
-        stats: [
-          { value: String(report.stats.workouts), label: t('home.stats.workouts') },
-          { value: weight.short(report.stats.volume), label: t('home.stats.volume') },
-          { value: formatMinutes(report.stats.minutes), label: t('home.stats.duration') },
-          { value: String(report.records.length), label: t('workout.records') },
-        ],
-        records: report.records.map((r) => `${nameOf(r.exerciseId)}, ${setText(r)}`),
-        recordsTitle: t('report.records'),
-        footer: t('summary.footer'),
-        colors: { bg: theme.bg, primary: theme.primary, ink: theme.ink, ink2: theme.ink2, tile: theme.surface },
-      },
-      t('report.shareText', { title, date: label, count: report.stats.workouts, volume: weight.short(report.stats.volume) }),
+    const text =
+      tab === 'food'
+        ? t('report.card.foodText', { title, date: label, kcal: fmt(Math.round(food.data?.food.average.kcal ?? 0)) })
+        : t('report.shareText', { title, date: label, count: report.stats.workouts, volume: weight.short(report.stats.volume) });
+    setSharing(true);
+    await shareImage(
+      () =>
+        drawReportCard({
+          title,
+          view: tab === 'workouts' ? undefined : t(`report.tabs.${tab}`),
+          date: label,
+          blocks,
+          hint: t(`report.${kind}.stats`),
+          footer: t('summary.footer'),
+        }),
+      text,
+      'djym-rapport.png',
     );
     setSharing(false);
   };
 
   const body = () => {
     if (!report || !workouts) return null;
-    if (tab === 'food') return <NutritionTab userId={userId} period={period} list={report.list} measurements={measurements} onRetry={readBody} now={now} />;
+    if (tab === 'food') return (
+        <NutritionTab
+          data={food.data}
+          period={period}
+          measurements={measurements}
+          onRetry={() => {
+            food.retry();
+            readBody();
+          }}
+        />
+      );
     const { list, prevList, details } = report;
     if (!list.length)
       return (
@@ -190,9 +226,10 @@ export default function ReportScreen() {
           kind={kind}
           list={list}
           before={prevList}
-          weeks={Math.max(1, daysOf(period, now).length / 7)}
+          weeks={weeks}
           library={library}
           female={female}
+          onScene={onScene}
         />
       );
     if (tab === 'strength')
@@ -225,7 +262,7 @@ export default function ReportScreen() {
       title={t('report.title')}
       fallback="/progress"
       right={
-        report?.stats.workouts ? (
+        canShare ? (
           <IconButton icon="share-outline" size={24} label={t('report.share')} disabled={sharing} onPress={share} />
         ) : undefined
       }>

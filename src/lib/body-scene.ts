@@ -17,6 +17,8 @@ export type BodyScene = {
   setSelected: (zone: Zone | null) => void;
   /** tourne jusqu'à cet angle (0 de face, π de dos) */
   turnTo: (angle: number) => void;
+  /** image du mannequin sous cet angle, sans fond ni muscle choisi */
+  photo: (angle: number, width: number, height: number) => HTMLCanvasElement;
   dispose: () => void;
 };
 
@@ -351,6 +353,28 @@ export async function createBodyScene({ canvas, female, mode = 'heat', onPick, o
       reveal = -1;
       speed = 0;
       request();
+    },
+    photo: (a, width, height) => {
+      const picked = (pick.array as Float32Array).slice();
+      const mix = uMix.value;
+      fill(pick, () => 0);
+      uMix.value = 1;
+      turntable.rotation.y = a;
+      renderer.setPixelRatio(1);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+      const copy = document.createElement('canvas');
+      copy.width = width;
+      copy.height = height;
+      // à copier tout de suite : le navigateur vide le dessin 3D à l'image suivante
+      copy.getContext('2d')?.drawImage(canvas, 0, 0);
+      (pick.array as Float32Array).set(picked);
+      pick.needsUpdate = true;
+      uMix.value = mix;
+      resize();
+      return copy;
     },
     dispose: () => {
       dead = true;

@@ -11,7 +11,7 @@ import type { BodyScene } from '@/lib/body-scene';
 const SIDES = ['front', 'back'] as const;
 
 /** Le mannequin en 3D : on le fait tourner au doigt, on touche un muscle pour savoir combien il a travaillé. */
-export function BodyModel({ heat, mode = 'heat', female, selected, onSelect, height, label }: BodyModelProps) {
+export function BodyModel({ heat, mode = 'heat', female, selected, onSelect, height, label, onScene }: BodyModelProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -47,6 +47,10 @@ export function BodyModel({ heat, mode = 'heat', female, selected, onSelect, hei
     };
   }, [female, mode]);
 
+  useEffect(() => {
+    onScene?.(scene);
+    return () => onScene?.(null);
+  }, [scene, onScene]);
   useEffect(() => scene?.setHeat(heat), [scene, heat]);
   useEffect(() => scene?.setSelected(selected), [scene, selected]);
 

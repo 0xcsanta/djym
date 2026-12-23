@@ -7,6 +7,7 @@ import { MuscleBars } from '@/components/home/muscle-bars';
 import { Section } from '@/components/progress/insights';
 import { Text } from '@/components/ui/text';
 import { PagePadding } from '@/constants/theme';
+import type { BodyScene } from '@/lib/body-scene';
 import type { LibraryExercise } from '@/lib/exercises';
 import type { LoggedWorkout } from '@/lib/feed';
 import { toHeat, zoneWork } from '@/lib/heat';
@@ -23,10 +24,11 @@ type Props = {
   weeks: number;
   library: LibraryExercise[];
   female: boolean;
+  onScene: (scene: BodyScene | null) => void;
 };
 
 /** Ce qui a travaillé pendant la période : le corps, puis les séries de chaque muscle. */
-export function MusclesTab({ kind, list, before, weeks, library, female }: Props) {
+export function MusclesTab({ kind, list, before, weeks, library, female, onScene }: Props) {
   const { t, i18n } = useTranslation();
   const { height } = useWindowDimensions();
   const [selected, setSelected] = useState<Zone | null>(null);
@@ -43,6 +45,7 @@ export function MusclesTab({ kind, list, before, weeks, library, female }: Props
         <BodyModel
           heat={toHeat(work)}
           female={female}
+          onScene={onScene}
           selected={selected}
           onSelect={(z) => setSelected((old) => (old === z ? null : z))}
           height={Math.round(Math.min(430, Math.max(320, height * 0.48)))}

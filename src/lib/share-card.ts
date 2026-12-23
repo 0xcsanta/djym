@@ -18,13 +18,13 @@ export type CardData = {
   colors: { bg: string; primary: string; ink: string; ink2: string; tile: string };
 };
 
-const W = 1080;
-const H = 1920;
+export const W = 1080;
+export const H = 1920;
 
-async function loadFonts() {
+export async function loadFonts() {
   if (typeof document === 'undefined' || !document.fonts) return;
   await Promise.all(
-    [Fonts.display, Fonts.bold, Fonts.regular].map((f) => document.fonts.load(`48px "${f}"`).catch(() => null)),
+    [Fonts.display, Fonts.bold, Fonts.semibold, Fonts.regular].map((f) => document.fonts.load(`48px "${f}"`).catch(() => null)),
   );
 }
 
@@ -44,7 +44,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, max
   return lines;
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -52,6 +52,18 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
+}
+
+/** Fond et halo de la couleur d'accent. */
+export function background(ctx: CanvasRenderingContext2D, c: { bg: string; primary: string }) {
+  ctx.fillStyle = c.bg;
+  ctx.fillRect(0, 0, W, H);
+  const halo = ctx.createRadialGradient(W * 0.25, 0, 0, W * 0.25, 0, H * 0.75);
+  halo.addColorStop(0, `${c.primary}66`);
+  halo.addColorStop(0.5, `${c.primary}14`);
+  halo.addColorStop(1, `${c.primary}00`);
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, W, H);
 }
 
 export async function drawCard(d: CardData): Promise<Blob | null> {
@@ -63,15 +75,7 @@ export async function drawCard(d: CardData): Promise<Blob | null> {
   if (!ctx) return null;
   const { colors: c } = d;
 
-  // fond + halo de la couleur d'accent
-  ctx.fillStyle = c.bg;
-  ctx.fillRect(0, 0, W, H);
-  const halo = ctx.createRadialGradient(W * 0.25, 0, 0, W * 0.25, 0, H * 0.75);
-  halo.addColorStop(0, `${c.primary}66`);
-  halo.addColorStop(0.5, `${c.primary}14`);
-  halo.addColorStop(1, `${c.primary}00`);
-  ctx.fillStyle = halo;
-  ctx.fillRect(0, 0, W, H);
+  background(ctx, c);
 
   const x = 96;
   let y = 200;
@@ -142,14 +146,17 @@ export async function drawCard(d: CardData): Promise<Blob | null> {
 }
 
 /** Partage la carte ; renvoie false si rien n'a pu être partagé. */
-export async function shareCard(d: CardData, text: string): Promise<boolean> {
+export const shareCard = (d: CardData, text: string) => shareImage(() => drawCard(d), text, 'djym-seance.png');
+
+/** Dessine puis partage une image. Sur l'app native, on partage seulement le texte. */
+export async function shareImage(draw: () => Promise<Blob | null>, text: string, name: string): Promise<boolean> {
   if (Platform.OS !== 'web') {
     await Share.share({ message: text });
     return true;
   }
-  const blob = await drawCard(d);
+  const blob = await draw();
   if (!blob) return false;
-  const file = new File([blob], 'djym-seance.png', { type: 'image/png' });
+  const file = new File([blob], name, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
   if (nav.canShare?.({ files: [file] })) {
     try {
@@ -162,7 +169,7 @@ export async function shareCard(d: CardData, text: string): Promise<boolean> {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'djym-seance.png';
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   return true;

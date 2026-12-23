@@ -9,13 +9,11 @@ import { Row, Rows } from '@/components/ui/list';
 import { Text } from '@/components/ui/text';
 import type { ThemeColor } from '@/constants/theme';
 import { useWeight } from '@/hooks/use-weight';
-import type { ExerciseChange, Report } from '@/lib/report';
+import { gainOf, progressOf, STABLE, type ExerciseChange, type Report } from '@/lib/report';
 import { REP_RANGES, SET_KINDS, type Details, type RepRange } from '@/lib/report-details';
 import { formatNumber } from '@/lib/workout-math';
 
 const SHOWN = 5;
-/** en dessous de 1 %, on parle de charge stable */
-const STABLE = 0.01;
 const RANGE_ART: Record<RepRange, GymArtName> = { strength: 'strength', muscle: 'gain', endurance: 'endurance' };
 
 type Props = {
@@ -28,7 +26,6 @@ type Props = {
 };
 
 const signed = (v: number, text: string) => `${v > 0 ? '+' : '−'}${text}`;
-const gainOf = (c: ExerciseChange) => c.value / (c.before ?? c.value) - 1;
 
 /** Records, charges et façon de s'entraîner. */
 export function StrengthTab({ report, details, ratio, nameOf, setText, gainText }: Props) {
@@ -39,8 +36,7 @@ export function StrengthTab({ report, details, ratio, nameOf, setText, gainText 
   const { records, changes, period } = report;
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
-  const compared = records.length + changes.length;
-  const up = records.length + changes.filter((c) => gainOf(c) >= STABLE).length;
+  const { up, compared } = progressOf(report);
   const items: Stat[] = [{ art: 'trophy', value: String(records.length), label: t('report.stats.records', { count: records.length }) }];
   if (compared) items.push({ art: 'target', value: t('report.stats.of', { n: up, total: compared }), label: t('report.stats.up') });
   if (details.heaviest)

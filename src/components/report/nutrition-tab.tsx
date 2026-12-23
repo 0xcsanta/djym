@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -14,90 +13,51 @@ import { Text } from '@/components/ui/text';
 import { MacroColors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
-import { ageFrom, useUserAccount } from '@/lib/account';
 import type { Measurement, MeasureField } from '@/lib/body';
-import { addDays, type LoggedWorkout } from '@/lib/feed';
-import { targets, useNutrition } from '@/lib/nutrition';
-import { periodAt, previous, type Period } from '@/lib/report';
-import { daysOf } from '@/lib/report-details';
-import { bodyChanges, fetchFood, fetchIntakes, foodReport, type FoodLine, type Intake } from '@/lib/report-health';
+import type { FoodData } from '@/hooks/use-food-report';
+import { addDays } from '@/lib/feed';
+import { periodAt, type Period } from '@/lib/report';
+import { bodyChanges } from '@/lib/report-health';
 import { localDay } from '@/lib/supplements';
 import { toUnit } from '@/lib/units';
 import { formatNumber } from '@/lib/workout-math';
 
 type Props = {
-  userId: string | undefined;
+  /** undefined pendant la lecture, null si elle a échoué */
+  data: FoodData | null | undefined;
   period: Period;
-  /** séances de la période : jours avec ou sans entraînement */
-  list: LoggedWorkout[];
   /** toutes les mesures, la plus récente d'abord ; undefined pendant la lecture, null si elle a échoué */
   measurements: Measurement[] | null | undefined;
-  /** relit les mesures */
+  /** relit les repas et les mesures */
   onRetry: () => void;
-  now: Date;
 };
-type Loaded = { key: string; food: FoodLine[] | null; intakes: Intake[] | null };
 
 /** périodes montrées sur la courbe du poids */
 const WEIGHT_PERIODS = { week: 7, month: 5 } as const;
 
 /** Repas, compléments, poids et mensurations de la période. */
-export function NutritionTab({ userId, period, list, measurements, onRetry, now }: Props) {
+export function NutritionTab({ data, period, measurements, onRetry }: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const theme = useTheme();
   const router = useRouter();
   const weight = useWeight();
-  const account = useUserAccount(userId);
-  const goal = useNutrition((s) => s.goal);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [attempt, setAttempt] = useState(0);
-
-  const prev = previous(period, now);
-  const from = localDay(period.start);
-  const to = localDay(addDays(period.end, -1));
-  const prevFrom = localDay(prev.start);
-  const key = `${prevFrom} ${to} ${attempt}`;
-  useEffect(() => {
-    let gone = false;
-    void Promise.all([fetchFood(prevFrom, to), fetchIntakes(from, to)]).then(([food, intakes]) => {
-      if (!gone) setLoaded({ key, food, intakes });
-    });
-    return () => {
-      gone = true;
-    };
-  }, [key, prevFrom, from, to]);
-
-  if (loaded?.key !== key || measurements === undefined) return <ActivityIndicator color={theme.ink2} style={styles.loader} />;
-  if (!loaded.food || !loaded.intakes || !measurements)
+  if (data === undefined || measurements === undefined) return <ActivityIndicator color={theme.ink2} style={styles.loader} />;
+  if (!data || !measurements)
     return (
       <>
         <Text tone="ink2">{t('report.food.offline')}</Text>
-        <Button variant="secondary" label={t('home.retry')} onPress={() => {
-            setAttempt((n) => n + 1);
-            onRetry();
-          }} />
+        <Button variant="secondary" label={t('home.retry')} onPress={onRetry} />
       </>
     );
 
-  const today = localDay(now);
-  const days = daysOf(period, now);
-  const latest = measurements.find((m) => m.weight_kg !== null)?.weight_kg ?? null;
-  const target = targets({
-    sex: account?.sex ?? null,
-    age: ageFrom(account?.birthYear ?? null),
-    heightCm: account?.heightCm ?? null,
-    weightKg: latest,
-    daysPerWeek: account?.daysPerWeek ?? null,
-    goal,
-  });
-  const trained = new Set(list.map((w) => localDay(new Date(w.started_at))));
-  const food = foodReport(loaded.food, days, today, trained, target);
-  const before = foodReport(loaded.food, daysOf({ kind: period.kind, ...prev }, addDays(period.start, -1)), today, trained, target);
+  const { food, before, target, days, today } = data;
+  const from = localDay(period.start);
+  const to = localDay(addDays(period.end, -1));
   const fmt = (n: number) => formatNumber(Math.round(n), lang);
   const kcal = (n: number) => t('nutrition.kcal', { n: fmt(n) });
 
-  const intakes = loaded.intakes
+  const intakes = data.intakes
     .map((s) => {
       // un complément ajouté en cours de route ne compte que depuis ce jour-là
       const possible = days.filter((d) => d >= s.since || s.days.includes(d)).length;
