@@ -5,7 +5,9 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { RegionSheet } from '@/components/coach/coach-prompt';
+import { ProfileButton } from '@/components/profile/profile-button';
 import { FolderNameSheet, FolderSheet } from '@/components/routine/folder-sheet';
+import { NextRoutine } from '@/components/routine/next-routine';
 import { RoutineFigure } from '@/components/routine/routine-figure';
 import { RoutineSheet } from '@/components/routine/routine-sheet';
 import { useStartRoutine } from '@/components/routine/use-start-routine';
@@ -32,7 +34,7 @@ import { useUserWeakPoint, weakStatus } from '@/lib/weak-point';
 import { useWorkout } from '@/lib/workout-store';
 import { zonesOfExercises } from '@/lib/zones';
 
-/** Séances : lancer une routine d'un geste. Tout ce qui sert à préparer est rangé dessous. */
+/** Séances, premier écran de l'app : la prochaine en grand, les autres à lancer d'un geste, puis de quoi préparer. */
 export default function TrainScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -66,11 +68,14 @@ export default function TrainScreen() {
 
   const done = useMemo(() => lastDone(routines, period ?? [], pending, userId), [routines, period, pending, userId]);
   const next = useMemo(() => nextRoutine(routines, done), [routines, done]);
-  // la prochaine d'abord, puis celles qui attendent depuis le plus longtemps, puis les jamais faites
+  const featured = active ? null : next;
+  // celles qui attendent depuis le plus longtemps d'abord, puis les jamais faites
   const sorted = useMemo(() => {
-    const rank = (r: Routine) => (r.id === next?.id ? 0 : (done.get(r.id) ?? Number.MAX_SAFE_INTEGER));
+    const rank = (r: Routine) => done.get(r.id) ?? Number.MAX_SAFE_INTEGER;
     return [...routines].sort((a, b) => rank(a) - rank(b));
-  }, [routines, done, next]);
+  }, [routines, done]);
+  // déjà en grand au-dessus : pas répétée ici, sauf dans son dossier, où on s'attend à la trouver
+  const loose = sorted.filter((r) => r.id !== featured?.id && !folders.some((f) => f.id === r.folderId));
 
   const pick = (go: () => void) => () => {
     setAdding(false);
@@ -78,7 +83,6 @@ export default function TrainScreen() {
   };
 
   const card = (r: Routine) => {
-    const first = !active && r.id === next?.id;
     const at = done.get(r.id);
     const count = t('routines.exercises', { count: r.exercises.length });
     return (
@@ -107,8 +111,8 @@ export default function TrainScreen() {
           onPress={() => start(r)}
           accessibilityRole="button"
           accessibilityLabel={t('train.start', { name: r.name })}
-          style={[styles.play, { backgroundColor: first ? theme.primary : theme.surface2 }]}>
-          <Ionicons name="play" size={19} color={first ? theme.onPrimary : theme.ink} style={styles.playIcon} />
+          style={[styles.play, { backgroundColor: theme.surface2 }]}>
+          <Ionicons name="play" size={19} color={theme.ink} style={styles.playIcon} />
         </PressScale>
       </View>
     );
@@ -118,7 +122,12 @@ export default function TrainScreen() {
     <>
       <Page
         title={t('train.title')}
-        right={<IconButton icon="add" size={30} label={t('train.add')} onPress={() => setAdding(true)} />}
+        right={
+          <View style={styles.actions}>
+            <IconButton icon="add" size={30} label={t('train.add')} onPress={() => setAdding(true)} />
+            <ProfileButton />
+          </View>
+        }
         refreshing={refreshing}
         onRefresh={() => {
           reload();
@@ -127,13 +136,17 @@ export default function TrainScreen() {
         <WorkoutFlash />
 
         {active ? (
-          <View style={styles.active}>
-            <Text tone="ink2">{t('workout.inProgress')}</Text>
-            <Text variant="title" numberOfLines={2}>
-              {active.name}
-            </Text>
+          <View style={[styles.card, { backgroundColor: theme.surface }]}>
+            <View>
+              <Text tone="ink2">{t('workout.inProgress')}</Text>
+              <Text variant="hero" numberOfLines={2} accessibilityRole="header">
+                {active.name}
+              </Text>
+            </View>
             <Button label={t('today.resume')} onPress={() => router.push('/workout')} />
           </View>
+        ) : featured ? (
+          <NextRoutine routine={featured} userId={userId} now={now} onOpen={() => setOpened(featured)} onStart={() => start(featured)} />
         ) : null}
 
         {message ? (
@@ -142,8 +155,11 @@ export default function TrainScreen() {
           </Text>
         ) : null}
 
-        {sorted.length ? (
+        {loose.length || folders.length ? (
           <View style={styles.list}>
+            <Text variant="label" tone="ink2" accessibilityRole="header">
+              {t(featured && !folders.some((f) => f.id === featured.folderId) ? 'train.others' : 'train.routines')}
+            </Text>
             {folders.map((f) => {
               const inside = sorted.filter((r) => r.folderId === f.id);
               // ouvert d'office s'il contient la prochaine séance
@@ -189,18 +205,27 @@ export default function TrainScreen() {
                 </View>
               );
             })}
-            {sorted.filter((r) => !folders.some((f) => f.id === r.folderId)).map(card)}
+            {loose.map(card)}
           </View>
-        ) : status === 'error' ? (
+        ) : null}
+
+        {routines.length ? null : status === 'error' ? (
           <View style={styles.empty}>
             <Text tone="ink2">{t('routines.loadError')}</Text>
             <Button variant="secondary" label={t('routines.retry')} onPress={reload} />
           </View>
         ) : status === 'ready' ? (
-          <View style={styles.empty}>
-            <Text tone="ink2">{t('train.empty')}</Text>
-            <Button label={t('today.choose')} onPress={() => router.push('/programs')} />
-            <Button variant="ghost" label={t('train.createRoutine')} onPress={() => router.push('/routine/new')} />
+          <View style={[styles.card, { backgroundColor: theme.surface }]}>
+            <View style={styles.first}>
+              <Text variant="hero" accessibilityRole="header" style={styles.firstTitle}>
+                {t('today.firstTitle')}
+              </Text>
+              <Text tone="ink2">{t('today.firstBody')}</Text>
+            </View>
+            <View>
+              <Button label={t('today.choose')} onPress={() => router.push('/programs')} />
+              {active ? null : <Button variant="ghost" label={t('workout.startEmpty')} onPress={startEmpty} />}
+            </View>
           </View>
         ) : (
           <ActivityIndicator color={theme.ink2} style={styles.loader} />
@@ -268,7 +293,10 @@ export default function TrainScreen() {
 }
 
 const styles = StyleSheet.create({
-  active: { gap: Spacing.two },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  card: { borderRadius: Radius.lg, padding: 20, gap: 20 },
+  first: { gap: Spacing.two },
+  firstTitle: { fontSize: 34, lineHeight: 39 },
   flex: { flex: 1 },
   list: { gap: 10 },
   routine: { flexDirection: 'row', alignItems: 'center', borderRadius: Radius.lg, paddingRight: 14 },

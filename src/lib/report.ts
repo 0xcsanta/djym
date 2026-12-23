@@ -22,6 +22,17 @@ export function periodAt(kind: ReportKind, now: Date, offset: number): Period {
   };
 }
 
+/** Un nouveau bilan vient-il de tomber ? Semaine : lundi et mardi. Mois : du 1er au 3. */
+export function freshReport(workouts: LoggedWorkout[]): ReportKind | null {
+  const now = new Date();
+  const ready = (kind: ReportKind) => {
+    const { start, end } = periodAt(kind, now, -1);
+    return statsFor(workouts, start, end).workouts > 0 ? kind : null;
+  };
+  const weekday = (now.getDay() + 6) % 7;
+  return (now.getDate() <= 3 && ready('month')) || (weekday <= 1 && ready('week')) || null;
+}
+
 /** Décalage de la période qui contient `date` (0 = en cours, -1 = précédente…). */
 export function offsetOf(kind: ReportKind, now: Date, date: Date): number {
   if (kind === 'month') return (date.getFullYear() - now.getFullYear()) * 12 + date.getMonth() - now.getMonth();

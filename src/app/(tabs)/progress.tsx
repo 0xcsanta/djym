@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { ProfileButton } from '@/components/profile/profile-button';
 import { BalanceScale } from '@/components/progress/balance-scale';
 import { BodySection } from '@/components/progress/body-section';
 import { ActivityGrid, Figures, Section, TrendRow, WideTile, WideTiles } from '@/components/progress/insights';
-import { freshReport } from '@/components/today/rows';
+import { WeekGoal } from '@/components/progress/week-goal';
 import { Bars } from '@/components/ui/bars';
 import { Button } from '@/components/ui/button';
 import { GymArt } from '@/components/ui/gym-art';
@@ -30,6 +31,7 @@ import { recovery } from '@/lib/muscle-load';
 import { fetchProfileStats, type ProfileStats } from '@/lib/profile';
 import { activity, strengthTrends, weekStreak } from '@/lib/progress-stats';
 import { recentRecords } from '@/lib/records';
+import { freshReport } from '@/lib/report';
 import { useWorkout } from '@/lib/workout-store';
 
 const METRICS = ['volume', 'sets', 'workouts', 'minutes'] as const;
@@ -37,7 +39,7 @@ type Metric = (typeof METRICS)[number];
 const RECORDS = 5;
 const TRENDS = 5;
 
-/** Progrès : le corps qui s'allume, puis les chiffres, du plus proche (cette semaine) au plus long (les records). */
+/** Progrès : le corps qui s'allume, puis les chiffres, du plus proche (cette semaine) au plus long (les records). La barre de la semaine ferme la page. */
 export default function ProgressScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -95,7 +97,7 @@ export default function ProgressScreen() {
   const fresh = period ? freshReport(period) : null;
 
   return (
-    <Page title={t('progress.title')} refreshing={refreshing} onRefresh={refresh}>
+    <Page title={t('progress.title')} right={<ProfileButton />} refreshing={refreshing} onRefresh={refresh}>
       <BodySection loads={loads} library={library} female={female} now={now} />
 
       <WideTiles>
@@ -228,6 +230,8 @@ export default function ProgressScreen() {
           ) : null}
         </>
       )}
+
+      {period ? <WeekGoal workouts={period} userId={userId} now={now} /> : null}
     </Page>
   );
 }

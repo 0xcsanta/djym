@@ -8,7 +8,7 @@ import type { TrainingGoal } from '@/lib/progression';
 import type { WeightUnit } from '@/lib/units';
 
 type Prefs = {
-  /** objectif de séances par semaine (anneau de l'accueil) */
+  /** objectif de séances par semaine (barre de Progrès) */
   weeklyGoal: number;
   setWeeklyGoal: (n: number) => void;
   /** langue choisie dans le profil ; null = langue du téléphone */

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { usePrefs } from '@/lib/prefs';
 
-/** Combien de séances par semaine : autant de disques sur la barre de l'accueil. */
+/** Combien de séances par semaine : autant de disques sur la barre de Progrès. */
 export function GoalSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const goal = usePrefs((s) => s.weeklyGoal);

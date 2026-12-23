@@ -14,7 +14,6 @@ import { useWorkoutSync } from '@/lib/use-workout-sync';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const TABS: { name: string; key: string; icon: IconName; active: IconName }[] = [
-  { name: 'index', key: 'today', icon: 'home-outline', active: 'home' },
   { name: 'train', key: 'train', icon: 'barbell-outline', active: 'barbell' },
   { name: 'nutrition', key: 'nutrition', icon: 'nutrition-outline', active: 'nutrition' },
   { name: 'progress', key: 'progress', icon: 'stats-chart-outline', active: 'stats-chart' },

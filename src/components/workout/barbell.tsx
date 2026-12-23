@@ -61,7 +61,7 @@ type Props = {
   ghosts?: PlateSize[];
   /** disques en kg ou en livres */
   unit: WeightUnit;
-  /** 1 = pleine taille (accueil) */
+  /** 1 = pleine taille (Progrès) */
   scale?: number;
   label?: string;
 };
@@ -89,7 +89,7 @@ function layout(plates: PlateSize[], ghosts: PlateSize[], unit: WeightUnit): Slo
 }
 
 /**
- * La barre, chargée des deux côtés. C'est la signature de djym : sur l'accueil, un disque par séance faite ;
+ * La barre, chargée des deux côtés. C'est la signature de djym : dans Progrès, un disque par séance faite ;
  * pendant une série, les disques à mettre pour la charge notée. Un disque ajouté arrive en glissant sur la barre,
  * un disque enlevé repart par le bout.
  */
