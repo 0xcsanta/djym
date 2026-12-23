@@ -550,6 +550,7 @@ export const en: Translations = {
   },
   profile: {
     title: 'Profile',
+    invite: { send: 'Send djym to a friend', copied: 'Link copied', error: 'That didn’t work' },
     noName: 'Add your first name',
     editName: 'Edit your name',
     nameLabel: 'First name or nickname',

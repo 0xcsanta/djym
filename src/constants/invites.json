@@ -1,0 +1,20 @@
+{
+  "fr": {
+    "description": "Note tes séances, tes repas et tes progrès. Gratuit, sans pub et open source.",
+    "phrases": [
+      "Tout est gratuit, sauf l’effort.",
+      "Oui, il y a aussi un leg day.",
+      "Zéro pub, zéro abonnement. Garde ton argent pour la whey.",
+      "Entraîne-toi. djym retient le reste."
+    ]
+  },
+  "en": {
+    "description": "Log your workouts, meals and progress. Free, ad-free and open source.",
+    "phrases": [
+      "Everything is free, except the effort.",
+      "Yes, there’s a leg day too.",
+      "No ads, no subscription. Save your money for whey.",
+      "You train. djym remembers the rest."
+    ]
+  }
+}

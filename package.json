@@ -58,7 +58,7 @@
     "typecheck": "tsc --noEmit",
     "pose": "node tools/pose-assets.mjs",
     "barcode": "node tools/barcode-assets.mjs",
-    "build:web": "npm run pose && npm run barcode && expo export -p web && workbox generateSW workbox-config.js && cp dist/index.html dist/404.html && touch dist/.nojekyll"
+    "build:web": "npm run pose && npm run barcode && expo export -p web && workbox generateSW workbox-config.js && node tools/share/invites.mjs && cp dist/index.html dist/404.html && touch dist/.nojekyll"
   },
   "private": true,
   "description": "Open source workout tracker — log sets, routines, progress charts and weekly reports.",

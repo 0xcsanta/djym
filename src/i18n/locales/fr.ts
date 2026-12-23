@@ -549,6 +549,7 @@ export const fr = {
   },
   profile: {
     title: 'Profil',
+    invite: { send: 'Envoyer djym à un pote', copied: 'Lien copié', error: 'Ça n’a pas marché' },
     noName: 'Ajoute ton prénom',
     editName: 'Modifier ton nom',
     nameLabel: 'Prénom ou pseudo',

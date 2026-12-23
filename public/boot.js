@@ -7,6 +7,11 @@ if (window.top !== window.self) {
   window.top.location.replace(window.location.href);
 }
 
+// Lien d'invitation (/i/fr-1…) : l'adresse ne sert qu'à choisir la phrase de l'aperçu, l'app démarre à l'accueil.
+if (/^\/i\//.test(location.pathname)) {
+  history.replaceState(null, '', '/');
+}
+
 // PWA installée sur iPhone : iOS 26 donne à la page une hauteur plus petite que l'écran
 // (bug WebKit 313800), ce qui laisse une bande vide en bas. On lui donne la hauteur de l'écran ;
 // l'app gère elle-même les marges sous l'heure et au-dessus de la barre d'accueil.

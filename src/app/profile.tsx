@@ -18,6 +18,7 @@ import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 import { cycleStatus, useUserCycle } from '@/lib/cycle';
+import { shareInvite } from '@/lib/invite';
 import { clearLocalData } from '@/lib/local-data';
 import { useUserMorphology } from '@/lib/morphology';
 import { usePrefs } from '@/lib/prefs';
@@ -47,6 +48,7 @@ export default function ProfileScreen() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [invite, setInvite] = useState<'copied' | 'error' | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -64,6 +66,11 @@ export default function ProfileScreen() {
     const result = action === 'choose' ? await pickAvatar(userId) : (await removeAvatar(userId)) ? 'ok' : 'error';
     setPhotoBusy(false);
     setPhotoError(result === 'error');
+  };
+
+  const sendInvite = async () => {
+    const result = await shareInvite(i18n.language.startsWith('fr') ? 'fr' : 'en');
+    setInvite(result === 'copied' || result === 'error' ? result : null);
   };
 
   const signOut = async () => {
@@ -129,6 +136,14 @@ export default function ProfileScreen() {
         </Rows>
 
         <Rows>
+          <Row
+            icon="share-outline"
+            label={t('profile.invite.send')}
+            value={invite ? t(`profile.invite.${invite}`) : undefined}
+            valueTone={invite === 'error' ? 'danger' : 'ink2'}
+            trailing={null}
+            onPress={sendInvite}
+          />
           <Row icon="settings-outline" label={t('settings.title')} onPress={() => router.push('/settings')} />
           <Row icon="shield-checkmark-outline" label={t('account.title')} onPress={() => router.push('/account')} />
           <Row icon="information-circle-outline" label={t('about.title')} onPress={() => router.push('/about')} />
