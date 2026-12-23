@@ -150,7 +150,7 @@ export default function TodayScreen() {
         ) : null}
 
         <Rows>
-          {period ? <ReportRow workouts={period} onlyFresh /> : null}
+          {period ? <ReportRow workouts={period} /> : null}
           {userId ? <NutritionRow userId={userId} /> : null}
           {userId ? <SupplementsRow userId={userId} /> : null}
         </Rows>

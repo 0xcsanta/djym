@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { PressScale } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -25,18 +26,14 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled,
   const fg = { primary: theme.onPrimary, secondary: theme.ink, ghost: theme.accentText, danger: theme.bg }[variant];
 
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       aria-disabled={!!inactive}
       aria-busy={!!loading}
       accessibilityLabel={badge ? `${label}, ${badge}` : label}
       disabled={inactive}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.base,
-        variant === 'ghost' ? styles.ghost : styles.filled,
-        { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.82 : 1 },
-      ]}>
+      style={[styles.base, variant === 'ghost' ? styles.ghost : styles.filled, { backgroundColor: bg, opacity: disabled ? 0.5 : 1 }]}>
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
@@ -54,7 +51,7 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled,
           ) : null}
         </View>
       )}
-    </Pressable>
+    </PressScale>
   );
 }
 

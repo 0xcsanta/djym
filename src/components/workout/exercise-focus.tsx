@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
+import { Enter, Pop } from '@/components/ui/motion';
 import { IconButton } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -178,19 +179,20 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
       {sets.map((s, i) => {
         if (s.id === current?.id)
           return (
-            <SetCard
-              key={s.id}
-              exercise={exercise}
-              set={s}
-              title={title(s)}
-              previous={previousValues(history, i, tracking)}
-              onOptions={() => setOptionsFor(s.id)}
-              onClose={() => onSelect(null)}
-              onValidated={() => {
-                onSelect(null);
-                onValidated(s.id);
-              }}
-            />
+            <Enter key={`card-${s.id}`} y={10} scale={0.97}>
+              <SetCard
+                exercise={exercise}
+                set={s}
+                title={title(s)}
+                previous={previousValues(history, i, tracking)}
+                onOptions={() => setOptionsFor(s.id)}
+                onClose={() => onSelect(null)}
+                onValidated={() => {
+                  onSelect(null);
+                  onValidated(s.id);
+                }}
+              />
+            </Enter>
           );
         const values = parts(s.values, s.done ? {} : previousValues(history, i, tracking));
         const tone = s.done ? 'ink' : 'ink2';
@@ -216,7 +218,9 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
                 {t('workout.recordShort')}
               </Text>
             ) : null}
-            <Ionicons name="checkmark" size={20} color={s.done ? theme.okText : theme.ghost} />
+            <Pop on={s.done} from={0.2}>
+              <Ionicons name="checkmark" size={20} color={s.done ? theme.okText : theme.ghost} />
+            </Pop>
           </Pressable>
         );
       })}

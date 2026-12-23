@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { CoachPrompt } from '@/components/coach/coach-prompt';
 import { WeakPointBanner } from '@/components/coach/weak-point-banner';
 import { Button } from '@/components/ui/button';
+import { Enter, Grow } from '@/components/ui/motion';
 import { IconButton } from '@/components/ui/page';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -163,9 +164,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
           style={[styles.progress, { backgroundColor: theme.surface2 }]}
           accessibilityRole="progressbar"
           accessibilityLabel={t('workout.setsDone', { done: stats.done, total: stats.total })}>
-          <View
-            style={[styles.fill, { backgroundColor: theme.primary, width: `${stats.total ? (stats.done / stats.total) * 100 : 0}%` }]}
-          />
+          <Grow axis="width" value={stats.total ? stats.done / stats.total : 0} style={[styles.fill, { backgroundColor: theme.primary }]} />
         </View>
 
         <ScrollView ref={scroll} style={styles.flex} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
@@ -231,19 +230,18 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
         <RestBar />
 
         {recordToast ? (
-          <View
-            pointerEvents="none"
-            accessibilityLiveRegion="polite"
-            style={[styles.toast, { top: insets.top + 60, backgroundColor: theme.warmup }]}>
-            <Ionicons name="trophy" size={20} color="#1A1400" />
-            <View style={styles.shrink}>
-              <Text variant="bodyStrong" style={styles.toastText}>
-                {t('workout.recordToast')}
-              </Text>
-              <Text variant="caption" style={styles.toastText} numberOfLines={1}>
-                {recordToast}
-              </Text>
-            </View>
+          <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.toastPlace, { top: insets.top + 60 }]}>
+            <Enter y={-24} scale={0.8} style={[styles.toast, { backgroundColor: theme.warmup }]}>
+              <Ionicons name="trophy" size={20} color="#1A1400" />
+              <View style={styles.shrink}>
+                <Text variant="bodyStrong" style={styles.toastText}>
+                  {t('workout.recordToast')}
+                </Text>
+                <Text variant="caption" style={styles.toastText} numberOfLines={1}>
+                  {recordToast}
+                </Text>
+              </View>
+            </Enter>
           </View>
         ) : null}
       </View>
@@ -310,17 +308,14 @@ const styles = StyleSheet.create({
   group: { marginTop: 20 },
   exercise: { borderRadius: Radius.lg, borderWidth: 1, marginTop: 14, paddingHorizontal: 14 },
   after: { paddingTop: Spacing.four },
+  toastPlace: { position: 'absolute', alignSelf: 'center', zIndex: 10, maxWidth: '90%' },
   toast: {
-    position: 'absolute',
-    alignSelf: 'center',
-    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 999,
-    maxWidth: '90%',
   },
   toastText: { color: '#1A1400' },
   sheetBody: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingTop: Spacing.one },

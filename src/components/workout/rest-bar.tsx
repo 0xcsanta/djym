@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { Enter } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
 import { PagePadding, Plates, TouchTarget } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
@@ -33,7 +34,7 @@ export function RestBar() {
   const progress = Math.min(1, Math.max(0, remaining / rest.total));
 
   return (
-    <View style={[styles.bar, { backgroundColor: theme.restBg }]}>
+    <Enter y={60} style={[styles.bar, { backgroundColor: theme.restBg }]}>
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${progress * 100}%` }]} />
       </View>
@@ -62,7 +63,7 @@ export function RestBar() {
           </Pressable>
         ))}
       </View>
-    </View>
+    </Enter>
   );
 }
 

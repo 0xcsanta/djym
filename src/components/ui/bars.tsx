@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Grow } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -34,12 +35,13 @@ export function Bars({ values, labels, from, to, selected, onSelect, label }: Pr
             accessibilityLabel={labels[i]}
             aria-selected={i === selected}
             style={styles.slot}>
-            <View
-              style={[
-                styles.bar,
-                // une semaine vide garde un trait : on voit qu'elle existe
-                { height: max > 0 ? Math.max(3, (v / max) * HEIGHT) : 3, backgroundColor: i === selected ? theme.primary : theme.bar },
-              ]}
+            {/* une semaine vide garde un trait : on voit qu'elle existe */}
+            <Grow
+              axis="height"
+              value={max > 0 ? v / max : 0}
+              min={3}
+              delay={i * 28}
+              style={[styles.bar, { backgroundColor: i === selected ? theme.primary : theme.bar }]}
             />
           </Pressable>
         ))}

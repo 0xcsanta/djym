@@ -71,6 +71,26 @@ export const FoodColors = {
   steel: '#8C939B',
 } as const;
 
+/** Objets dessinés des onglets Séances et Progrès (matériel, chrono, trophée…). */
+export const GymColors = {
+  iron: '#5B625A',
+  ironDark: '#3A4038',
+  steel: '#AEB6BD',
+  steelLight: '#DDE2E6',
+  paper: '#F4F1E8',
+  ink: '#2B3029',
+  red: '#F0433F',
+  redDark: '#B9262B',
+  blue: '#3E7BE0',
+  blueDark: '#2A57A8',
+  yellow: '#FFC02E',
+  orange: '#FF8A3D',
+  green: '#3FB36B',
+  lime: '#D4FF3A',
+  skin: '#D9DAD6',
+  heat: '#FF203A',
+} as const;
+
 /** Familles de police chargées dans src/app/_layout.tsx (fichiers dans assets/fonts). */
 export const Fonts = {
   regular: 'Archivo-Regular',

@@ -18,6 +18,8 @@ const CREDITS = [
   { key: 'off', url: 'https://world.openfoodfacts.org' },
   { key: 'mediapipe', url: 'https://github.com/google-ai-edge/mediapipe' },
   { key: 'zxing', url: 'https://github.com/Sec-ant/zxing-wasm' },
+  { key: 'body3d', url: 'https://github.com/makehumancommunity/makehuman' },
+  { key: 'three', url: 'https://github.com/mrdoob/three.js' },
   { key: 'ansur', url: 'https://www.openlab.psu.edu/ansur2/' },
 ] as const;
 

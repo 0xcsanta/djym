@@ -1,14 +1,17 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { ReportRow } from '@/components/today/rows';
+import { BodySection } from '@/components/progress/body-section';
+import { ActivityGrid, FamilyBars, Figures, Section, TrendRow, WideTile, WideTiles } from '@/components/progress/insights';
+import { freshReport } from '@/components/today/rows';
 import { Bars } from '@/components/ui/bars';
 import { Button } from '@/components/ui/button';
-import { Row, Rows } from '@/components/ui/list';
+import { GymArt } from '@/components/ui/gym-art';
+import { PressScale, useCountUp } from '@/components/ui/motion';
 import { Page } from '@/components/ui/page';
-import { TextTabs } from '@/components/ui/tabs';
+import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
 import { Fonts, Spacing, TouchTarget } from '@/constants/theme';
 import { useAgo } from '@/hooks/use-ago';
@@ -16,27 +19,32 @@ import { useNow } from '@/hooks/use-now';
 import { useRecentLoads } from '@/hooks/use-recent-loads';
 import { useTheme } from '@/hooks/use-theme';
 import { FEED_WEEKS, useWorkoutFeed } from '@/hooks/use-workout-feed';
+import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
 import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
-import { formatMinutes, weeklyStats } from '@/lib/feed';
+import { formatMinutes, weeklyStats, workoutMinutes } from '@/lib/feed';
+import { zoneWork } from '@/lib/heat';
 import { recovery } from '@/lib/muscle-load';
 import { fetchProfileStats, type ProfileStats } from '@/lib/profile';
+import { activity, familySplit, strengthTrends, weekStreak } from '@/lib/progress-stats';
 import { recentRecords } from '@/lib/records';
 import { formatNumber } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
-const METRICS = ['volume', 'workouts', 'minutes'] as const;
+const METRICS = ['volume', 'sets', 'workouts', 'minutes'] as const;
 type Metric = (typeof METRICS)[number];
-const RECORDS = 4;
+const RECORDS = 5;
+const TRENDS = 5;
 
-/** Progrès : est-ce que j'avance ? Un chiffre, huit semaines, puis le détail à un geste. */
+/** Progrès : le corps qui s'allume, puis les chiffres, du plus proche (cette semaine) au plus long (les records). */
 export default function ProgressScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const theme = useTheme();
   const router = useRouter();
   const userId = useAuth().session?.user.id;
+  const female = useUserAccount(userId)?.sex === 'female';
   const now = useNow(60000);
   const ago = useAgo(now);
   const { period, failed, reload, refreshing, refresh } = useWorkoutFeed(userId);
@@ -60,22 +68,72 @@ export default function ProgressScreen() {
   }, [period]);
 
   const byId = useMemo(() => new Map(library.map((e) => [e.id, e])), [library]);
+  const name = (id: string) => {
+    const ex = byId.get(id);
+    return ex ? exerciseName(ex, lang) : t('routines.unknownExercise');
+  };
   const weeks = useMemo(() => weeklyStats(period ?? [], new Date(now), FEED_WEEKS), [period, now]);
+  const days = useMemo(() => activity(period ?? [], new Date(now), FEED_WEEKS), [period, now]);
+  const split = useMemo(() => familySplit(zoneWork(loads, library, 0)), [loads, library]);
+  const trends = useMemo(() => strengthTrends(period ?? [], TRENDS), [period]);
   const records = useMemo(() => recentRecords(period ?? [], history).slice(0, RECORDS), [period, history]);
   const tired = useMemo(() => recovery(loads, library).filter((r) => r.readyAt > now), [loads, library, now]);
 
+  const tons = (kg: number) =>
+    kg >= 10000 ? `${formatNumber(kg / 1000, lang, 1)} t` : `${formatNumber(Math.round(kg), lang)} kg`;
   const text = (m: Metric, v: number) => {
-    if (m === 'workouts') return t('progress.workouts', { count: v });
+    if (m === 'workouts') return t('progress.workouts', { count: Math.round(v) });
+    if (m === 'sets') return t('today.sets', { count: Math.round(v) });
     if (m === 'minutes') return formatMinutes(v);
-    return v >= 10000 ? `${formatNumber(v / 1000, lang, 1)} t` : `${formatNumber(Math.round(v), lang)} kg`;
+    return tons(v);
   };
   const shortDate = (d: Date) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(d);
   const current = week === FEED_WEEKS - 1;
   const when = current ? t('progress.thisWeek') : t('progress.weekOf', { date: shortDate(weeks[week].start) });
+  const shown = useCountUp(weeks[week].stats[metric]);
   const nothing = period !== null && !period.length && totals?.workouts === 0;
+  const streak = weekStreak(weeks);
+  const average = period?.length ? period.reduce((a, w) => a + workoutMinutes(w), 0) / period.length : 0;
+  const fresh = period ? freshReport(period) : null;
 
   return (
     <Page title={t('progress.title')} refreshing={refreshing} onRefresh={refresh}>
+      <BodySection loads={loads} library={library} female={female} now={now} />
+
+      <WideTiles>
+        <WideTile
+          art="recovery"
+          label={t('progress.muscles')}
+          hint={
+            !loads.length
+              ? undefined
+              : tired.length
+                ? t('progress.tired', { count: tired.length, zone: t(`coach.zones.${tired[0].zone}`) })
+                : t('progress.ready')
+          }
+          onPress={() => router.push('/muscles')}
+        />
+        <WideTile
+          art="report"
+          label={t('report.entry')}
+          hint={t(fresh ? 'today.reportReady' : 'report.entryHint')}
+          hintTone={fresh ? 'accentText' : 'ink2'}
+          onPress={() => router.push(fresh ? `/report?kind=${fresh}&offset=-1` : '/report')}
+        />
+        <WideTile
+          art="scale"
+          label={t('body.title')}
+          hint={weight ? `${formatNumber(weight, lang, 1)} kg` : undefined}
+          onPress={() => router.push('/body')}
+        />
+        <WideTile
+          art="history"
+          label={t('progress.history')}
+          hint={totals ? t('progress.workouts', { count: totals.workouts }) : undefined}
+          onPress={() => router.push('/history')}
+        />
+      </WideTiles>
+
       {!period ? (
         failed ? (
           <View style={styles.state}>
@@ -88,74 +146,91 @@ export default function ProgressScreen() {
       ) : nothing ? (
         <Text tone="ink2">{t('progress.empty')}</Text>
       ) : (
-        <View>
-          <View style={styles.hero} accessibilityLiveRegion="polite">
-            <Text variant="hero" style={styles.value}>
-              {text(metric, weeks[week].stats[metric])}
-            </Text>
-            <Text tone="ink2">{metric === 'volume' ? t('progress.lifted', { when }) : when}</Text>
-          </View>
-          <Bars
-            values={weeks.map((w) => w.stats[metric])}
-            labels={weeks.map((w) => `${shortDate(w.start)} : ${text(metric, w.stats[metric])}`)}
-            from={shortDate(weeks[0].start)}
-            to={t('progress.thisWeek')}
-            selected={week}
-            onSelect={setWeek}
-            label={t('home.weekChartLabel', { metric: t(`home.weekMetrics.${metric}`) })}
-          />
-          <TextTabs items={METRICS.map((m) => ({ key: m, label: t(`home.weekMetrics.${m}`) }))} value={metric} onChange={setMetric} />
-        </View>
-      )}
-
-      <Rows>
-        {period?.length ? <ReportRow workouts={period} /> : null}
-        <Row
-          label={t('progress.muscles')}
-          value={
-            !loads.length
-              ? undefined
-              : tired.length
-                ? t('progress.tired', { count: tired.length, zone: t(`coach.zones.${tired[0].zone}`) })
-                : t('progress.ready')
-          }
-          onPress={() => router.push('/muscles')}
-        />
-        <Row label={t('body.title')} value={weight ? `${formatNumber(weight, lang, 1)} kg` : undefined} onPress={() => router.push('/body')} />
-        <Row
-          label={t('progress.history')}
-          value={totals ? t('progress.workouts', { count: totals.workouts }) : undefined}
-          onPress={() => router.push('/history')}
-        />
-      </Rows>
-
-      {records.length ? (
-        <View style={styles.records}>
-          <Text variant="heading" accessibilityRole="header">
-            {t('progress.records')}
-          </Text>
-          {records.map((r) => {
-            const ex = byId.get(r.exerciseId);
-            return (
-              <Pressable
-                key={r.exerciseId}
-                onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: r.exerciseId } })}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.record, pressed && { opacity: 0.6 }]}>
-                <View style={styles.flex}>
-                  <Text numberOfLines={2}>{ex ? exerciseName(ex, lang) : t('routines.unknownExercise')}</Text>
-                  <Text variant="caption" tone="ink2">
-                    {ago(r.at)}
-                  </Text>
-                </View>
-                <Text tone="record" style={styles.recordValue}>
-                  {formatNumber(r.set.weight_kg ?? 0, lang)} kg × {r.set.reps}
+        <>
+          <Section title={t('progress.weeks')}>
+            <View>
+              <View style={styles.hero} accessibilityLiveRegion="polite">
+                <Text variant="hero" style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+                  {text(metric, shown)}
                 </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
+                <Text tone="ink2">{metric === 'volume' ? t('progress.lifted', { when }) : when}</Text>
+              </View>
+              <Bars
+                values={weeks.map((w) => w.stats[metric])}
+                labels={weeks.map((w) => `${shortDate(w.start)} : ${text(metric, w.stats[metric])}`)}
+                from={shortDate(weeks[0].start)}
+                to={t('progress.thisWeek')}
+                selected={week}
+                onSelect={setWeek}
+                label={t('home.weekChartLabel', { metric: t(`home.weekMetrics.${metric}`) })}
+              />
+            </View>
+            <Segmented items={METRICS.map((m) => ({ key: m, label: t(`home.weekMetrics.${m}`) }))} value={metric} onChange={setMetric} />
+          </Section>
+
+          <Section title={t('progress.regular.title')}>
+            <Figures
+              items={[
+                {
+                  art: 'streak',
+                  value: streak >= FEED_WEEKS ? `${streak}+` : String(streak),
+                  label: t('progress.regular.streak', { count: streak }),
+                },
+                { art: 'time', value: formatMinutes(average), label: t('progress.regular.average') },
+                ...(totals ? [{ art: 'volume' as const, value: tons(totals.volumeKg), label: t('progress.regular.total') }] : []),
+              ]}
+            />
+            <ActivityGrid weeks={days} lang={lang} />
+          </Section>
+
+          {split ? (
+            <Section title={t('progress.balance.title')} hint={t('progress.balance.hint')}>
+              <FamilyBars split={split} />
+            </Section>
+          ) : null}
+
+          {trends.length ? (
+            <Section title={t('progress.strength.title')} hint={t('progress.strength.hint')}>
+              <View>
+                {trends.map((r) => (
+                  <TrendRow
+                    key={r.exerciseId}
+                    trend={r}
+                    name={name(r.exerciseId)}
+                    lang={lang}
+                    onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: r.exerciseId } })}
+                  />
+                ))}
+              </View>
+            </Section>
+          ) : null}
+
+          {records.length ? (
+            <Section title={t('progress.records')}>
+              <View>
+                {records.map((r) => (
+                  <PressScale
+                    key={r.exerciseId}
+                    onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: r.exerciseId } })}
+                    accessibilityRole="button"
+                    style={styles.record}>
+                    <GymArt name="trophy" size={34} />
+                    <View style={styles.flex}>
+                      <Text numberOfLines={2}>{name(r.exerciseId)}</Text>
+                      <Text variant="caption" tone="ink2">
+                        {ago(r.at)}
+                      </Text>
+                    </View>
+                    <Text tone="record" style={styles.recordValue}>
+                      {formatNumber(r.set.weight_kg ?? 0, lang)} kg × {r.set.reps}
+                    </Text>
+                  </PressScale>
+                ))}
+              </View>
+            </Section>
+          ) : null}
+        </>
+      )}
     </Page>
   );
 }
@@ -166,7 +241,6 @@ const styles = StyleSheet.create({
   loader: { marginVertical: Spacing.five },
   hero: { paddingBottom: Spacing.three },
   value: { fontSize: 40, lineHeight: 46 },
-  records: { gap: Spacing.one, marginTop: Spacing.two },
-  record: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: TouchTarget + 6 },
+  record: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TouchTarget + 12 },
   recordValue: { fontFamily: Fonts.semibold },
 });

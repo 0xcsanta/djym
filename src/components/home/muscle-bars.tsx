@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { Grow } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -22,7 +23,7 @@ export function MuscleBars({ muscles }: Props) {
           {t(`muscles.${m.muscle}`)}
         </Text>
         <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
-          <View style={[styles.bar, { backgroundColor: theme.primary, width: `${(m.sets / muscles[0].sets) * 100}%` }]} />
+          <Grow axis="width" value={m.sets / muscles[0].sets} style={[styles.bar, { backgroundColor: theme.primary }]} />
         </View>
         <Text variant="label" style={styles.count}>
           {m.sets}

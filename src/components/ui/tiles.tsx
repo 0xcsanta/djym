@@ -1,6 +1,7 @@
 import { Children, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { PressScale } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -22,18 +23,19 @@ type TileProps = {
 export function Tile({ label, hint, hintTone = 'ink2', figure, onPress, selected, role = 'button', disabled }: TileProps) {
   const theme = useTheme();
   return (
-    <Pressable
+    <PressScale
+      to={0.94}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole={role}
       aria-checked={role === 'button' ? undefined : !!selected}
-      style={({ pressed }) => [
+      style={[
         styles.cell,
         styles.tile,
         {
           backgroundColor: selected ? theme.accentSoft : theme.surface2,
           borderColor: selected ? theme.primary : 'transparent',
-          opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+          opacity: disabled ? 0.4 : 1,
         },
       ]}>
       {figure}
@@ -45,7 +47,7 @@ export function Tile({ label, hint, hintTone = 'ink2', figure, onPress, selected
           {hint}
         </Text>
       ) : null}
-    </Pressable>
+    </PressScale>
   );
 }
 

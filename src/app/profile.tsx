@@ -118,19 +118,19 @@ export default function ProfileScreen() {
         ) : null}
 
         <Rows>
-          <Row label={t('profile.myProfile')} onPress={() => router.push({ pathname: '/onboarding', params: { edit: '1' } })} />
-          <Row label={t('profile.trainingGoal')} value={t(`profile.trainingGoalShort.${trainingGoal}`)} onPress={() => setSheet('training')} />
-          <Row label={t('home.goalSheet')} value={String(goal)} onPress={() => setSheet('goal')} />
-          <Row label={t('plan.title')} value={plan.join(', ') || undefined} onPress={() => router.push('/plan')} />
-          <Row label={t('morpho.entry')} value={morphoReady ? t('morpho.entryDone') : undefined} onPress={() => router.push('/morphology')} />
-          <Row label={t('supplements.title')} onPress={() => router.push('/supplements')} />
+          <Row icon="person-outline" label={t('profile.myProfile')} onPress={() => router.push({ pathname: '/onboarding', params: { edit: '1' } })} />
+          <Row icon="trophy-outline" label={t('profile.trainingGoal')} value={t(`profile.trainingGoalShort.${trainingGoal}`)} onPress={() => setSheet('training')} />
+          <Row icon="calendar-outline" label={t('home.goalSheet')} value={String(goal)} onPress={() => setSheet('goal')} />
+          <Row icon="map-outline" label={t('plan.title')} value={plan.join(', ') || undefined} onPress={() => router.push('/plan')} />
+          <Row icon="body-outline" label={t('morpho.entry')} value={morphoReady ? t('morpho.entryDone') : undefined} onPress={() => router.push('/morphology')} />
+          <Row icon="flask-outline" label={t('supplements.title')} onPress={() => router.push('/supplements')} />
         </Rows>
 
         <Rows>
-          <Row label={t('settings.title')} onPress={() => router.push('/settings')} />
-          <Row label={t('account.title')} onPress={() => router.push('/account')} />
-          <Row label={t('about.title')} onPress={() => router.push('/about')} />
-          <Row label={t('auth.signOut')} trailing={null} busy={leaving} onPress={signOut} />
+          <Row icon="settings-outline" label={t('settings.title')} onPress={() => router.push('/settings')} />
+          <Row icon="shield-checkmark-outline" label={t('account.title')} onPress={() => router.push('/account')} />
+          <Row icon="information-circle-outline" label={t('about.title')} onPress={() => router.push('/about')} />
+          <Row icon="log-out-outline" tone="danger" label={t('auth.signOut')} trailing={null} busy={leaving} onPress={signOut} />
         </Rows>
       </Page>
 

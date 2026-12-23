@@ -3,6 +3,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { useEffect, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Pop } from '@/components/ui/motion';
 import { TAB_BAR_HEIGHT, useTabBarInset } from '@/components/ui/tab-bar-space';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -38,6 +39,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: 'fade',
         // l'onglet ouvert est en clair, les autres en gris : le bleu reste pour l'action de l'écran
         tabBarActiveTintColor: theme.ink,
         tabBarInactiveTintColor: theme.ink2,
@@ -66,7 +68,9 @@ export default function TabLayout() {
           options={{
             title: t(`tabs.${tab.key}`),
             tabBarIcon: ({ color, focused }) => (
-              <Ionicons name={focused ? tab.active : tab.icon} size={23} color={color as string} />
+              <Pop on={focused} from={0.7}>
+                <Ionicons name={focused ? tab.active : tab.icon} size={23} color={color as string} />
+              </Pop>
             ),
           }}
         />

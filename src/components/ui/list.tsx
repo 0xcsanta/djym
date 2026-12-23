@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ReactNode } from 'react';
+import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { Spring } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
-import { Fonts, Spacing, type ThemeColor } from '@/constants/theme';
+import { Fonts, Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type RowProps = {
@@ -14,6 +16,8 @@ type RowProps = {
   /** seulement si le libellé ne suffit pas */
   hint?: string;
   tone?: ThemeColor;
+  /** petite icône à gauche, de la couleur du libellé */
+  icon?: ComponentProps<typeof Ionicons>['name'];
   /** à gauche du libellé (étoile, vignette) */
   leading?: ReactNode;
   /** à droite, à la place du chevron (interrupteur, coche, bouton) */
@@ -33,6 +37,7 @@ export function Row({
   valueTone = 'ink2',
   hint,
   tone = 'ink',
+  icon,
   leading,
   trailing,
   onPress,
@@ -51,6 +56,11 @@ export function Row({
       aria-expanded={expanded}
       aria-busy={busy}
       style={({ pressed }) => [styles.row, { borderTopColor: theme.line, opacity: pressed || busy ? 0.6 : 1 }]}>
+      {icon ? (
+        <View style={[styles.icon, { backgroundColor: tone === 'danger' ? theme.dangerSurface : theme.surface2 }]}>
+          <Ionicons name={icon} size={18} color={theme[tone]} />
+        </View>
+      ) : null}
       {leading}
       <View style={styles.main}>
         <Text variant="bodyStrong" tone={tone}>
@@ -96,10 +106,20 @@ export function Rows({ title, children }: { title?: string; children: ReactNode 
 /** Interrupteur dessiné : même apparence sur iPhone, Android et le web. À placer dans une Row role="switch". */
 export function Switch({ on }: { on: boolean }) {
   const theme = useTheme();
+  const k = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    k.set(withSpring(on ? 1 : 0, Spring.snappy));
+  }, [on, k]);
+  const { surface2, primary, ink2, onPrimary } = theme;
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(k.get(), [0, 1], [surface2, primary]) }));
+  const knob = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(k.get(), [0, 1], [ink2, onPrimary]),
+    transform: [{ translateX: k.get() * 20 }],
+  }));
   return (
-    <View style={[styles.switch, { backgroundColor: on ? theme.primary : theme.surface2 }]}>
-      <View style={[styles.knob, { backgroundColor: on ? theme.onPrimary : theme.ink2, transform: [{ translateX: on ? 20 : 0 }] }]} />
-    </View>
+    <Animated.View style={[styles.switch, track]}>
+      <Animated.View style={[styles.knob, knob]} />
+    </Animated.View>
   );
 }
 
@@ -108,6 +128,7 @@ const styles = StyleSheet.create({
   title: { paddingBottom: Spacing.two },
   rows: { borderBottomWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingVertical: 8, borderTopWidth: 1 },
+  icon: { width: 34, height: 34, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center', marginRight: 4 },
   main: { flex: 1, gap: 1 },
   value: { flexShrink: 1, maxWidth: '55%', textAlign: 'right' },
   strong: { fontFamily: Fonts.semibold },

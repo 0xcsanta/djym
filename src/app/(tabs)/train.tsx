@@ -1,31 +1,35 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { RegionSheet } from '@/components/coach/coach-prompt';
+import { RoutineFigure } from '@/components/routine/routine-figure';
 import { RoutineSheet } from '@/components/routine/routine-sheet';
 import { useStartRoutine } from '@/components/routine/use-start-routine';
 import { WorkoutFlash } from '@/components/today/workout-flash';
 import { Button } from '@/components/ui/button';
-import { Row, Rows } from '@/components/ui/list';
+import { GymArt } from '@/components/ui/gym-art';
+import { PressScale } from '@/components/ui/motion';
 import { IconButton, Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
-import { Spacing } from '@/constants/theme';
+import { Tile, Tiles } from '@/components/ui/tiles';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAgo } from '@/hooks/use-ago';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useWorkoutFeed } from '@/hooks/use-workout-feed';
 import { useAuth } from '@/lib/auth-context';
 import { cycleStatus, useUserCycle } from '@/lib/cycle';
+import { useExerciseLibrary } from '@/lib/exercises';
 import type { GuidedKind } from '@/lib/guided';
 import { lastDone, nextRoutine } from '@/lib/next-routine';
-import { PROGRAMS } from '@/lib/programs';
 import { MAX_ROUTINES, useRoutines, useUserRoutines, type Routine } from '@/lib/routines';
 import { useUserWeakPoint, weakStatus } from '@/lib/weak-point';
 import { useWorkout } from '@/lib/workout-store';
+import { zonesOfExercises } from '@/lib/zones';
 
 /** Séances : lancer une routine d'un geste. Tout ce qui sert à préparer est rangé dessous. */
 export default function TrainScreen() {
@@ -45,8 +49,9 @@ export default function TrainScreen() {
   const { start, startEmpty, sheet } = useStartRoutine();
   const [opened, setOpened] = useState<Routine | null>(null);
   const [adding, setAdding] = useState(false);
-  const [guided, setGuided] = useState<GuidedKind | 'choose' | null>(null);
+  const [guided, setGuided] = useState<GuidedKind | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const library = useExerciseLibrary((s) => s.exercises);
   const full = routines.length >= MAX_ROUTINES;
 
   const reload = useCallback(() => {
@@ -96,34 +101,40 @@ export default function TrainScreen() {
         ) : null}
 
         {sorted.length ? (
-          <View>
+          <View style={styles.list}>
             {sorted.map((r) => {
               const first = !active && r.id === next?.id;
               const at = done.get(r.id);
               const count = t('routines.exercises', { count: r.exercises.length });
               return (
-                <View key={r.id} style={[styles.routine, { borderBottomColor: theme.line }]}>
-                  <Pressable
-                    onPress={() => setOpened(r)}
-                    accessibilityRole="button"
-                    style={({ pressed }) => [styles.info, pressed && { opacity: 0.6 }]}>
-                    <Text variant="title" numberOfLines={2}>
-                      {r.name}
-                    </Text>
-                    <Text variant="label" tone="ink2">
-                      {at ? t('train.doneAgo', { count, ago: ago(at).toLowerCase() }) : count}
-                    </Text>
-                  </Pressable>
-                  <Pressable
+                <View key={r.id} style={[styles.routine, { backgroundColor: theme.surface }]}>
+                  <PressScale onPress={() => setOpened(r)} accessibilityRole="button" style={styles.info}>
+                    <View style={styles.figure}>
+                      <RoutineFigure
+                        zones={zonesOfExercises(
+                          r.exercises.map((e) => e.exerciseId),
+                          library,
+                        )}
+                        height={82}
+                      />
+                    </View>
+                    <View style={styles.flex}>
+                      <Text variant="heading" numberOfLines={2}>
+                        {r.name}
+                      </Text>
+                      <Text variant="label" tone="ink2">
+                        {at ? t('train.doneAgo', { count, ago: ago(at).toLowerCase() }) : count}
+                      </Text>
+                    </View>
+                  </PressScale>
+                  <PressScale
+                    to={0.88}
                     onPress={() => start(r)}
                     accessibilityRole="button"
                     accessibilityLabel={t('train.start', { name: r.name })}
-                    style={({ pressed }) => [
-                      styles.play,
-                      { backgroundColor: first ? theme.primary : theme.surface2, opacity: pressed ? 0.8 : 1 },
-                    ]}>
+                    style={[styles.play, { backgroundColor: first ? theme.primary : theme.surface2 }]}>
                     <Ionicons name="play" size={19} color={first ? theme.onPrimary : theme.ink} style={styles.playIcon} />
-                  </Pressable>
+                  </PressScale>
                 </View>
               );
             })}
@@ -143,32 +154,42 @@ export default function TrainScreen() {
           <ActivityIndicator color={theme.ink2} style={styles.loader} />
         )}
 
-        <Rows>
-          {cycle ? (
-            <Row
-              label={t('cycle.short')}
-              value={cycle.done ? t('cycle.doneShort') : cycle.deload ? t('cycle.deloadShort') : t('cycle.weekOf', { week: cycle.week, weeks: cycle.weeks })}
-              onPress={() => router.push('/plan')}
-            />
-          ) : null}
-          {weak ? (
-            <Row
-              label={t('coach.weak.title')}
-              value={weak.done ? t('cycle.doneShort') : t(`coach.zones.${weak.zone}`)}
-              onPress={() => router.push('/plan')}
-            />
-          ) : null}
-          <Row label={t('programs.title')} value={String(PROGRAMS.length)} onPress={() => router.push('/programs')} />
-          <Row label={t('exercises.title')} onPress={() => router.push('/exercises')} />
-          <Row label={t('train.guided')} onPress={() => setGuided('choose')} />
-          <Row label={t('coach.tools.techniques')} onPress={() => router.push('/techniques')} />
-        </Rows>
+        {cycle || weak ? (
+          <Tiles title={t('train.now')}>
+            {cycle ? (
+              <Tile
+                label={t('cycle.short')}
+                hint={cycle.done ? t('cycle.doneShort') : cycle.deload ? t('cycle.deloadShort') : t('cycle.weekOf', { week: cycle.week, weeks: cycle.weeks })}
+                figure={<GymArt name="cycle" size={48} />}
+                onPress={() => router.push('/plan')}
+              />
+            ) : null}
+            {weak ? (
+              <Tile
+                label={t('coach.weak.title')}
+                hint={weak.done ? t('cycle.doneShort') : t(`coach.zones.${weak.zone}`)}
+                figure={<GymArt name="target" size={48} />}
+                onPress={() => router.push('/plan')}
+              />
+            ) : null}
+          </Tiles>
+        ) : null}
+
+        <Tiles title={t('train.tools')}>
+          <Tile label={t('programs.title')} figure={<GymArt name="programs" size={48} />} onPress={() => router.push('/programs')} />
+          <Tile label={t('exercises.title')} figure={<GymArt name="exercises" size={48} />} onPress={() => router.push('/exercises')} />
+          <Tile label={t('coach.tools.custom')} figure={<GymArt name="custom" size={48} />} onPress={() => router.push('/custom-session')} />
+          <Tile label={t('coach.tools.warmup')} figure={<GymArt name="warmup" size={48} />} onPress={() => setGuided('warmup')} />
+          <Tile label={t('coach.tools.stretch')} figure={<GymArt name="stretch" size={48} />} onPress={() => setGuided('stretch')} />
+          <Tile label={t('coach.tools.techniques')} figure={<GymArt name="techniques" size={48} />} onPress={() => router.push('/techniques')} />
+        </Tiles>
       </Page>
 
       <Sheet visible={adding} onClose={() => setAdding(false)} title={t('train.add')}>
-        <SheetAction label={t('train.addEmpty')} hint={t('train.addEmptyHint')} onPress={pick(startEmpty)} />
-        <SheetAction label={t('coach.tools.custom')} hint={t('train.addCustomHint')} onPress={pick(() => router.push('/custom-session'))} />
+        <SheetAction figure={<GymArt name="empty" size={38} />} label={t('train.addEmpty')} hint={t('train.addEmptyHint')} onPress={pick(startEmpty)} />
+        <SheetAction figure={<GymArt name="custom" size={38} />} label={t('coach.tools.custom')} hint={t('train.addCustomHint')} onPress={pick(() => router.push('/custom-session'))} />
         <SheetAction
+          figure={<GymArt name="routine" size={38} />}
           label={t('routines.new')}
           hint={full ? t('routines.limit') : t('train.addRoutineHint')}
           disabled={full}
@@ -176,11 +197,7 @@ export default function TrainScreen() {
         />
       </Sheet>
 
-      <Sheet visible={guided === 'choose'} onClose={() => setGuided(null)} title={t('train.guided')}>
-        <SheetAction label={t('coach.tools.warmup')} onPress={() => setGuided('warmup')} />
-        <SheetAction label={t('coach.tools.stretch')} onPress={() => setGuided('stretch')} />
-      </Sheet>
-      <RegionSheet kind={guided === 'choose' ? null : guided} onClose={() => setGuided(null)} />
+      <RegionSheet kind={guided} onClose={() => setGuided(null)} />
 
       {opened ? <RoutineSheet routine={opened} onClose={() => setOpened(null)} onStart={start} onMessage={setMessage} /> : null}
       {sheet}
@@ -190,8 +207,11 @@ export default function TrainScreen() {
 
 const styles = StyleSheet.create({
   active: { gap: Spacing.two },
-  routine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderBottomWidth: 1 },
-  info: { flex: 1, gap: 1, paddingVertical: 14 },
+  flex: { flex: 1 },
+  list: { gap: 10 },
+  routine: { flexDirection: 'row', alignItems: 'center', borderRadius: Radius.lg, paddingRight: 14 },
+  info: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingLeft: 14, paddingRight: 10 },
+  figure: { flexDirection: 'row', gap: 2 },
   play: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   playIcon: { marginLeft: 3 },
   empty: { gap: Spacing.three, paddingVertical: Spacing.two },

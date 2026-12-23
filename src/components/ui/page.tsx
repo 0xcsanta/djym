@@ -3,7 +3,6 @@ import type { ComponentProps, ReactNode, Ref } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -13,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { Enter, PressScale } from '@/components/ui/motion';
 import { Screen } from '@/components/ui/surface';
 import { useTabBarSpace } from '@/components/ui/tab-bar-space';
 import { Text } from '@/components/ui/text';
@@ -43,7 +43,7 @@ export function Page({ title, onBack, right, footer, refreshing, onRefresh, scro
       {title}
     </Text>
   ) : null;
-  return (
+  const page = (
     <Screen>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {onBack ? <PageBar onBack={onBack} right={right} /> : null}
@@ -79,6 +79,14 @@ export function Page({ title, onBack, right, footer, refreshing, onRefresh, scro
         ) : null}
       </KeyboardAvoidingView>
     </Screen>
+  );
+  // sur le web, le navigateur n'anime pas l'ouverture d'une page : elle glisse depuis la droite
+  return onBack && Platform.OS === 'web' ? (
+    <Enter x={28} style={styles.flex}>
+      {page}
+    </Enter>
+  ) : (
+    page
   );
 }
 
@@ -116,15 +124,16 @@ export function IconButton({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <PressScale
+      to={0.86}
       onPress={onPress}
       disabled={disabled}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.icon, { opacity: disabled ? 0.25 : pressed ? 0.6 : 1 }]}>
+      style={[styles.icon, { opacity: disabled ? 0.25 : 1 }]}>
       <Ionicons name={icon} size={size} color={theme[tone]} />
-    </Pressable>
+    </PressScale>
   );
 }
 

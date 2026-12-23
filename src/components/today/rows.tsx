@@ -61,24 +61,29 @@ export function SupplementsRow({ userId }: { userId: string }) {
   );
 }
 
-/** Bilan de la semaine ou du mois. `onlyFresh` : seulement quand un nouveau vient de tomber (accueil). */
-export function ReportRow({ workouts, onlyFresh }: { workouts: LoggedWorkout[]; onlyFresh?: boolean }) {
-  const { t } = useTranslation();
-  const router = useRouter();
+/** Un nouveau bilan vient-il de tomber ? Semaine : lundi et mardi. Mois : du 1er au 3. */
+export function freshReport(workouts: LoggedWorkout[]): ReportKind | null {
   const now = new Date();
   const ready = (kind: ReportKind) => {
     const { start, end } = periodAt(kind, now, -1);
     return statsFor(workouts, start, end).workouts > 0 ? kind : null;
   };
   const weekday = (now.getDay() + 6) % 7;
-  const fresh = (now.getDate() <= 3 && ready('month')) || (weekday <= 1 && ready('week')) || null;
-  if (onlyFresh && !fresh) return null;
+  return (now.getDate() <= 3 && ready('month')) || (weekday <= 1 && ready('week')) || null;
+}
+
+/** Nouveau bilan de la semaine ou du mois, sur l'accueil. */
+export function ReportRow({ workouts }: { workouts: LoggedWorkout[] }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const fresh = freshReport(workouts);
+  if (!fresh) return null;
   return (
     <Row
-      label={t(fresh === 'month' ? 'today.reportMonth' : fresh ? 'today.reportWeek' : 'report.entry')}
-      value={t(fresh ? 'today.reportReady' : 'report.entryHint')}
-      valueTone={fresh ? 'accentText' : 'ink2'}
-      onPress={() => router.push(fresh ? `/report?kind=${fresh}&offset=-1` : '/report')}
+      label={t(fresh === 'month' ? 'today.reportMonth' : 'today.reportWeek')}
+      value={t('today.reportReady')}
+      valueTone="accentText"
+      onPress={() => router.push(`/report?kind=${fresh}&offset=-1`)}
     />
   );
 }

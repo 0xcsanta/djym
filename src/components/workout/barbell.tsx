@@ -1,98 +1,186 @@
-import { StyleSheet, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import { Image } from 'expo-image';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
-import { Plates } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import type { PlateSize } from '@/lib/workout-math';
 
-/** Disques de compétition : couleur, épaisseur et diamètre, à l'échelle entre eux. */
-const LOOK: Record<PlateSize, { color: string; w: number; h: number }> = {
-  25: { color: Plates.p25, w: 19, h: 112 },
-  20: { color: Plates.p20, w: 17, h: 112 },
-  15: { color: Plates.p15, w: 15, h: 96 },
-  10: { color: Plates.p10, w: 12, h: 78 },
-  5: { color: Plates.p5, w: 10, h: 58 },
-  2.5: { color: Plates.steel, w: 8, h: 46 },
-  1.25: { color: Plates.steel, w: 7, h: 36 },
+/**
+ * Images calculées en 3D (tools/barbell/render.mjs), vues de trois quarts. `w` : largeur de l'image,
+ * `t` : épaisseur du disque à l'écran. Toutes font HEIGHT de haut, l'axe de la barre au milieu.
+ */
+const FORESHORTEN = Math.cos((24 * Math.PI) / 180);
+const LOOK: Record<PlateSize, { on: number; off: number; w: number; t: number }> = {
+  25: { on: require('@/assets/images/barbell/plate-25.webp'), off: require('@/assets/images/barbell/ghost-25.webp'), w: 66, t: 18 },
+  20: { on: require('@/assets/images/barbell/plate-20.webp'), off: require('@/assets/images/barbell/ghost-20.webp'), w: 66, t: 16 },
+  15: { on: require('@/assets/images/barbell/plate-15.webp'), off: require('@/assets/images/barbell/ghost-15.webp'), w: 60, t: 15 },
+  10: { on: require('@/assets/images/barbell/plate-10.webp'), off: require('@/assets/images/barbell/ghost-10.webp'), w: 52, t: 13 },
+  5: { on: require('@/assets/images/barbell/plate-5.webp'), off: require('@/assets/images/barbell/ghost-5.webp'), w: 40, t: 10 },
+  2.5: { on: require('@/assets/images/barbell/plate-2_5.webp'), off: require('@/assets/images/barbell/ghost-2_5.webp'), w: 32, t: 8 },
+  1.25: { on: require('@/assets/images/barbell/plate-1_25.webp'), off: require('@/assets/images/barbell/ghost-1_25.webp'), w: 28, t: 7 },
 };
+const BAR = require('@/assets/images/barbell/bar.webp');
 
-const WIDTH = 324;
-const HEIGHT = 116;
-/** demi-largeur du manche, entre les deux bagues */
-const GRIP = 58;
-const COLLAR = 6;
-const GAP = 3;
-/** place pour les disques, de chaque côté */
-const SLEEVE = WIDTH / 2 - GRIP - COLLAR - 8;
+const WIDTH = 344;
+const HEIGHT = 128;
+/** du milieu de la barre au premier disque, puis place pour les disques de chaque côté */
+const START = 66;
+const SLEEVE = 98;
+/** d'où arrivent les disques, au-delà du bout de la barre */
+const TRAVEL = 150;
+const STAGGER = 70;
+const LEAVE = 260;
 
 type Props = {
   /** disques chargés d'un côté, de l'intérieur vers l'extérieur */
   plates: PlateSize[];
-  /** disques à venir, dessinés vides */
+  /** disques à venir, éteints */
   ghosts?: PlateSize[];
   /** 1 = pleine taille (accueil) */
   scale?: number;
   label?: string;
 };
 
+type Slot = { key: string; kg: PlateSize; on: boolean; at: number; leaving: boolean };
+
+/** Place de chaque disque sur le manchon. Une barre très chargée serre ses disques. */
+function layout(plates: PlateSize[], ghosts: PlateSize[]): Slot[] {
+  const all = [...plates.map((kg) => ({ kg, on: true })), ...ghosts.map((kg) => ({ kg, on: false }))];
+  const need = all.reduce((sum, p) => sum + LOOK[p.kg].t * FORESHORTEN + 1, 0);
+  const squeeze = need > SLEEVE ? SLEEVE / need : 1;
+  const seen = new Map<PlateSize, number>();
+  let offset = START;
+  return all.map(({ kg, on }) => {
+    const t = LOOK[kg].t * FORESHORTEN;
+    const rank = seen.get(kg) ?? 0;
+    seen.set(kg, rank + 1);
+    const at = offset + (t * squeeze) / 2;
+    offset += (t + 1) * squeeze;
+    return { key: `${kg}-${rank}`, kg, on, at, leaving: false };
+  });
+}
+
 /**
- * La barre vue de face, chargée des deux côtés. C'est la signature de djym : sur l'accueil, un disque
- * par séance faite ; pendant une série, les disques à mettre pour la charge notée.
+ * La barre, chargée des deux côtés. C'est la signature de djym : sur l'accueil, un disque par séance faite ;
+ * pendant une série, les disques à mettre pour la charge notée. Un disque ajouté arrive en glissant sur la barre,
+ * un disque enlevé repart par le bout.
  */
 export function Barbell({ plates, ghosts = [], scale = 1, label }: Props) {
-  const theme = useTheme();
-  const all = [...plates.map((kg) => ({ kg, ghost: false })), ...ghosts.map((kg) => ({ kg, ghost: true }))];
-  const need = all.reduce((sum, p) => sum + LOOK[p.kg].w + GAP, 0);
-  const squeeze = need > SLEEVE ? SLEEVE / need : 1; // barre très chargée : disques plus fins
-  const mid = WIDTH / 2;
-  const cy = HEIGHT / 2;
+  const { width } = useWindowDimensions();
+  const k = scale * Math.min(1, width / 372); // petit écran : la barre entière reste visible
+  const slots = layout(plates, ghosts);
+  const wanted = slots.map((s) => `${s.key}${s.on ? '+' : ''}`).join();
 
-  let offset = GRIP + COLLAR + 2;
-  const drawn = all.map(({ kg, ghost }) => {
-    const { color, h } = LOOK[kg];
-    const w = LOOK[kg].w * squeeze;
-    const at = offset;
-    offset += w + GAP * squeeze;
-    return { color, w, h, at, ghost };
-  });
+  // les disques enlevés restent le temps de sortir de la barre
+  const [shown, setShown] = useState<{ wanted: string; slots: Slot[]; first: boolean }>({ wanted, slots, first: true });
+  if (shown.wanted !== wanted) {
+    const kept = new Set(slots.map((s) => s.key));
+    const gone = shown.slots.filter((s) => !kept.has(s.key)).map((s) => ({ ...s, leaving: true }));
+    setShown({ wanted, slots: [...slots, ...gone].sort((a, b) => a.at - b.at), first: false });
+  }
+  const leaving = shown.slots.some((s) => s.leaving);
+  useEffect(() => {
+    if (!leaving) return;
+    const id = setTimeout(() => setShown((s) => ({ ...s, slots: s.slots.filter((x) => !x.leaving) })), LEAVE + 60);
+    return () => clearTimeout(id);
+  }, [leaving, wanted]);
 
+  // la barre accuse le coup quand on la charge
+  const dip = useSharedValue(0);
+  const count = slots.length;
+  const before = useRef(count);
+  useEffect(() => {
+    if (count === before.current) return;
+    before.current = count;
+    dip.set(
+      withDelay(
+        240,
+        withSequence(withTiming(3, { duration: 70, reduceMotion: ReduceMotion.System }), withSpring(0, { damping: 7, stiffness: 260 })),
+      ),
+    );
+  }, [count, dip]);
+  const bounce = useAnimatedStyle(() => ({ transform: [{ translateY: dip.get() * k }] }));
+
+  const outward = [...shown.slots].reverse();
   return (
     <View
-      style={[styles.wrap, { height: HEIGHT * scale }]}
+      style={[styles.wrap, { height: HEIGHT * k }]}
       accessible={!!label}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
       importantForAccessibility={label ? 'auto' : 'no-hide-descendants'}>
-      {/* la barre traverse tout l'écran, quelle que soit sa largeur */}
-      <View style={[styles.bar, { height: 7 * scale, top: (HEIGHT / 2 - 3.5) * scale, backgroundColor: Plates.steel }]} />
-      <Svg width={WIDTH * scale} height={HEIGHT * scale} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
-        {/* manche plus fin et plus sombre que les bouts de la barre */}
-        <Rect x={mid - GRIP} y={cy - 4} width={GRIP * 2} height={8} fill={theme.bg} />
-        <Rect x={mid - GRIP} y={cy - 2.5} width={GRIP * 2} height={5} fill="#6F767E" />
-        {[-1, 1].map((side) => (
-          <Rect key={side} x={side < 0 ? mid - GRIP - COLLAR : mid + GRIP} y={cy - 9} width={COLLAR} height={18} rx={2} fill="#B4BAC1" />
+      <Animated.View style={[{ width: WIDTH * k, height: HEIGHT * k }, bounce]}>
+        <Image source={BAR} style={StyleSheet.absoluteFill} contentFit="fill" />
+        {/* du plus loin au plus près : bout gauche vers le milieu, puis milieu vers le bout droit */}
+        {outward.map((s) => (
+          <Plate key={`l${s.key}`} slot={s} side={-1} k={k} delay={shown.first ? (count - 1 - outward.indexOf(s)) * STAGGER : 0} />
         ))}
-        {drawn.flatMap((p, i) =>
-          [-1, 1].map((side) => (
-            <Rect
-              key={`${i}${side}`}
-              x={(side < 0 ? mid - p.at - p.w : mid + p.at) + 0.75}
-              y={cy - p.h / 2 + 0.75}
-              width={Math.max(1, p.w - 1.5)}
-              height={p.h - 1.5}
-              rx={3.5}
-              fill={p.ghost ? theme.bg : p.color}
-              stroke={p.ghost ? theme.ghost : p.color}
-              strokeWidth={1.5}
-            />
-          )),
-        )}
-      </Svg>
+        {shown.slots.map((s, i) => (
+          <Plate key={`r${s.key}`} slot={s} side={1} k={k} delay={shown.first ? i * STAGGER : 0} />
+        ))}
+      </Animated.View>
     </View>
+  );
+}
+
+/** Un disque, puis la partie de la barre qui en ressort : elle passe devant lui. */
+function Plate({ slot, side, k, delay }: { slot: Slot; side: -1 | 1; k: number; delay: number }) {
+  const look = LOOK[slot.kg];
+  const x = useSharedValue(slot.at + TRAVEL);
+  const seen = useSharedValue(0);
+  const lit = useSharedValue(1);
+  const { at, on, leaving } = slot;
+
+  useEffect(() => {
+    if (leaving) {
+      x.set(withTiming(at + TRAVEL, { duration: LEAVE, easing: Easing.in(Easing.cubic) }));
+      seen.set(withDelay(LEAVE - 110, withTiming(0, { duration: 110 })));
+    } else {
+      x.set(withDelay(delay, withSpring(at, { damping: 19, stiffness: 170, mass: 0.9 })));
+      seen.set(withDelay(delay, withTiming(1, { duration: 120 })));
+    }
+  }, [at, leaving, delay, x, seen]);
+  // il arrive en couleur ; s'il représente une séance pas encore faite, il s'éteint une fois posé
+  useEffect(() => {
+    lit.set(on ? withTiming(1, { duration: 320 }) : withDelay(delay + 520, withTiming(0, { duration: 420 })));
+  }, [on, delay, lit]);
+
+  const face = (look.t / 2) * FORESHORTEN;
+  const w = look.w;
+  const move = useAnimatedStyle(() => ({ opacity: seen.get(), transform: [{ translateX: (WIDTH / 2 + side * x.get() - w / 2) * k }] }));
+  const color = useAnimatedStyle(() => ({ opacity: lit.get() }));
+  // fenêtre posée sur le centre de la face, qui montre la barre à sa vraie place
+  const clip = useAnimatedStyle(() => ({ transform: [{ translateX: Math.min(WIDTH, WIDTH / 2 + side * x.get() + face) * k }] }));
+  const back = useAnimatedStyle(() => ({ transform: [{ translateX: -Math.min(WIDTH, WIDTH / 2 + side * x.get() + face) * k }] }));
+  const size = { width: w * k, height: HEIGHT * k };
+  return (
+    <>
+      <Animated.View style={[styles.layer, size, move]}>
+        <Image source={look.off} style={StyleSheet.absoluteFill} contentFit="fill" />
+        <Animated.View style={[StyleSheet.absoluteFill, color]}>
+          <Image source={look.on} style={StyleSheet.absoluteFill} contentFit="fill" />
+        </Animated.View>
+      </Animated.View>
+      <Animated.View style={[styles.layer, styles.clip, { width: WIDTH * k, height: HEIGHT * k }, clip]}>
+        <Animated.View style={[{ width: WIDTH * k, height: HEIGHT * k }, back]}>
+          <Image source={BAR} style={StyleSheet.absoluteFill} contentFit="fill" />
+        </Animated.View>
+      </Animated.View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  bar: { position: 'absolute', left: 0, right: 0 },
+  layer: { position: 'absolute', left: 0, top: 0 },
+  clip: { overflow: 'hidden' },
 });

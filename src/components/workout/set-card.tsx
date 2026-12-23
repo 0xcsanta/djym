@@ -79,7 +79,8 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
           return (
             <View key={f} style={[styles.field, { backgroundColor: theme.bg, borderColor: empty ? theme.danger : focused === f ? theme.primary : 'transparent' }]}>
               <TextInput
-                value={set.values[f] ?? ''}
+                // les valeurs remplies par l'app ont un point : on montre la virgule du français
+                value={i18n.language.startsWith('fr') ? (set.values[f] ?? '').replace('.', ',') : (set.values[f] ?? '')}
                 onChangeText={(v) => setValue(exercise.id, set.id, f, v.replace(/[^0-9.,]/g, ''))}
                 placeholder={previous[f] ? formatNumber(Number(previous[f]), i18n.language) : '0'}
                 placeholderTextColor={theme.ink2}

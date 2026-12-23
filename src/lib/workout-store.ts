@@ -55,6 +55,8 @@ export type WorkoutExercise = {
   targetReps?: number;
   /** groupe de superset ou de circuit (exercices qui se suivent avec le même numéro) */
   superset?: number | null;
+  /** pas encore touché : les valeurs de la dernière fois peuvent encore s'y mettre si elles arrivent après */
+  fresh?: boolean;
 };
 
 export type ActiveWorkout = {
@@ -180,6 +182,50 @@ export function previousValues(history: ExerciseHistory | undefined, index: numb
     v.minutes = h.duration_seconds === null ? undefined : String(Math.round(Number(h.duration_seconds) / 6) / 10);
   }
   return v;
+}
+
+/** Échauffements, dégressives et séries de travail se comparent entre eux, pas les uns aux autres. */
+const kindOf = (type: SetType) => (type === 'warmup' || type === 'drop' ? type : 'work');
+
+/**
+ * Remplit les séries avec ce qui a été fait la dernière fois, quelle que soit la routine : même charge et mêmes
+ * répétitions, série par série. S'il y a plus de séries que la dernière fois, la dernière connue sert pour les suivantes.
+ */
+function withLastTime(ex: WorkoutExercise, history: ExerciseHistory | undefined): WorkoutExercise {
+  const last = history?.lastSets ?? [];
+  if (!ex.fresh || !last.length) return ex;
+  const seen: Record<string, number> = {};
+  const sets = ex.sets.map((s) => {
+    const kind = kindOf(s.type);
+    const same = last.flatMap((h, i) => (kindOf(h.set_type) === kind ? [i] : []));
+    const rank = seen[kind] ?? 0;
+    seen[kind] = rank + 1;
+    const index = same[Math.min(rank, same.length - 1)];
+    if (s.done || index === undefined) return s;
+    return { ...s, values: { ...s.values, ...stripEmpty(previousValues(history, index, ex.tracking)) } };
+  });
+  return { ...ex, sets };
+}
+
+/** Ajoute une séance terminée sur l'appareil à ce qu'on sait déjà : utile hors ligne, avant l'envoi. */
+function afterWorkout(history: Record<string, ExerciseHistory>, payload: Record<string, unknown>): Record<string, ExerciseHistory> {
+  const next = { ...history };
+  const seen = new Set<string>();
+  for (const ex of (payload.exercises ?? []) as { exercise_id: string; sets: HistorySet[] }[]) {
+    const id = ex.exercise_id;
+    const known = next[id] ?? { lastSets: [], bestE1rm: null, bestWeight: null };
+    const best = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.max(a, b));
+    const work = ex.sets.filter((s) => s.set_type !== 'warmup');
+    next[id] = {
+      lastSets: seen.has(id)
+        ? [...known.lastSets, ...ex.sets]
+        : ex.sets.map(({ set_type, weight_kg, reps, duration_seconds, distance_m }) => ({ set_type, weight_kg, reps, duration_seconds, distance_m })),
+      bestE1rm: work.reduce((m, s) => best(m, estimated1RM(s.weight_kg, s.reps)), known.bestE1rm),
+      bestWeight: work.reduce((m, s) => best(m, s.weight_kg), known.bestWeight),
+    };
+    seen.add(id);
+  }
+  return next;
 }
 
 /** Assez de valeurs pour compter comme une série faite. */
@@ -329,7 +375,7 @@ export const useWorkout = create<WorkoutState>()(
             active: {
               ...state.active,
               exercises: state.active.exercises.map((ex) =>
-                ex.id === weId ? withRecords(fn(ex), state.history[ex.exerciseId]) : ex,
+                ex.id === weId ? withRecords({ ...fn(ex), fresh: false }, state.history[ex.exerciseId]) : ex,
               ),
             },
           };
@@ -362,6 +408,7 @@ export const useWorkout = create<WorkoutState>()(
         startFromRoutine: (userId, routine, library) => {
           const byId = new Map(library.map((e) => [e.id, e]));
           const exercises: WorkoutExercise[] = [];
+          const { history } = get();
           for (const rex of routine.exercises) {
             const ex = byId.get(rex.exerciseId);
             if (!ex) continue; // exercice perso supprimé depuis
@@ -376,6 +423,7 @@ export const useWorkout = create<WorkoutState>()(
               showNotes: false,
               targetReps: rex.sets.find((s) => s.type !== 'warmup' && s.reps)?.reps ?? undefined,
               superset: rex.superset ?? null,
+              fresh: true,
               sets: (rex.sets.length ? rex.sets : [null]).map((s) =>
                 s ? newSet(s.type, stripEmpty(routineSetValues(s, ex.tracking))) : newSet(),
               ),
@@ -393,7 +441,7 @@ export const useWorkout = create<WorkoutState>()(
               name: routine.name,
               startedAt: new Date().toISOString(),
               // un exercice perso supprimé peut casser un superset : on remet les groupes au propre
-              exercises: normalizeSupersets(plan.items),
+              exercises: normalizeSupersets(plan.items.map((ex) => withLastTime(ex, history[ex.exerciseId]))),
               routineId: routine.id,
               weakChange: plan.change,
             },
@@ -410,11 +458,15 @@ export const useWorkout = create<WorkoutState>()(
         rename: (name) => set((s) => (s.active ? { active: { ...s.active, name } } : {})),
 
         addExercises: (list) => {
-          const { active, restPrefs } = get();
+          const { active, restPrefs, history } = get();
           if (!active) return;
-          const added = list.map((ex) =>
-            newExercise(ex, restPrefs[ex.id] ?? (ex.tracking === 'distance_duration' ? 0 : 90), [newSet()]),
-          );
+          const added = list.map((ex) => {
+            const rest = restPrefs[ex.id] ?? (ex.tracking === 'distance_duration' ? 0 : 90);
+            // autant de séries que la dernière fois, déjà remplies
+            const last = (history[ex.id]?.lastSets ?? []).filter((h) => kindOf(h.set_type) === 'work');
+            const sets = last.length ? last.map(() => newSet()) : [newSet()];
+            return withLastTime({ ...newExercise(ex, rest, sets), fresh: true }, history[ex.id]);
+          });
           set({ active: { ...active, exercises: [...active.exercises, ...added] } });
           void get().loadHistory(list.map((ex) => ex.id));
         },
@@ -451,13 +503,16 @@ export const useWorkout = create<WorkoutState>()(
           }),
 
         addPartner: (weId, ex, place, note) => {
-          const { active } = get();
+          const { active, history } = get();
           const i = active?.exercises.findIndex((e) => e.id === weId) ?? -1;
           if (!active || i < 0) return;
           const base = active.exercises[i];
           // même nombre de séries que l'exercice d'origine, pour les enchaîner une à une
           const count = Math.max(1, base.sets.filter((s) => !s.done && s.type === 'normal').length);
-          const partner = newExercise(ex, base.restSeconds, Array.from({ length: count }, () => newSet()), note);
+          const partner = withLastTime(
+            { ...newExercise(ex, base.restSeconds, Array.from({ length: count }, () => newSet()), note), fresh: true },
+            history[ex.id],
+          );
           const list = [...active.exercises];
           const at = place === 'before' ? i : i + 1;
           // au milieu d'un groupe, le nouvel exercice en fait partie ; sinon il en crée un
@@ -504,7 +559,19 @@ export const useWorkout = create<WorkoutState>()(
         setType: (weId, setId, type) => updateSet(weId, setId, (s) => ({ ...s, type })),
 
         setValue: (weId, setId, field, value) =>
-          updateSet(weId, setId, (s) => ({ ...s, values: { ...s.values, [field]: value.slice(0, 7) } })),
+          updateExercise(weId, (ex) => {
+            const at = ex.sets.findIndex((s) => s.id === setId);
+            if (at < 0) return ex;
+            const next = value.slice(0, 7);
+            const before = ex.sets[at].values[field] ?? '';
+            // ce qu'on tape remplit aussi les séries suivantes, tant qu'elles étaient vides ou identiques
+            const follows = (s: WorkoutSet, i: number) =>
+              i > at && !s.done && kindOf(s.type) === 'work' && kindOf(ex.sets[at].type) === 'work' && (s.values[field] || before) === before;
+            return {
+              ...ex,
+              sets: ex.sets.map((s, i) => (i === at || follows(s, i) ? { ...s, values: { ...s.values, [field]: next } } : s)),
+            };
+          }),
 
         applyTarget: (weId, weight, reps) =>
           updateExercise(weId, (ex) => {
@@ -581,7 +648,7 @@ export const useWorkout = create<WorkoutState>()(
           if (!ids.length) return;
           const { data, error } = await supabase.rpc('exercise_history', { p_exercise_ids: ids });
           if (error || !data) return; // hors ligne : on garde ce qu'on avait
-          const next = { ...get().history };
+          let next = { ...get().history };
           for (const row of data as {
             exercise_id: string;
             last_sets: HistorySet[] | null;
@@ -594,10 +661,18 @@ export const useWorkout = create<WorkoutState>()(
               bestWeight: row.best_weight === null ? null : Number(row.best_weight),
             };
           }
+          // une séance pas encore envoyée est plus récente que ce que le serveur connaît
+          for (const p of get().pending) next = afterWorkout(next, p.payload);
+          const known = next;
           set((s) => ({
-            history: next,
+            history: known,
             active: s.active
-              ? { ...s.active, exercises: s.active.exercises.map((ex) => withRecords(ex, next[ex.exerciseId])) }
+              ? {
+                  ...s.active,
+                  exercises: s.active.exercises.map((ex) =>
+                    withRecords({ ...withLastTime(ex, known[ex.exerciseId]), fresh: false }, known[ex.exerciseId]),
+                  ),
+                }
               : null,
           }));
         },
@@ -620,6 +695,7 @@ export const useWorkout = create<WorkoutState>()(
             active: null,
             rest: null,
             pending: [...s.pending, { userId: active.userId, payload }],
+            history: afterWorkout(s.history, payload),
             flash: null,
             lastFinished: summarize(active, payload.name, payload.ended_at),
           }));
