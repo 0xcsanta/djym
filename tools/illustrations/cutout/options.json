@@ -1,0 +1,13 @@
+{
+ "cable_crossover": {"sh": 175},
+ "hack_squat": {"floor": [[0.1,0.8,0.92,0.94]]},
+ "leg_press": {"floor": [[0.2,0.74,0.55,0.85]]},
+ "lying_leg_curls": {"floor": [[0.4,0.73,0.8,0.85]]},
+ "dips_-_triceps_version": {"floor": [[0.2,0.84,0.6,0.92]]},
+ "standing_calf_raises": {"floor": [[0.3,0.87,0.46,0.92],[0.28,0.15,0.42,0.22]]},
+ "good_morning-start": {"grey": [[0.42,0.3,0.6,0.455]]},
+ "good_morning-end": {"grey": [[0.425,0.33,0.6,0.485]]},
+ "romanian_deadlift-start": {"grey": [[0.42,0.3,0.6,0.46]]},
+ "romanian_deadlift-end": {"grey": [[0.4,0.36,0.57,0.46]]},
+ "sumo_deadlift-end": {"grey": [[0.42,0.31,0.62,0.475]]}
+}

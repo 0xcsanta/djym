@@ -17,3 +17,14 @@ Each exercise has 2 images: `start` and `end` (the app alternates them like an a
 
 ## Style
 Grey 3D anatomical man on a white background, working muscles in red, helper muscles in soft orange. No text, no logo.
+
+## Adding the images to the app
+Not for the image agent. Once new files are in `out/`, on a Mac:
+
+```
+npm install --no-save playwright
+BROWSER_PATH="/path/to/browser" node tools/illustrations/cutout/run.mjs
+```
+
+This removes the white background and the shadow, crops each pair, writes `public/exercise-media/djym/` and updates `src/lib/exercise-art.ts`.
+`cutout/options.json` holds the fixes for single images: `floor` removes white patches, `grey` removes a wrongly coloured muscle, `sh` protects light equipment.
