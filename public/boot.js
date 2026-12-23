@@ -7,8 +7,10 @@ if (window.top !== window.self) {
   window.top.location.replace(window.location.href);
 }
 
-// Lien d'invitation (/i/fr-1…) : l'adresse ne sert qu'à choisir la phrase de l'aperçu, l'app démarre à l'accueil.
+// Lien d'invitation (/i/fr-1…) : l'adresse ne sert qu'à choisir la phrase de l'aperçu, l'app démarre à l'accueil
+// et compte un clic pour cette phrase (src/lib/invite.ts).
 if (/^\/i\//.test(location.pathname)) {
+  window.djymInvite = (location.pathname.match(/^\/i\/((?:fr|en)-[1-9])(?:\.html)?$/) || [])[1];
   history.replaceState(null, '', '/');
 }
 

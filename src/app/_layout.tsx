@@ -14,6 +14,7 @@ import { WebSafeAreaFix } from '@/components/ui/web-safe-area';
 import { FontFiles } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
+import { countInviteOpen } from '@/lib/invite';
 import { usePrefs } from '@/lib/prefs';
 
 SplashScreen.preventAutoHideAsync();
@@ -40,6 +41,8 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+
+  useEffect(countInviteOpen, []);
 
   // langue choisie dans le profil (sinon celle du téléphone)
   useEffect(() => {
@@ -107,6 +110,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="privacy" />
         <Stack.Screen name="legal" />
         <Stack.Screen name="terms" />
+        <Stack.Screen name="admin" />
       </Stack>
       <StatusBarShield color={theme.bg} />
     </ThemeProvider>

@@ -84,6 +84,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
           '• Have I Been Pwned : quand tu choisis un mot de passe, l’app vérifie qu’il n’a pas déjà fuité. Ton téléphone n’envoie que les 5 premiers caractères d’une empreinte calculée sur place, jamais le mot de passe ni ton email.',
           '• Apple, Google ou Mozilla (selon ton téléphone ou ton navigateur) : acheminement des notifications si tu les actives. La notification leur arrive vide, sans aucune information sur toi ni sur tes compléments ; le texte est écrit par l’app sur ton téléphone.',
           '• Simple Analytics : statistiques de visite du site djym.app (pages vues, pays, type d’appareil), sans cookie et sans aucune donnée personnelle (Union européenne). Tes séances et ton compte ne lui sont jamais envoyés.',
+          '• Liens d’invitation : quand quelqu’un ouvre un lien « Envoyer djym à un pote », djym ajoute 1 au compteur de la phrase envoyée. Rien n’est enregistré sur la personne qui ouvre ni sur celle qui envoie.',
         ],
       },
       {
@@ -193,6 +194,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
           '• Have I Been Pwned: when you choose a password, the app checks that it has not already leaked. Your phone only sends the first 5 characters of a fingerprint computed on the device, never the password or your email.',
           '• Apple, Google or Mozilla (depending on your phone or browser): delivering notifications if you turn them on. The notification reaches them empty, with no information about you or your supplements; the text is written by the app on your phone.',
           '• Simple Analytics: visit statistics for the djym.app website (page views, country, device type), with no cookies and no personal data (European Union). Your workouts and account are never sent to it.',
+          '• Invite links: when someone opens a “Send djym to a friend” link, djym adds 1 to the counter of the phrase that was sent. Nothing is recorded about the person who opens it or the one who sent it.',
         ],
       },
       {
