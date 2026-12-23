@@ -11,7 +11,6 @@ import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { JOINTS, toCentimeters, type Figure, type Ratios, type Reading, type Spot } from '@/lib/morpho-measure';
 import { PHOTO_TRAITS, type MorphoProfile, type PhotoTrait } from '@/lib/morpho-rules';
-import { usePrefs } from '@/lib/prefs';
 
 type Props = {
   readings: Record<PhotoTrait, Reading>;
@@ -31,7 +30,7 @@ export function PhotoResult({ readings, profile, figure, picture, heightCm }: Pr
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
-  const inches = usePrefs((s) => s.weightUnit) === 'lb';
+  const inches = i18n.language.startsWith('en');
   const [chosen, setChosen] = useState<'length' | 'percent' | null>(null);
   const unit = chosen ?? (heightCm ? 'length' : 'percent');
   const lower = (text: string) => text.toLocaleLowerCase(i18n.language);
@@ -48,7 +47,7 @@ export function PhotoResult({ readings, profile, figure, picture, heightCm }: Pr
     heightCm ? toCentimeters(Object.fromEntries(PHOTO_TRAITS.map((k) => [k, readings[k][key]])) as Ratios, heightCm) : null;
   const mine = lengths('ratio');
   const usual = lengths('mean');
-  const length = (cm: number) => t(inches ? 'morpho.photo.inches' : 'morpho.photo.centimeters', { value: Math.round(inches ? cm / 2.54 : cm) });
+  const length = (cm: number) => t('morpho.photo.lengthValue', { value: Math.round(inches ? cm / 2.54 : cm) });
   const share = (ratio: number) => t('morpho.photo.percent', { value: percent(ratio) });
   const answer = profile[selected];
   const item = (trait: PhotoTrait) => {
@@ -64,9 +63,10 @@ export function PhotoResult({ readings, profile, figure, picture, heightCm }: Pr
       </Text>
 
       <Segmented
+        small
         items={[
-          { key: 'length', label: t(inches ? 'morpho.photo.inInches' : 'morpho.photo.inCentimeters') },
-          { key: 'percent', label: t('morpho.photo.inPercent') },
+          { key: 'length', label: t('morpho.photo.lengthUnit'), name: t('morpho.photo.lengthName') },
+          { key: 'percent', label: '%', name: t('morpho.photo.percentName') },
         ]}
         value={unit}
         onChange={setChosen}
