@@ -1,7 +1,7 @@
 /**
  * Détection de posture sur l'appareil (MediaPipe Pose), pour l'analyse de morphologie.
  *
- * Tout se passe dans le navigateur : la photo est lue en mémoire, analysée, puis oubliée. Les fichiers
+ * Tout se passe dans le navigateur : la photo est lue en mémoire, analysée, puis oubliée en quittant la page. Les fichiers
  * du détecteur viennent de djym.app (voir tools/pose-assets.mjs), aucun autre serveur n'est contacté.
  * Web seulement pour l'instant.
  */
@@ -31,7 +31,8 @@ export const canGuidePhoto = () =>
   canAnalyzePhoto && typeof WebAssembly !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 
 export type PoseResult =
-  | { ok: true; measure: PoseMeasure }
+  /** `picture` : la photo recadrée, à montrer sous les points. À garder en mémoire seulement, jamais à enregistrer. */
+  | { ok: true; measure: PoseMeasure; picture: string }
   | { ok: false; error: PoseError | 'cancel' | 'unsupported' | 'load' | 'image' };
 
 /** Charge le détecteur. Le navigateur (et le service worker) garde les fichiers pour la fois suivante. */
@@ -140,6 +141,16 @@ export function detectLive(detector: Detector, image: Picture): Landmark[][] {
   return main ? [main, ...people] : people;
 }
 
+/** La partie de la photo où se trouve la personne, réduite pour l'écran. */
+function cutOut(image: Picture, box: Box): string {
+  const k = Math.min(1, 1100 / box.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(box.width * k);
+  canvas.height = Math.round(box.height * k);
+  canvas.getContext('2d')?.drawImage(image, box.x, box.y, box.width, box.height, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
 export async function measurePicture(detector: Detector, image: Picture): Promise<PoseResult> {
   try {
     const box = personBox(find(detector, image, SIZE), image) ?? whole(image);
@@ -150,7 +161,10 @@ export async function measurePicture(detector: Detector, image: Picture): Promis
       const { width, height } = canvas;
       shots.push({ people: detector.detect(canvas).landmarks, width, height, pad: variant.pad, flip: variant.flip });
     }
-    return measurePose(shots, box);
+    const result = measurePose(shots, box);
+    if (!result.ok) return result;
+    const { measure, frame } = result;
+    return { ok: true, measure, picture: cutOut(image, { ...frame, x: box.x + frame.x, y: box.y + frame.y }) };
   } catch {
     return { ok: false, error: 'image' };
   }

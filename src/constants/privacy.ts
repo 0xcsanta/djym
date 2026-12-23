@@ -46,8 +46,8 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
         title: 'Analyse de ta morphologie',
         body: [
           'Cette fonction est facultative et demande un accord à part. Elle estime tes proportions (longueur des bras, des cuisses, des clavicules…) pour te conseiller des exercices.',
-          'La photo est analysée directement sur ton téléphone par un outil open source (MediaPipe) hébergé par djym. Elle n’est envoyée à personne, ni à nous, ni à une intelligence artificielle en ligne, et elle n’est pas enregistrée.',
-          'Seul le résultat (des proportions et tes réponses aux petits tests) est gardé, uniquement sur ton appareil. Ce sont des données de santé : elles s’effacent avec le bouton « Effacer mon analyse », quand tu te déconnectes, quand tu retires ton accord pour les données de santé ou quand tu supprimes ton compte.',
+          'La photo est analysée directement sur ton téléphone par un outil open source (MediaPipe) hébergé par djym. Elle n’est envoyée à personne, ni à nous, ni à une intelligence artificielle en ligne, et elle n’est pas enregistrée : elle reste affichée le temps de lire le résultat, puis disparaît quand tu quittes la page.',
+          'Seul le résultat (des proportions, la position de tes articulations et tes réponses aux petits tests) est gardé, uniquement sur ton appareil. Ce sont des données de santé : elles s’effacent avec le bouton « Effacer mon analyse », quand tu te déconnectes, quand tu retires ton accord pour les données de santé ou quand tu supprimes ton compte.',
           'Les conseils viennent de règles écrites à l’avance, que tu peux lire dans le code. Aucune décision n’est prise à ta place, et ce n’est pas un avis médical.',
         ],
       },
@@ -156,8 +156,8 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
         title: 'Analysis of your proportions',
         body: [
           'This feature is optional and needs its own consent. It estimates your proportions (arm, thigh, collarbone length…) to suggest exercises.',
-          'The photo is analysed directly on your phone by an open source tool (MediaPipe) hosted by djym. It is not sent to anyone, neither to us nor to an online artificial intelligence, and it is not saved.',
-          'Only the result (proportions and your answers to the quick tests) is kept, on your device only. This is health data: it is erased with the “Erase my analysis” button, when you sign out, when you withdraw your health data consent or when you delete your account.',
+          'The photo is analysed directly on your phone by an open source tool (MediaPipe) hosted by djym. It is not sent to anyone, neither to us nor to an online artificial intelligence, and it is not saved: it stays on screen while you read the result, then disappears when you leave the page.',
+          'Only the result (proportions, the position of your joints and your answers to the quick tests) is kept, on your device only. This is health data: it is erased with the “Erase my analysis” button, when you sign out, when you withdraw your health data consent or when you delete your account.',
           'The suggestions come from rules written in advance, which you can read in the code. No decision is made for you, and this is not medical advice.',
         ],
       },

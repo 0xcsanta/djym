@@ -11,7 +11,7 @@ export const morphoFr = {
     body: 'Deux personnes de même taille n’ont pas les mêmes leviers. Des cuisses longues changent le squat, des avant-bras longs changent le curl. djym repère tes proportions et t’explique quoi régler.',
     points: {
       private: 'La photo est analysée sur ton téléphone. Elle n’est ni envoyée, ni enregistrée.',
-      stored: 'Seul le résultat (« bras longs », par exemple) est gardé, sur cet appareil uniquement.',
+      stored: 'Seuls le résultat (« bras longs », par exemple) et la position de tes articulations sont gardés, sur cet appareil uniquement.',
       control: 'Tu peux tout corriger ou tout effacer quand tu veux.',
     },
     consent: 'J’accepte que djym analyse mes proportions sur cet appareil pour me conseiller des exercices.',
@@ -110,6 +110,30 @@ export const morphoFr = {
     unstable: 'La mesure n’est pas assez stable sur cette photo. Essaie avec un fond simple et plus de lumière.',
   },
 
+  photo: {
+    title: 'Ta photo',
+    standOut: 'Ce qui ressort : {{list}}.',
+    nothing: 'Tes proportions sont dans la moyenne.',
+    item: '{{name}} {{level}}',
+    percent: '{{value}} %',
+    centimeters: '{{value}} cm',
+    inches: '{{value}} po',
+    inCentimeters: 'Centimètres',
+    inInches: 'Pouces',
+    inPercent: 'Pourcentages',
+    mean: 'moy. {{value}}',
+    length: 'Environ {{value}}. À ta taille, la moyenne est de {{mean}}.',
+    needHeight: 'Il manque ta taille pour calculer les longueurs.',
+    addHeight: 'Ajouter ma taille',
+    average: 'La moyenne est de {{mean}} %.',
+    corrected: 'Tu as corrigé : {{level}}. C’est ta réponse qui compte pour les conseils.',
+    figure: 'Les points posés sur ton corps',
+    how: 'djym pose 12 points sur tes articulations et compare les distances entre eux. Les longueurs sont estimées d’après ta taille : un ordre d’idée, pas une mesure au mètre.',
+    temporary: 'Ta photo s’efface dès que tu quittes cette page. Seuls les points restent, sur cet appareil.',
+    old: 'Refais la photo pour voir où djym pose les points.',
+    next: 'Voir mes exercices conseillés',
+  },
+
   profile: {
     title: 'Ton profil',
     fromPhoto: 'Estimé d’après ta photo : un ordre d’idée, pas une mesure au mètre. Touche une ligne pour la corriger.',
@@ -133,6 +157,7 @@ export const morphoFr = {
     clavicles: {
       name: 'Clavicules',
       about: 'La largeur de tes épaules, côté os.',
+      measure: 'La largeur de tes épaules fait {{value}} % de la longueur entre tes épaules et tes chevilles.',
       levels: { low: 'Courtes', mid: 'Moyennes', high: 'Longues' },
       meaning: {
         low: 'Épaules plutôt étroites. Les pectoraux ont un trajet court, souvent faciles à sentir. Le côté de l’épaule est le muscle qui change le plus ta largeur.',
@@ -143,6 +168,7 @@ export const morphoFr = {
     torso: {
       name: 'Buste',
       about: 'La longueur entre les épaules et les hanches.',
+      measure: 'Ton buste fait {{value}} % de la longueur entre tes épaules et tes chevilles.',
       levels: { low: 'Court', mid: 'Moyen', high: 'Long' },
       meaning: {
         low: 'Buste court, donc jambes longues en proportion. Le dos a moins de levier à tenir quand tu te penches.',
@@ -153,6 +179,7 @@ export const morphoFr = {
     arms: {
       name: 'Bras',
       about: 'La longueur totale du bras, de l’épaule au poignet.',
+      measure: 'Ton bras, jusqu’au poignet, fait {{value}} % de la longueur entre tes épaules et tes chevilles.',
       levels: { low: 'Courts', mid: 'Moyens', high: 'Longs' },
       meaning: {
         low: 'La barre fait moins de chemin quand tu pousses ou tires, mais tu dois descendre plus bas pour la prendre au sol.',
@@ -163,6 +190,7 @@ export const morphoFr = {
     forearms: {
       name: 'Avant-bras',
       about: 'Leur longueur par rapport au haut du bras.',
+      measure: 'Ton avant-bras fait {{value}} % de la longueur du haut de ton bras.',
       levels: { low: 'Courts', mid: 'Moyens', high: 'Longs' },
       meaning: {
         low: 'Petit levier : les charges montent facilement sur les curls, les extensions et les développés.',
@@ -173,6 +201,7 @@ export const morphoFr = {
     femurs: {
       name: 'Cuisses (fémurs)',
       about: 'Leur longueur par rapport au buste.',
+      measure: 'Tes cuisses font {{value}} % de la longueur de ton buste.',
       levels: { low: 'Courtes', mid: 'Moyennes', high: 'Longues' },
       meaning: {
         low: 'Tu peux squatter bas en restant assez droit.',
@@ -183,6 +212,7 @@ export const morphoFr = {
     tibias: {
       name: 'Tibias',
       about: 'Leur longueur par rapport aux cuisses.',
+      measure: 'Tes tibias font {{value}} % de la longueur de tes cuisses.',
       levels: { low: 'Courts', mid: 'Moyens', high: 'Longs' },
       meaning: {
         low: 'Les mollets paraissent vite volumineux. Les cuisses demandent un peu plus de travail.',

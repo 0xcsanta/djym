@@ -10,7 +10,7 @@ export const morphoEn: MorphoTexts = {
     body: 'Two people of the same height do not have the same levers. Long thighs change the squat, long forearms change the curl. djym spots your proportions and explains what to adjust.',
     points: {
       private: 'The photo is analysed on your phone. It is never sent or saved.',
-      stored: 'Only the result (“long arms”, for example) is kept, on this device only.',
+      stored: 'Only the result (“long arms”, for example) and the position of your joints are kept, on this device only.',
       control: 'You can correct or erase everything whenever you want.',
     },
     consent: 'I agree to djym analysing my proportions on this device to suggest exercises.',
@@ -109,6 +109,30 @@ export const morphoEn: MorphoTexts = {
     unstable: 'The measurement is not stable enough on this photo. Try a plain background and more light.',
   },
 
+  photo: {
+    title: 'Your photo',
+    standOut: 'What stands out: {{list}}.',
+    nothing: 'Your proportions are close to average.',
+    item: '{{level}} {{name}}',
+    percent: '{{value}}%',
+    centimeters: '{{value}} cm',
+    inches: '{{value}} in',
+    inCentimeters: 'Centimetres',
+    inInches: 'Inches',
+    inPercent: 'Percentages',
+    mean: 'avg {{value}}',
+    length: 'About {{value}}. At your height, the average is {{mean}}.',
+    needHeight: 'Your height is missing, so lengths cannot be worked out.',
+    addHeight: 'Add my height',
+    average: 'The average is {{mean}}%.',
+    corrected: 'You corrected this: {{level}}. Your answer is the one used for the advice.',
+    figure: 'The points placed on your body',
+    how: 'djym places 12 points on your joints and compares the distances between them. Lengths are estimated from your height: a rough idea, not a tape measurement.',
+    temporary: 'Your photo is erased as soon as you leave this page. Only the points stay, on this device.',
+    old: 'Retake the photo to see where djym places the points.',
+    next: 'See my suggested exercises',
+  },
+
   profile: {
     title: 'Your profile',
     fromPhoto: 'Estimated from your photo: a rough idea, not a tape measurement. Tap a line to correct it.',
@@ -132,6 +156,7 @@ export const morphoEn: MorphoTexts = {
     clavicles: {
       name: 'Collarbones',
       about: 'The width of your shoulders, bone-wise.',
+      measure: 'Your shoulder width is {{value}}% of the length from your shoulders to your ankles.',
       levels: { low: 'Short', mid: 'Average', high: 'Long' },
       meaning: {
         low: 'Rather narrow shoulders. Your chest has a short path and is often easy to feel. The side of the shoulder is the muscle that changes your width the most.',
@@ -142,6 +167,7 @@ export const morphoEn: MorphoTexts = {
     torso: {
       name: 'Torso',
       about: 'The length between your shoulders and hips.',
+      measure: 'Your torso is {{value}}% of the length from your shoulders to your ankles.',
       levels: { low: 'Short', mid: 'Average', high: 'Long' },
       meaning: {
         low: 'Short torso, so relatively long legs. Your back has less leverage to hold when you lean over.',
@@ -152,6 +178,7 @@ export const morphoEn: MorphoTexts = {
     arms: {
       name: 'Arms',
       about: 'Total arm length, from shoulder to wrist.',
+      measure: 'Your arm, down to the wrist, is {{value}}% of the length from your shoulders to your ankles.',
       levels: { low: 'Short', mid: 'Average', high: 'Long' },
       meaning: {
         low: 'The bar travels less when you push or pull, but you must go lower to pick it up from the floor.',
@@ -162,6 +189,7 @@ export const morphoEn: MorphoTexts = {
     forearms: {
       name: 'Forearms',
       about: 'Their length compared with your upper arm.',
+      measure: 'Your forearm is {{value}}% of the length of your upper arm.',
       levels: { low: 'Short', mid: 'Average', high: 'Long' },
       meaning: {
         low: 'Short lever: weights go up easily on curls, extensions and presses.',
@@ -172,6 +200,7 @@ export const morphoEn: MorphoTexts = {
     femurs: {
       name: 'Thighs (femurs)',
       about: 'Their length compared with your torso.',
+      measure: 'Your thighs are {{value}}% of the length of your torso.',
       levels: { low: 'Short', mid: 'Average', high: 'Long' },
       meaning: {
         low: 'You can squat deep while staying fairly upright.',
@@ -182,6 +211,7 @@ export const morphoEn: MorphoTexts = {
     tibias: {
       name: 'Shins',
       about: 'Their length compared with your thighs.',
+      measure: 'Your shins are {{value}}% of the length of your thighs.',
       levels: { low: 'Short', mid: 'Average', high: 'Long' },
       meaning: {
         low: 'Your calves look full quickly. Your thighs need a little more work.',

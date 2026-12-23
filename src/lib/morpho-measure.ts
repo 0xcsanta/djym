@@ -15,7 +15,13 @@ export type PoseError =
   | 'nobody' | 'many' | 'cropped' | 'hidden' | 'turned' | 'posture' | 'leaning' | 'armsClose' | 'tilted' | 'small' | 'unstable';
 
 export type Ratios = Record<PhotoTrait, number>;
-export type PoseMeasure = { ratios: Ratios };
+
+export const JOINTS = ['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle'] as const;
+export type Joint = (typeof JOINTS)[number];
+export type Spot = [x: number, y: number];
+/** Les points posés sur le corps, dans un cadre de 1000 de haut : de quoi redessiner la mesure sans garder la photo. */
+export type Figure = { width: number; height: number; nose: Spot; left: Record<Joint, Spot>; right: Record<Joint, Spot> };
+export type PoseMeasure = { ratios: Ratios; figure: Figure };
 
 type Point = { x: number; y: number; z: number; v: number };
 type Side = { shoulder: Point; elbow: Point; wrist: Point; hip: Point; knee: Point; ankle: Point; heel: Point };
@@ -193,13 +199,41 @@ export function liveHint(
   return problem === 'nobody' || problem === 'many' || problem === 'unstable' ? null : problem;
 }
 
+/** Position médiane de chaque point, et le cadre à découper dans la photo (en pixels) pour l'afficher derrière. */
+function figureOf(bodies: { body: Body; scale: number }[], photo: { width: number; height: number }): { figure: Figure; frame: Box } {
+  const at = (pick: (b: Body) => Point): Spot => [
+    median(bodies.map((b) => pick(b.body).x * b.scale)),
+    median(bodies.map((b) => pick(b.body).y * b.scale)),
+  ];
+  const side = (key: 'left' | 'right') =>
+    Object.fromEntries(JOINTS.map((j) => [j, at((b) => b[key][j])])) as Record<Joint, Spot>;
+  const nose = at((b) => b.nose);
+  const left = side('left');
+  const right = side('right');
+
+  const all = [...Object.values(left), ...Object.values(right)];
+  const size = (left.ankle[1] + right.ankle[1]) / 2 - nose[1];
+  const x = Math.max(0, Math.min(...all.map((p) => p[0])) - 0.09 * size);
+  const y = Math.max(0, nose[1] - 0.17 * size);
+  const width = Math.min(photo.width, Math.max(...all.map((p) => p[0])) + 0.09 * size) - x;
+  const height = Math.min(photo.height, Math.max(left.ankle[1], right.ankle[1]) + 0.09 * size) - y;
+
+  const k = 1000 / height;
+  const place = ([px, py]: Spot): Spot => [Math.round((px - x) * k), Math.round((py - y) * k)];
+  const placeAll = (s: Record<Joint, Spot>) => Object.fromEntries(JOINTS.map((j) => [j, place(s[j])])) as Record<Joint, Spot>;
+  return {
+    figure: { width: Math.round(width * k), height: 1000, nose: place(nose), left: placeAll(left), right: placeAll(right) },
+    frame: { x, y, width, height },
+  };
+}
+
 /** Écart maximal entre les essais (écart-type relatif) pour s'y fier. */
 const MAX_SPREAD: Ratios = { clavicles: 0.045, torso: 0.035, arms: 0.03, forearms: 0.05, femurs: 0.06, tibias: 0.05 };
 
 export function measurePose(
   shots: Shot[],
   photo: { width: number; height: number },
-): { ok: true; measure: PoseMeasure } | { ok: false; error: PoseError } {
+): { ok: true; measure: PoseMeasure; frame: Box } | { ok: false; error: PoseError } {
   const seen = shots.filter((s) => s.people.length > 0);
   if (seen.length < 4) return { ok: false, error: 'nobody' };
 
@@ -226,7 +260,8 @@ export function measurePose(
     if (!Number.isFinite(m) || spread > MAX_SPREAD[trait]) return { ok: false, error: 'unstable' };
     ratios[trait] = m;
   }
-  return { ok: true, measure: { ratios } };
+  const { figure, frame } = figureOf(bodies, photo);
+  return { ok: true, measure: { ratios, figure }, frame };
 }
 
 // ---------------------------------------------------------------------------
@@ -263,6 +298,9 @@ const BORDER = 0.15;
 
 export type Reading = {
   level: Level;
+  /** la proportion mesurée, et la moyenne à laquelle on la compare */
+  ratio: number;
+  mean: number;
   /** position par rapport à la moyenne, en écarts-types : -1 = plus court que ~84 % des gens */
   position: number;
   /** proche de la limite entre deux catégories */
@@ -275,7 +313,31 @@ export function readTrait(trait: PhotoTrait, ratio: number, sex: Sex | null | un
   const position = ((ratio - mean) / n.sd) * n.trust;
   return {
     level: position > THRESHOLD ? 'high' : position < -THRESHOLD ? 'low' : 'mid',
+    ratio,
+    mean,
     position,
     unsure: Math.abs(Math.abs(position) - THRESHOLD) < BORDER,
+  };
+}
+
+/**
+ * Longueur épaules-hanches-genoux-chevilles rapportée à la taille. Deux calculs indépendants tombent à 1 % près :
+ * les hauteurs relevées à la main dans ANSUR II (0,759), et la distance nez-chevilles vue par le détecteur (0,767).
+ */
+const CHAIN = 0.763;
+
+/** Les proportions ramenées en centimètres pour une taille donnée. Estimation : la distance entre les points, pas l'os entier. */
+export function toCentimeters(r: Ratios, heightCm: number): Ratios {
+  const total = CHAIN * heightCm;
+  const torso = r.torso * total;
+  const arms = r.arms * total;
+  const femurs = r.femurs * torso;
+  return {
+    clavicles: r.clavicles * total,
+    torso,
+    arms,
+    forearms: (arms * r.forearms) / (1 + r.forearms),
+    femurs,
+    tibias: r.tibias * femurs,
   };
 }
