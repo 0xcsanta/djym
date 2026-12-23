@@ -17,7 +17,7 @@ import { PictureChoice, PictureChoices } from '@/components/ui/picture-choice';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Barbell } from '@/components/workout/barbell';
-import { MaxContentWidth, PagePadding, Spacing, TouchTarget } from '@/constants/theme';
+import { MaxContentWidth, PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { prefersPounds } from '@/i18n';
 import {
@@ -33,6 +33,7 @@ import {
 } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { addMeasurement } from '@/lib/body';
+import { IMPORT_SOURCES, SOURCE_NAMES, type ImportSource } from '@/lib/import-parse';
 import { useMorphology } from '@/lib/morphology';
 import { canAnalyzePhoto } from '@/lib/pose';
 import { usePrefs } from '@/lib/prefs';
@@ -43,7 +44,7 @@ import { localDay } from '@/lib/supplements';
 import { fromFeet, fromUnit, toFeet, WEIGHT_UNITS, type WeightUnit } from '@/lib/units';
 import { parseNumber, PLATES } from '@/lib/workout-math';
 
-type Step = 'welcome' | 'goal' | 'experience' | 'days' | 'equipment' | 'consent' | 'body' | 'morpho' | 'done';
+type Step = 'welcome' | 'goal' | 'experience' | 'days' | 'equipment' | 'consent' | 'body' | 'morpho' | 'import' | 'done';
 const DAYS = [2, 3, 4, 5, 6];
 /** taille en cm -> ce qu'on montre dans les cases pieds et pouces */
 function feetText(cm: string): { ft: string; inch: string } {
@@ -59,7 +60,7 @@ const WEIGHT_RANGE: Record<WeightUnit, [number, number]> = { kg: [25, 350], lb: 
  * Questions de départ, juste après l'inscription (ou depuis le profil avec ?edit=1) :
  * CGU et âge, objectif, expérience, jours, matériel, puis consentement aux données de santé
  * (séparé et facultatif), profil physique et analyse de morphologie (facultative, à faire plus tard
- * si on veut). À la fin, un programme du catalogue est conseillé.
+ * si on veut), import de l'historique de Hevy ou de Strong (facultatif). À la fin, un programme du catalogue est conseillé.
  */
 export default function OnboardingScreen() {
   const { t, i18n } = useTranslation();
@@ -82,7 +83,10 @@ export default function OnboardingScreen() {
     'equipment',
     ...(account.healthConsentAt ? [] : (['consent'] as Step[])),
     'body',
-    ...(editing ? [] : (['morpho', 'done'] as Step[])),
+    ...(editing ? [] : (['morpho'] as Step[])),
+    // l'import lit un fichier avec le navigateur : web seulement
+    ...(editing || Platform.OS !== 'web' ? [] : (['import'] as Step[])),
+    ...(editing ? [] : (['done'] as Step[])),
   ]);
 
   const [index, setIndex] = useState(0);
@@ -122,9 +126,9 @@ export default function OnboardingScreen() {
   };
 
   const next = () => setIndex((i) => Math.min(i + 1, flow.length - 1));
-  const canBack = editing || (index > 0 && step !== 'morpho' && step !== 'done');
+  const canBack = editing || (index > 0 && step !== 'morpho' && step !== 'import' && step !== 'done');
   const back = () => {
-    if (step === 'morpho' || step === 'done') return;
+    if (step === 'morpho' || step === 'import' || step === 'done') return;
     if (index === 0) {
       if (editing) router.back();
       return;
@@ -181,7 +185,7 @@ export default function OnboardingScreen() {
     if (unit !== usePrefs.getState().weightUnit) void setWeightUnit(userId, unit);
     if (editing) router.back();
     // sans accord pour les données de santé, on ne propose pas l'analyse ici (elle reste dans le profil)
-    else setIndex(flow.indexOf(consent ? 'morpho' : 'done'));
+    else setIndex(flow.indexOf('morpho') + (consent ? 0 : 1));
   };
 
   /** Accord donné ici, puis photo sur l'écran Morphologie ; au retour, on arrive sur le programme conseillé. */
@@ -190,6 +194,12 @@ export default function OnboardingScreen() {
     if (!morphoAgreed) return setMorphoMissing(true);
     useMorphology.getState().accept(userId);
     router.push({ pathname: '/morphology', params: { start: '1' } });
+    next();
+  };
+
+  /** Mode d'emploi et choix du fichier sur l'écran d'import ; au retour, on arrive sur le programme conseillé. */
+  const startImport = (from: ImportSource) => {
+    router.push(`/import-history?start=1&from=${from}`);
     next();
   };
 
@@ -407,6 +417,26 @@ export default function OnboardingScreen() {
             </Text>
           </>
         );
+      case 'import':
+        return (
+          <>
+            <Title title={t('imports.onboarding.title')} hint={t('imports.onboarding.hint')} />
+            <PictureChoices>
+              {IMPORT_SOURCES.map((s) => (
+                <PictureChoice
+                  key={s}
+                  figure={<AppInitial name={SOURCE_NAMES[s]} />}
+                  label={t('imports.onboarding.from', { app: SOURCE_NAMES[s] })}
+                  hint={t('imports.onboarding.fromHint')}
+                  onPress={() => startImport(s)}
+                />
+              ))}
+            </PictureChoices>
+            <Text variant="caption" tone="ink2">
+              {t('imports.onboarding.where')}
+            </Text>
+          </>
+        );
       case 'done':
         return (
           <>
@@ -461,6 +491,7 @@ export default function OnboardingScreen() {
           <Button variant="ghost" label={t('morpho.onboarding.later')} onPress={next} />
         </>
       );
+    if (step === 'import') return <Button variant="secondary" label={t('imports.onboarding.skip')} onPress={next} />;
     if (step === 'done')
       return (
         <>
@@ -509,6 +540,18 @@ function Title({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
+/** L'app d'où l'on vient : son initiale, pas son logo (marque déposée). */
+function AppInitial({ name }: { name: string }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.initial, { backgroundColor: theme.ink }]}>
+      <Text variant="display" style={{ color: theme.bg }}>
+        {name[0]}
+      </Text>
+    </View>
+  );
+}
+
 /** Une réponse par ligne, la coche montre celle qui est choisie. */
 function Options<T extends string>({
   items,
@@ -542,6 +585,7 @@ function Options<T extends string>({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  initial: { width: 60, height: 60, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
   top: {
     flexDirection: 'row',
     alignItems: 'center',

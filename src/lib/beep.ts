@@ -16,21 +16,42 @@ export function primeBeep() {
   if (ctx.state === 'suspended') void ctx.resume();
 }
 
-/** Trois bips courts. */
+/** Trois bips courts (changement d'étape d'une séance guidée). */
 export function playBeep() {
   if (!ctx || ctx.state !== 'running') return;
-  const t0 = ctx.currentTime;
   for (let i = 0; i < 3; i++) {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = i === 2 ? 1320 : 880;
-    const start = t0 + i * 0.22;
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.35, start + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + 0.18);
+    const start = ctx.currentTime + i * 0.22;
+    tone(ctx, { type: 'sine', frequency: i === 2 ? 1320 : 880, volume: 0.35, start, hold: 0, end: 0.16 });
   }
+}
+
+/**
+ * Fin du repos : doit s'entendre dans une salle bruyante, avec de la musique. Presque au volume maximum,
+ * et en onde carrée : plus perçante, elle ressort mieux sur le petit haut-parleur d'un téléphone.
+ */
+export function playRestEnd() {
+  if (!ctx || ctx.state !== 'running') return;
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < 3; i++) {
+      const start = ctx.currentTime + round * 0.95 + i * 0.24;
+      tone(ctx, { type: 'square', frequency: i === 2 ? 1568 : 1047, volume: 0.9, start, hold: i === 2 ? 0.28 : 0.15, end: i === 2 ? 0.34 : 0.19 });
+    }
+  }
+}
+
+type Tone = { type: OscillatorType; frequency: number; volume: number; start: number; hold: number; end: number };
+
+/** Une note : montée rapide, plein volume pendant `hold`, puis descente jusqu'à `end` (sans clic). */
+function tone(c: AudioCtx, { type, frequency, volume, start, hold, end }: Tone) {
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = type;
+  osc.frequency.value = frequency;
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+  if (hold > 0.02) gain.gain.setValueAtTime(volume, start + hold);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + end);
+  osc.connect(gain).connect(c.destination);
+  osc.start(start);
+  osc.stop(start + end + 0.02);
 }

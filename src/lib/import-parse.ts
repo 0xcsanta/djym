@@ -6,7 +6,9 @@
  */
 import type { SetType } from '@/lib/workout-store';
 
-export type ImportSource = 'hevy' | 'strong';
+export const IMPORT_SOURCES = ['hevy', 'strong'] as const;
+export type ImportSource = (typeof IMPORT_SOURCES)[number];
+export const SOURCE_NAMES: Record<ImportSource, string> = { hevy: 'Hevy', strong: 'Strong' };
 
 export type ImportSet = {
   type: SetType;

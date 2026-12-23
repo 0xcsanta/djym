@@ -8,7 +8,7 @@ import { Text } from '@/components/ui/text';
 import { PagePadding, Plates, TouchTarget } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
-import { playBeep } from '@/lib/beep';
+import { playRestEnd } from '@/lib/beep';
 import { formatClock } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
@@ -25,7 +25,7 @@ export function RestBar() {
   useEffect(() => {
     if (rest && remaining <= 0) {
       Vibration.vibrate(600);
-      playBeep();
+      playRestEnd();
       skipRest();
     }
   }, [rest, remaining, skipRest]);

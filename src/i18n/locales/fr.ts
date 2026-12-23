@@ -926,6 +926,14 @@ export const fr = {
     entry: 'Importer depuis Hevy ou Strong',
     entryHint: 'Récupère ton historique d’une autre app.',
     title: 'Importer ton historique',
+    onboarding: {
+      title: 'Tu viens d’une autre app ?',
+      hint: 'Ne repars pas de zéro : retrouve tes séances, tes records et tes dernières charges dans djym.',
+      from: 'J’utilisais {{app}}',
+      fromHint: 'On te montre comment faire, étape par étape.',
+      where: 'Tu pourras aussi le faire plus tard, dans Profil > Données et confidentialité.',
+      skip: 'Non, je commence avec djym',
+    },
     intro: 'Récupère tes séances de Hevy ou de Strong. Tes graphiques, tes records et les charges de la dernière fois seront là dès ta prochaine séance.',
     hevy: {
       step1: 'Dans Hevy : Profil, puis Réglages, puis « Export & Import Data ».',
@@ -934,7 +942,7 @@ export const fr = {
     },
     strong: {
       step1: 'Dans Strong : Profil, puis la roue des réglages.',
-      step2: 'Touche « Export Strong Data ».',
+      step2: 'Touche « Export Strong Data » (« Export Data » sur Android).',
       step3: 'Enregistre le fichier dans Fichiers, puis reviens ici.',
     },
     choose: 'Choisir les fichiers',

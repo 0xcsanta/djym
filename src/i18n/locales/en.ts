@@ -927,6 +927,14 @@ export const en: Translations = {
     entry: 'Import from Hevy or Strong',
     entryHint: 'Bring your history from another app.',
     title: 'Import your history',
+    onboarding: {
+      title: 'Coming from another app?',
+      hint: 'Don’t start from scratch: bring your workouts, records and last weights into djym.',
+      from: 'I used {{app}}',
+      fromHint: 'We show you how, step by step.',
+      where: 'You can also do it later, in Profile > Data and privacy.',
+      skip: 'No, I’m starting with djym',
+    },
     intro: 'Bring your workouts from Hevy or Strong. Your charts, records and last weights will be there for your next workout.',
     hevy: {
       step1: 'In Hevy: Profile, then Settings, then “Export & Import Data”.',
@@ -935,7 +943,7 @@ export const en: Translations = {
     },
     strong: {
       step1: 'In Strong: Profile, then the settings wheel.',
-      step2: 'Tap “Export Strong Data”.',
+      step2: 'Tap “Export Strong Data” (“Export Data” on Android).',
       step3: 'Save the file to Files, then come back here.',
     },
     choose: 'Choose files',

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -31,12 +31,11 @@ import {
   type ImportError,
   type Target,
 } from '@/lib/import-history';
-import { parseFile, type ImportMeasure, type ImportSource, type ImportWorkout } from '@/lib/import-parse';
+import { IMPORT_SOURCES, parseFile, SOURCE_NAMES, type ImportMeasure, type ImportSource, type ImportWorkout } from '@/lib/import-parse';
 import { pickTextFiles } from '@/lib/pick-files';
 import { formatNumber } from '@/lib/workout-math';
 
 const MAX_BYTES = 20 * 1024 * 1024;
-const APP: Record<ImportSource, string> = { hevy: 'Hevy', strong: 'Strong' };
 
 type Loaded = {
   /** gardé pour relire un fichier Strong en livres */
@@ -54,12 +53,17 @@ type Loaded = {
 type Imported = { id: string; source: ImportSource }[];
 type Done = { workouts: number; measures: number };
 
-/** Import de l'historique depuis Hevy ou Strong : fichiers, vérification des exercices, envoi. */
+/**
+ * Import de l'historique depuis Hevy ou Strong : fichiers, vérification des exercices, envoi.
+ * Ouvert pendant l'inscription avec ?start=1&from=hevy : le dernier bouton ramène alors aux questions de départ.
+ */
 export default function ImportHistoryScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const lang = i18n.language;
+  const { start, from: fromApp } = useLocalSearchParams<{ start?: string; from?: string }>();
+  const starting = start === '1';
   const userId = useAuth().session?.user.id;
   const account = useUserAccount(userId);
   const consented = !!account?.healthConsentAt;
@@ -79,7 +83,7 @@ export default function ImportHistoryScreen() {
   /** séances déjà envoyées ; null quand aucun envoi n'est en cours */
   const [progress, setProgress] = useState<number | null>(null);
   const [done, setDone] = useState<Done | null>(null);
-  const [guide, setGuide] = useState<ImportSource>('hevy');
+  const [guide, setGuide] = useState<ImportSource>(fromApp === 'strong' ? 'strong' : 'hevy');
   const [removing, setRemoving] = useState<ImportSource | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
 
@@ -196,7 +200,7 @@ export default function ImportHistoryScreen() {
 
   // --- fichier pas encore choisi, ou import terminé -------------------------------------------
   if (!data) {
-    const sources = (['hevy', 'strong'] as const).filter((s) => imported?.some((w) => w.source === s));
+    const sources = IMPORT_SOURCES.filter((s) => imported?.some((w) => w.source === s));
     return (
       <CoachScreen
         key={done ? 'done' : 'start'}
@@ -205,7 +209,11 @@ export default function ImportHistoryScreen() {
         fallback="/account"
         footer={
           done ? (
-            <Button label={t('imports.seeProgress')} onPress={() => router.replace('/progress')} />
+            starting && router.canGoBack() ? (
+              <Button label={t('onboarding.continue')} onPress={() => router.back()} />
+            ) : (
+              <Button label={t('imports.seeProgress')} onPress={() => router.replace('/progress')} />
+            )
           ) : (
             <Button label={t('imports.choose')} loading={reading} onPress={choose} />
           )
@@ -224,7 +232,7 @@ export default function ImportHistoryScreen() {
 
         {done ? null : (
           <>
-            <TextTabs items={(['hevy', 'strong'] as const).map((s) => ({ key: s, label: APP[s] }))} value={guide} onChange={setGuide} />
+            <TextTabs items={IMPORT_SOURCES.map((s) => ({ key: s, label: SOURCE_NAMES[s] }))} value={guide} onChange={setGuide} />
             <View style={styles.steps}>
               {(['step1', 'step2', 'step3'] as const).map((k, i) => (
                 <View key={k} style={styles.step}>
@@ -246,7 +254,7 @@ export default function ImportHistoryScreen() {
             {sources.map((s) => (
               <Row
                 key={s}
-                label={APP[s]}
+                label={SOURCE_NAMES[s]}
                 hint={t('imports.remove')}
                 value={t('progress.workouts', { count: imported?.filter((w) => w.source === s).length ?? 0 })}
                 onPress={() => setRemoving(s)}
@@ -257,7 +265,7 @@ export default function ImportHistoryScreen() {
 
         <Sheet visible={!!removing} onClose={() => setRemoving(null)} title={t('imports.removeTitle')}>
           <View style={styles.sheet}>
-            <Text tone="ink2">{t('imports.removeBody', { app: removing ? APP[removing] : '' })}</Text>
+            <Text tone="ink2">{t('imports.removeBody', { app: removing ? SOURCE_NAMES[removing] : '' })}</Text>
             <Button variant="danger" label={t('imports.removeConfirm')} loading={removeBusy} onPress={remove} />
           </View>
         </Sheet>
