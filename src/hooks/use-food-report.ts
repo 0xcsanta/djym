@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ageFrom, useUserAccount } from '@/lib/account';
 import type { Measurement } from '@/lib/body';
 import { addDays, type LoggedWorkout } from '@/lib/feed';
-import { targets, useNutrition, type Targets } from '@/lib/nutrition';
+import { targets, useNutrition, useOwnTargets, type Targets } from '@/lib/nutrition';
 import { previous, type Period } from '@/lib/report';
 import { daysOf } from '@/lib/report-details';
 import { fetchFood, fetchIntakes, foodReport, type FoodLine, type FoodReport, type Intake } from '@/lib/report-health';
@@ -36,6 +36,7 @@ type Loaded = { key: string; food: FoodLine[] | null; intakes: Intake[] | null }
 export function useFoodReport({ enabled, userId, period, list, measurements, now }: Options): { data: FoodData | null | undefined; retry: () => void } {
   const account = useUserAccount(userId);
   const goal = useNutrition((s) => s.goal);
+  const own = useOwnTargets();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -68,6 +69,7 @@ export function useFoodReport({ enabled, userId, period, list, measurements, now
     weightKg: measurements?.find((m) => m.weight_kg !== null)?.weight_kg ?? null,
     daysPerWeek: account?.daysPerWeek ?? null,
     goal,
+    own,
   });
   const trained = new Set(list.map((w) => localDay(new Date(w.started_at))));
   return {

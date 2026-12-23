@@ -12,8 +12,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
 import { primeBeep } from '@/lib/beep';
 import { toUnit } from '@/lib/units';
-import { BAR_WEIGHT, formatNumber, parseNumber, platesPerSide } from '@/lib/workout-math';
-import { FIELDS, isComplete, useWorkout, type Field, type Values, type WorkoutExercise, type WorkoutSet } from '@/lib/workout-store';
+import { formatNumber, parseNumber, platesPerSide } from '@/lib/workout-math';
+import { FIELDS, isComplete, useBar, useWorkout, type Field, type Values, type WorkoutExercise, type WorkoutSet } from '@/lib/workout-store';
 
 type Props = {
   exercise: WorkoutExercise;
@@ -24,12 +24,14 @@ type Props = {
   /** toucher le titre : type de série, supprimer */
   onOptions: () => void;
   onValidated: () => void;
+  /** choisir le poids de la barre */
+  onBar: () => void;
   /** série déjà faite, rouverte pour la corriger */
   onClose: () => void;
 };
 
 /** La série à faire, en grand : les disques à mettre, la charge, les répétitions, et un seul bouton. */
-export function SetCard({ exercise, set, title, previous, onOptions, onValidated, onClose }: Props) {
+export function SetCard({ exercise, set, title, previous, onOptions, onValidated, onBar, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { unit, number } = useWeight();
@@ -39,13 +41,18 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
   const fields = FIELDS[exercise.tracking];
   const kg = parseNumber(set.values.weight) ?? parseNumber(previous.weight);
   const load = kg === null ? 0 : toUnit(kg, unit);
-  const plates = exercise.equipment === 'barbell' && load >= BAR_WEIGHT[unit] ? platesPerSide(load, unit) : null;
+  const bar = useBar(exercise.exerciseId);
+  const barbell = exercise.equipment === 'barbell' && exercise.tracking === 'weight_reps';
+  const loaded = barbell && load >= bar ? platesPerSide(load, unit, bar) : null;
+  const plates = loaded?.plates;
   const fieldName = (f: Field) => (f === 'weight' ? unit : t(`workout.fields.${f}`));
   const platesText = plates
     ? plates.length
-      ? t('workout.plates', { plates: plates.map((p) => formatNumber(p, i18n.language)).join(' + '), unit })
+      ? t(loaded?.exact ? 'workout.plates' : 'workout.platesAbout', { plates: plates.map((p) => formatNumber(p, i18n.language)).join(' + '), unit })
       : t('workout.platesNone')
-    : undefined;
+    : load > 0
+      ? t('workout.bar.under')
+      : undefined;
 
   const validate = () => {
     primeBeep(); // le son de fin de repos doit être autorisé par un geste (iOS)
@@ -67,12 +74,27 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
         <Ionicons name="chevron-down" size={15} color={theme.ink2} />
       </Pressable>
 
-      {plates ? (
+      {barbell ? (
         <View style={styles.bar}>
-          <Barbell plates={plates} unit={unit} scale={0.62} />
-          <Text variant="caption" tone="ink2" style={styles.center}>
-            {platesText}
-          </Text>
+          {plates ? <Barbell plates={plates} unit={unit} scale={0.62} /> : null}
+          <View style={styles.load}>
+            {platesText ? (
+              <Text variant="caption" tone="ink2">
+                {platesText}
+              </Text>
+            ) : null}
+            <Pressable
+              onPress={onBar}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityHint={t('workout.bar.title')}
+              style={({ pressed }) => [styles.chip, { backgroundColor: theme.ghost }, pressed && { opacity: 0.6 }]}>
+              <Text variant="caption" style={styles.chipText}>
+                {t('workout.bar.of', { weight: `${formatNumber(bar, i18n.language)} ${unit}` })}
+              </Text>
+              <Ionicons name="chevron-down" size={13} color={theme.ink} />
+            </Pressable>
+          </View>
         </View>
       ) : null}
 
@@ -123,7 +145,9 @@ const styles = StyleSheet.create({
   card: { borderRadius: Radius.lg, padding: Spacing.three, paddingTop: Spacing.one, gap: 12, marginVertical: 6 },
   title: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: TouchTarget - 4 },
   bar: { marginHorizontal: -Spacing.three, gap: 6 },
-  center: { textAlign: 'center' },
+  load: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10, rowGap: 6, paddingHorizontal: Spacing.three },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingLeft: 12, paddingRight: 9, borderRadius: Radius.pill },
+  chipText: { fontFamily: Fonts.semibold },
   fields: { flexDirection: 'row', gap: 10 },
   field: { flex: 1, minWidth: 0, borderRadius: Radius.md + 2, borderWidth: 2, alignItems: 'center', paddingBottom: 8 },
   // le champ occupe toute la case : on peut toucher n'importe où

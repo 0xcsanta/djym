@@ -4,7 +4,6 @@
  * le haut de la fourchette, on ajoute un petit poids et on repart du bas de la fourchette.
  */
 import { currentUnit, fromUnit, LB, toUnit, type WeightUnit } from '@/lib/units';
-import { BAR_WEIGHT } from '@/lib/workout-math';
 import type { HistorySet } from '@/lib/workout-store';
 
 export type TrainingGoal = 'strength' | 'hypertrophy' | 'endurance';
@@ -100,12 +99,12 @@ export type WarmupSet = { weight: number; reps: number };
 
 /**
  * Séries d'échauffement avant une charge de travail : 40 % × 8, 60 % × 5, 80 % × 3,
- * arrondies au matériel. À la barre, on commence par la barre seule (20 kg ou 45 lb).
+ * arrondies au matériel. À la barre, on commence par la barre seule (son poids, dans l'unité choisie).
  */
-export function warmupSets(workWeight: number, equipment: string, unit: WeightUnit): WarmupSet[] {
+export function warmupSets(workWeight: number, equipment: string, unit: WeightUnit, barWeight: number): WarmupSet[] {
   if (workWeight <= 0) return [];
   const step = weightStep(equipment, unit);
-  const bar = equipment === 'barbell' ? fromUnit(BAR_WEIGHT[unit], unit) : 0;
+  const bar = equipment === 'barbell' ? fromUnit(barWeight, unit) : 0;
   const steps: [number, number][] = [
     [0.4, 8],
     [0.6, 5],

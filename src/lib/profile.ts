@@ -309,6 +309,12 @@ export async function exportData(): Promise<boolean> {
     await deliver(`djym-supplements-${day}.csv`, csv(rows));
   }
 
+  const opinion = await supabase.from('feedback').select('created_at, rating, message, workouts').maybeSingle();
+  if (opinion.data) {
+    const { created_at, rating, message, workouts: count } = opinion.data;
+    await deliver(`djym-feedback-${day}.csv`, csv([['created_at', 'rating', 'message', 'workouts'], [created_at, rating, message, count]]));
+  }
+
   // journal alimentaire (par pages de 1000 lignes, la limite d'une requête)
   const meals: (string | number | null)[][] = [
     ['eaten_on', 'meal', 'name', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'source', 'ciqual_code', 'barcode'],

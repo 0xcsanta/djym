@@ -59,12 +59,26 @@ export const PLATES = {
 } as const;
 export type PlateSize = (typeof PLATES)[WeightUnit][number];
 
-/** Barre olympique. */
+/** Barre olympique : celle qu'on suppose tant qu'une autre n'a pas été choisie. */
 export const BAR_WEIGHT: Record<WeightUnit, number> = { kg: 20, lb: 45 };
+/** Barres courantes. Les autres se tapent à la main. */
+export const BAR_CHOICES: Record<WeightUnit, { weight: number; kind: 'standard' | 'light' | 'short' }[]> = {
+  kg: [
+    { weight: 20, kind: 'standard' },
+    { weight: 15, kind: 'light' },
+    { weight: 10, kind: 'short' },
+  ],
+  lb: [
+    { weight: 45, kind: 'standard' },
+    { weight: 35, kind: 'light' },
+    { weight: 25, kind: 'short' },
+  ],
+};
+export const BAR_MAX: Record<WeightUnit, number> = { kg: 60, lb: 130 };
 
-/** Disques à mettre de chaque côté de la barre, pour une charge totale dans l'unité donnée. */
-export function platesPerSide(total: number, unit: WeightUnit): PlateSize[] {
-  let side = (total - BAR_WEIGHT[unit]) / 2;
+/** Disques à mettre de chaque côté de la barre, pour une charge totale. `exact` : faux si aucun disque ne tombe juste. */
+export function platesPerSide(total: number, unit: WeightUnit, bar: number): { plates: PlateSize[]; exact: boolean } {
+  let side = (total - bar) / 2;
   const plates: PlateSize[] = [];
   for (const p of PLATES[unit]) {
     if (p === 55) continue; // rare en salle : on charge avec des 45 lb
@@ -73,7 +87,7 @@ export function platesPerSide(total: number, unit: WeightUnit): PlateSize[] {
       plates.push(p);
     }
   }
-  return plates;
+  return { plates, exact: side < 0.1 };
 }
 
 /** Hauteur d'un champ de note : sur le web, il ne s'agrandit pas tout seul avec le texte. */

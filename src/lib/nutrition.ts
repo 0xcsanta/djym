@@ -89,19 +89,36 @@ export type TargetInput = {
   weightKg: number | null;
   daysPerWeek: number | null;
   goal: NutritionGoal;
+  /** chiffres tapés par la personne : ils remplacent le calcul */
+  own: Totals | null;
 };
 
 /** kcal : le milieu de la fourchette ; low et high : ses bords (± 200 kcal, sans passer sous le minimum). */
-export type Targets = Totals & { bmr: number; tdee: number; low: number; high: number };
+export type Targets = Totals & { low: number; high: number };
+
+/** Calories apportées par les macros. */
+export const macroKcal = (m: { protein: number; carbs: number; fat: number }) => m.protein * 4 + m.carbs * 4 + m.fat * 9;
+
+/** Le plus bas qu'on accepte : 1 200 kcal (femme) ou 1 500 kcal (homme). Avant 18 ans, pas moins que le maintien. */
+export function minKcal(i: TargetInput): number {
+  const floor = i.sex === 'male' ? 1500 : 1200;
+  if (i.age === null || i.age >= 18) return floor;
+  return Math.max(floor, targets({ ...i, goal: 'maintain', own: null })?.kcal ?? floor);
+}
 
 /**
  * Besoins estimés : métabolisme de base de Mifflin-St Jeor × facteur d'activité (selon les séances
  * par semaine), puis ajusté à l'objectif. Protéines 1,6 g/kg (2 g/kg en perte de poids pour garder
  * le muscle), lipides 25 % des calories, glucides pour le reste.
  * Garde-fous : jamais sous 1 200 kcal (femme) ou 1 500 kcal (homme), pas de déficit avant 18 ans.
- * Renvoie null s'il manque le poids, la taille ou l'âge.
+ * Renvoie null s'il manque le poids, la taille ou l'âge, sauf avec ses propres chiffres.
  */
 export function targets(i: TargetInput): Targets | null {
+  if (i.own) {
+    const min = minKcal(i);
+    const kcal = Math.max(min, i.own.kcal);
+    return { ...i.own, kcal, low: Math.max(min, kcal - KCAL_MARGIN), high: kcal + KCAL_MARGIN };
+  }
   if (!i.weightKg || !i.heightCm || !i.age) return null;
   const sexTerm = i.sex === 'male' ? 5 : i.sex === 'female' ? -161 : -78;
   const bmr = 10 * i.weightKg + 6.25 * i.heightCm - 5 * i.age + sexTerm;
@@ -120,8 +137,6 @@ export function targets(i: TargetInput): Targets | null {
     protein,
     carbs,
     fat,
-    bmr: Math.round(bmr),
-    tdee: Math.round(tdee),
     low: Math.max(floor, kcal - KCAL_MARGIN),
     high: kcal + KCAL_MARGIN,
   };
@@ -407,6 +422,9 @@ type State = {
   /** entrées par jour (AAAA-MM-JJ), on garde les 14 derniers jours chargés */
   days: Record<string, MealEntry[]>;
   goal: NutritionGoal;
+  /** chiffres de son propre programme, gardés même quand on revient au calcul */
+  own: Totals | null;
+  useOwn: boolean;
   recent: Recent[];
   load: (userId: string, day: string) => Promise<boolean>;
   add: (userId: string, entries: NewEntry[]) => Promise<SaveResult>;
@@ -416,6 +434,7 @@ type State = {
   /** retire un plat des récents (recette modifiée ou supprimée : ses valeurs ont changé) */
   forget: (name: string) => void;
   setGoal: (goal: NutritionGoal) => void;
+  setOwn: (own: Totals) => void;
   clear: () => void;
 };
 
@@ -436,6 +455,8 @@ export const useNutrition = create<State>()(
       userId: null,
       days: {},
       goal: 'maintain',
+      own: null,
+      useOwn: false,
       recent: [],
 
       load: async (userId, day) => {
@@ -512,17 +533,21 @@ export const useNutrition = create<State>()(
       },
 
       forget: (name) => set((st) => ({ recent: st.recent.filter((r) => r.key !== `m${name.toLowerCase()}`) })),
-      setGoal: (goal) => set({ goal }),
+      setGoal: (goal) => set({ goal, useOwn: false }),
+      setOwn: (own) => set({ own, useOwn: true }),
       clear: () => set({ days: {}, recent: [] }),
     }),
     {
       name: 'djym-nutrition',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ userId, days, goal, recent }) => ({ userId, days, goal, recent }),
+      partialize: ({ userId, days, goal, own, useOwn, recent }) => ({ userId, days, goal, own, useOwn, recent }),
     },
   ),
 );
+
+/** Chiffres tapés à la main, s'ils servent d'objectif. */
+export const useOwnTargets = (): Totals | null => useNutrition((s) => (s.useOwn ? s.own : null));
 
 /** Entrées d'un jour pour le compte connecté uniquement. */
 export function useDayEntries(userId: string | undefined, day: string): MealEntry[] {

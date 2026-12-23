@@ -8,12 +8,11 @@ import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
 import { FastingTile } from '@/components/nutrition/fasting-tile';
 import { FoodArt } from '@/components/nutrition/food-art';
+import { NutritionGoalSheet } from '@/components/nutrition/goal-sheet';
 import { PlannedMeals } from '@/components/nutrition/planned-meals';
 import { SupplementsCard } from '@/components/nutrition/supplements-card';
 import { Button } from '@/components/ui/button';
-import { GymArt } from '@/components/ui/gym-art';
 import { IconButton, Page } from '@/components/ui/page';
-import { PictureChoice, PictureChoices } from '@/components/ui/picture-choice';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -26,15 +25,14 @@ import { fetchLatestWeight } from '@/lib/body';
 import { dayName } from '@/lib/meal-plan';
 import {
   fetchAiRemaining,
-  KCAL_MARGIN,
   kcalStatus,
   localDay,
   MEALS,
-  NUTRITION_GOALS,
   sum,
   targets,
   useDayEntries,
   useNutrition,
+  useOwnTargets,
   type Meal,
   type MealEntry,
   type Targets,
@@ -57,6 +55,7 @@ export default function NutritionScreen() {
   const account = useUserAccount(userId);
   const consented = !!account?.healthConsentAt;
   const goal = useNutrition((s) => s.goal);
+  const own = useOwnTargets();
   const [offset, setOffset] = useState(0);
   const [day, setDay] = useState(() => localDay());
   const entries = useDayEntries(userId, day);
@@ -106,14 +105,16 @@ export default function NutritionScreen() {
   };
 
   const age = ageFrom(account?.birthYear ?? null);
-  const target = targets({
+  const input = {
     sex: account?.sex ?? null,
     age,
     heightCm: account?.heightCm ?? null,
     weightKg: weight,
     daysPerWeek: account?.daysPerWeek ?? null,
     goal,
-  });
+    own,
+  };
+  const target = targets(input);
   const status = target ? kcalStatus(sum(entries).kcal, target) : null;
   const totals = useMemo(() => sum(entries), [entries]);
   const byMeal = useMemo(() => {
@@ -297,40 +298,7 @@ export default function NutritionScreen() {
         />
       ) : null}
 
-      <Sheet visible={goalOpen} onClose={() => setGoalOpen(false)} title={t('nutrition.goals.title')}>
-        {target ? (
-          <Text tone="ink2" style={styles.sheetTop}>
-            {t('nutrition.goals.day', { eaten: fmt(totals.kcal), low: fmt(target.low), high: fmt(target.high) })}
-          </Text>
-        ) : null}
-        <PictureChoices inset>
-          {NUTRITION_GOALS.map((g) => (
-            <PictureChoice
-              key={g}
-              figure={<GymArt name={g} size={72} />}
-              label={t(`nutrition.goals.${g}`)}
-              hint={t(`nutrition.goals.${g}Hint`)}
-              selected={g === goal}
-              onPress={() => {
-                useNutrition.getState().setGoal(g);
-                setGoalOpen(false);
-              }}
-            />
-          ))}
-        </PictureChoices>
-        <View style={styles.sheetNote}>
-          <Text variant="caption" tone="ink2">
-            {[
-              age !== null && age < 18 ? t('nutrition.goals.minor') : null,
-              t('nutrition.goals.margin', { n: KCAL_MARGIN }),
-              t('nutrition.goals.how', { p: goal === 'lose' ? 2 : 1.6 }),
-              t('nutrition.disclaimer'),
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          </Text>
-        </View>
-      </Sheet>
+      <NutritionGoalSheet visible={goalOpen} onClose={() => setGoalOpen(false)} target={target} input={input} eaten={totals.kcal} />
     </>
   );
 }
@@ -457,7 +425,5 @@ const styles = StyleSheet.create({
   mealHead: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76 },
   plus: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TouchTarget, borderTopWidth: 1, paddingVertical: 6 },
-  sheetTop: { paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
   sheetBody: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
-  sheetNote: { padding: PagePadding },
 });

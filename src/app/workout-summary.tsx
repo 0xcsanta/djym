@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CoachPrompt } from '@/components/coach/coach-prompt';
+import { FeedbackSheet } from '@/components/feedback/feedback-sheet';
 import { Button } from '@/components/ui/button';
 import { Row, Rows } from '@/components/ui/list';
 import { Page } from '@/components/ui/page';
@@ -16,6 +17,7 @@ import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
 import { estimateKcal } from '@/lib/calories';
 import { useExerciseLibrary } from '@/lib/exercises';
+import { feedbackDue, useFeedback, type FeedbackDue } from '@/lib/feedback';
 import { usePrefs } from '@/lib/prefs';
 import { shareCard } from '@/lib/share-card';
 import { formatElapsed, formatNumber } from '@/lib/workout-math';
@@ -51,9 +53,27 @@ export default function WorkoutSummaryScreen() {
     void fetchLatestWeight().then(setWeight);
   }, []);
 
-  const close = () => {
+  // un avis à demander ? on compte une fois la séance envoyée
+  const [due, setDue] = useState<FeedbackDue | null>(null);
+  const [asking, setAsking] = useState(false);
+  const waiting = useWorkout((s) => s.pending.some((p) => p.userId === userId));
+  useEffect(() => {
+    if (!userId || waiting) return;
+    let gone = false;
+    void feedbackDue(userId).then((d) => !gone && setDue(d));
+    return () => {
+      gone = true;
+    };
+  }, [userId, waiting]);
+
+  const leave = () => {
     useWorkout.getState().clearLastFinished();
     router.dismissTo('/train');
+  };
+  const close = () => {
+    if (!due || !userId) return leave();
+    useFeedback.getState().setAsked(userId, due.step);
+    setAsking(true);
   };
 
   // ouverte sans séance (rechargement de la page) : retour à l'entraînement
@@ -140,6 +160,7 @@ export default function WorkoutSummaryScreen() {
           </Text>
         ) : null}
       </Page>
+      {due && userId ? <FeedbackSheet userId={userId} due={due} visible={asking} onClose={leave} /> : null}
       <CoachPrompt kind="stretch" visible={stretch === 'open'} zones={zones} onClose={() => setStretch('answered')} />
     </>
   );

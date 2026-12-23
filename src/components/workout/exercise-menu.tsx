@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { TechniqueSheet } from '@/components/coach/technique-sheet';
 import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { BarSheet } from '@/components/workout/bar-sheet';
+import { useWeight } from '@/hooks/use-weight';
 import { useLibraryExercise } from '@/lib/exercises';
 import { techniquesFor } from '@/lib/techniques';
-import { formatRest } from '@/lib/workout-math';
-import { REST_OPTIONS, useWorkout, type WorkoutExercise } from '@/lib/workout-store';
+import { formatNumber, formatRest } from '@/lib/workout-math';
+import { REST_OPTIONS, useBar, useWorkout, type WorkoutExercise } from '@/lib/workout-store';
 
-export type MenuView = 'menu' | 'rest' | 'info' | 'technique' | null;
+export type MenuView = 'menu' | 'rest' | 'info' | 'technique' | 'bar' | null;
 
 type Props = {
   exercise: WorkoutExercise;
@@ -25,6 +27,8 @@ export function ExerciseMenu({ exercise, name, view, onView, position, warmups }
   const { t, i18n } = useTranslation();
   const store = useWorkout.getState();
   const lib = useLibraryExercise(exercise.exerciseId);
+  const { unit } = useWeight();
+  const bar = useBar(exercise.exerciseId);
   const close = () => onView(null);
   const run = (fn: () => void) => () => {
     close();
@@ -39,6 +43,13 @@ export function ExerciseMenu({ exercise, name, view, onView, position, warmups }
           icon="timer-outline"
           onPress={() => onView('rest')}
         />
+        {exercise.equipment === 'barbell' ? (
+          <SheetAction
+            label={t('workout.bar.of', { weight: `${formatNumber(bar, i18n.language)} ${unit}` })}
+            icon="barbell-outline"
+            onPress={() => onView('bar')}
+          />
+        ) : null}
         {warmups.length ? (
           <SheetAction
             label={t('workout.warmupHint', { count: warmups.length })}
@@ -86,6 +97,8 @@ export function ExerciseMenu({ exercise, name, view, onView, position, warmups }
           />
         ))}
       </Sheet>
+
+      <BarSheet exerciseId={exercise.exerciseId} visible={view === 'bar'} onClose={close} />
 
       <ExerciseInfoSheet exercise={lib} visible={view === 'info'} onClose={close} />
 

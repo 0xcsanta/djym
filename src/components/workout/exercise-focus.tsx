@@ -19,7 +19,7 @@ import { mediaUrls, useLibraryExercise } from '@/lib/exercises';
 import { usePrefs } from '@/lib/prefs';
 import { deloadTarget, GOAL_RANGES, rangeFromNotes, suggestNext, warmupSets } from '@/lib/progression';
 import { formatNumber, noteHeight, parseNumber } from '@/lib/workout-math';
-import { previousValues, useWorkout, type SetType, type Values, type WorkoutExercise, type WorkoutSet } from '@/lib/workout-store';
+import { previousValues, useBar, useWorkout, type SetType, type Values, type WorkoutExercise, type WorkoutSet } from '@/lib/workout-store';
 
 const SET_TYPES: SetType[] = ['normal', 'warmup', 'drop', 'failure'];
 
@@ -49,6 +49,7 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
   const { addSet, removeSet, setType, setNotes, applyTarget } = useWorkout.getState();
   const trainingGoal = usePrefs((s) => s.trainingGoal);
   const marks = useMorphoMarks();
+  const bar = useBar(exercise.exerciseId);
   const lib = useLibraryExercise(exercise.exerciseId);
   const media = mediaUrls(lib);
   const [optionsFor, setOptionsFor] = useState<string | null>(null);
@@ -100,7 +101,7 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
   const workWeight = parseNumber(work[0]?.values.weight) ?? suggestion?.weight ?? null;
   const warmups =
     !started && tracking === 'weight_reps' && exercise.equipment !== 'bodyweight' && workWeight
-      ? warmupSets(workWeight, exercise.equipment, weight.unit)
+      ? warmupSets(workWeight, exercise.equipment, weight.unit, bar)
       : [];
 
   return (
@@ -188,6 +189,7 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
                 title={title(s)}
                 previous={previousValues(history, i, tracking)}
                 onOptions={() => setOptionsFor(s.id)}
+                onBar={() => setView('bar')}
                 onClose={() => onSelect(null)}
                 onValidated={() => {
                   onSelect(null);

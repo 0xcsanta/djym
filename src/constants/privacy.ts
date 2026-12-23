@@ -1,7 +1,7 @@
 /**
  * Politique de confidentialité de djym (texte original, FR et EN).
  */
-export const PRIVACY_UPDATED = '2026-12-22';
+export const PRIVACY_UPDATED = '2026-12-23';
 
 export type LegalSection = { title: string; body: string[] };
 export type LegalDoc = { title: string; intro: string; sections: LegalSection[] };
@@ -20,6 +20,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
           'Ton entraînement : tes séances, séries, routines et exercices perso. Si tu importes ton historique depuis Hevy ou Strong, le fichier est lu sur ton appareil ; seules les séances et les mesures que tu valides sont enregistrées, avec le nom de l’app d’où elles viennent.',
           'Ton journal alimentaire, si tu l’utilises : les aliments notés, leur quantité, le repas et la date, et tes recettes (nom, ingrédients, poids).',
           'Tes notifications, si tu les actives : l’adresse technique d’abonnement de ton navigateur, l’heure de rappel choisie, ton fuseau horaire et le type de la dernière notification envoyée (compléments ou bilan de la semaine).',
+          'Ton avis sur djym, si tu en envoies un : ta note, ton message, la date et ton nombre de séances. L’équipe de djym le lit, seulement pour améliorer l’app.',
         ],
       },
       {
@@ -54,7 +55,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
         title: 'Pourquoi',
         body: [
           'Uniquement pour faire fonctionner l’app : afficher ton historique, tes records, tes graphiques et tes rapports, te proposer un programme et des charges adaptés, calculer tes objectifs nutritionnels, et te rappeler tes compléments si tu le demandes. Tes données ne servent pas à faire de la publicité, ne sont pas vendues et ne sont pas utilisées pour entraîner une intelligence artificielle.',
-          'Base légale : l’exécution du service que tu demandes en créant un compte, et ton consentement explicite pour les données de santé (article 9.2.a du RGPD).',
+          'Base légale : l’exécution du service que tu demandes en créant un compte, et ton consentement explicite pour les données de santé (article 9.2.a du RGPD). Pour l’avis que tu choisis d’envoyer : notre intérêt légitime à améliorer l’app.',
         ],
       },
       {
@@ -73,7 +74,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
       {
         title: 'Qui y a accès',
         body: [
-          'Personne d’autre que toi dans l’app. Les prestataires techniques suivants traitent certaines données pour nous, dans le seul but de faire tourner le service :',
+          'Personne d’autre que toi dans l’app (sauf l’avis que tu nous envoies). Les prestataires techniques suivants traitent certaines données pour nous, dans le seul but de faire tourner le service :',
           '• Supabase : hébergement de la base de données et des comptes (Union européenne).',
           '• GitHub : hébergement du site djym.app (fichiers de l’app seulement, aucune donnée de compte).',
           '• Resend : envoi des emails de code de vérification (Union européenne).',
@@ -128,6 +129,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
           'Your training: your workouts, sets, routines and custom exercises. If you import your history from Hevy or Strong, the file is read on your device; only the workouts and measurements you confirm are stored, with the name of the app they come from.',
           'Your food diary, if you use it: the foods you log, their amount, the meal and the date, and your recipes (name, ingredients, weight).',
           'Your notifications, if you turn them on: your browser’s technical subscription address, the reminder time you chose, your time zone and the type of the last notification sent (supplements or weekly report).',
+          'Your feedback on djym, if you send some: your rating, your message, the date and your number of workouts. The djym team reads it, only to improve the app.',
         ],
       },
       {
@@ -162,7 +164,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
         title: 'Why',
         body: [
           'Only to make the app work: showing your history, records, charts and reports, suggesting a program and loads that fit you, calculating your nutrition targets, and reminding you of your supplements if you ask. Your data is not used for advertising, is not sold, and is not used to train artificial intelligence.',
-          'Legal basis: providing the service you ask for when you create an account, and your explicit consent for health data (GDPR article 9.2.a).',
+          'Legal basis: providing the service you ask for when you create an account, and your explicit consent for health data (GDPR article 9.2.a). For the feedback you choose to send: our legitimate interest in improving the app.',
         ],
       },
       {
@@ -181,7 +183,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
       {
         title: 'Who can access it',
         body: [
-          'Nobody but you inside the app. The following technical providers process some data on our behalf, only to run the service:',
+          'Nobody but you inside the app (except the feedback you send us). The following technical providers process some data on our behalf, only to run the service:',
           '• Supabase: database and account hosting (European Union).',
           '• GitHub: hosting of the djym.app website (app files only, no account data).',
           '• Resend: sending verification code emails (European Union).',

@@ -16,7 +16,9 @@ import { supabase } from '@/lib/supabase';
 import { chainsToNext, linkWithNext, normalizeSupersets, unlinkSuperset } from '@/lib/superset';
 import { applyTechnique, techniqueById, type TechniqueId } from '@/lib/techniques';
 import { activeWeakZone, rebalance, type WeakChange } from '@/lib/weak-point';
-import { estimated1RM, parseNumber } from '@/lib/workout-math';
+import { toUnit } from '@/lib/units';
+import { usePrefs } from '@/lib/prefs';
+import { BAR_WEIGHT, estimated1RM, parseNumber } from '@/lib/workout-math';
 
 export type SetType = 'normal' | 'warmup' | 'drop' | 'failure';
 export type Field = 'weight' | 'reps' | 'seconds' | 'km' | 'minutes';
@@ -112,6 +114,8 @@ type WorkoutState = {
   rest: Rest | null;
   history: Record<string, ExerciseHistory>;
   restPrefs: Record<string, number>;
+  /** poids de la barre choisi pour un exercice (kg) */
+  barPrefs: Record<string, number>;
   pending: Pending[];
   /** message à afficher après l'enregistrement (non conservé) */
   flash: 'saved' | 'savedOffline' | null;
@@ -142,6 +146,7 @@ type WorkoutState = {
   setNotes: (weId: string, notes: string) => void;
   toggleNotes: (weId: string) => void;
   setRestSeconds: (weId: string, seconds: number) => void;
+  setBar: (exerciseId: string, kg: number) => void;
   addSet: (weId: string) => void;
   removeSet: (weId: string, setId: string) => void;
   setType: (weId: string, setId: string, type: SetType) => void;
@@ -389,6 +394,7 @@ export const useWorkout = create<WorkoutState>()(
         rest: null,
         history: {},
         restPrefs: {},
+        barPrefs: {},
         pending: [],
         flash: null,
         lastFinished: null,
@@ -545,6 +551,8 @@ export const useWorkout = create<WorkoutState>()(
           updateExercise(weId, (e) => ({ ...e, restSeconds: seconds }));
           set((s) => ({ restPrefs: { ...s.restPrefs, [ex.exerciseId]: seconds } }));
         },
+
+        setBar: (exerciseId, kg) => set((s) => ({ barPrefs: { ...s.barPrefs, [exerciseId]: kg } })),
 
         addSet: (weId) =>
           updateExercise(weId, (ex) => {
@@ -738,14 +746,22 @@ export const useWorkout = create<WorkoutState>()(
       name: 'djym-workout',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ active, rest, history, restPrefs, pending, lastFinished }) => ({
+      partialize: ({ active, rest, history, restPrefs, barPrefs, pending, lastFinished }) => ({
         active,
         rest,
         history,
         restPrefs,
+        barPrefs,
         pending,
         lastFinished,
       }),
     },
   ),
 );
+
+/** Poids de la barre pour cet exercice, dans l'unité choisie. */
+export function useBar(exerciseId: string): number {
+  const unit = usePrefs((s) => s.weightUnit);
+  const kg = useWorkout((s) => s.barPrefs[exerciseId]);
+  return kg === undefined ? BAR_WEIGHT[unit] : toUnit(kg, unit);
+}
