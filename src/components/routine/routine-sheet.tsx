@@ -4,13 +4,15 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
+import { FolderNameSheet } from '@/components/routine/folder-sheet';
 import { Button } from '@/components/ui/button';
+import { GymArt } from '@/components/ui/gym-art';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { PagePadding, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth-context';
 import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
-import { copyRoutine, MAX_ROUTINES, useRoutines, type Routine, type SaveError } from '@/lib/routines';
+import { copyRoutine, MAX_FOLDERS, MAX_ROUTINES, useRoutines, useUserFolders, type Routine, type SaveError } from '@/lib/routines';
 
 type Props = {
   routine: Routine;
@@ -28,7 +30,8 @@ export function RoutineSheet({ routine, onClose, onStart, onMessage }: Props) {
   const library = useExerciseLibrary((s) => s.exercises);
   const byId = useMemo(() => new Map(library.map((e) => [e.id, e])), [library]);
   const marks = useMorphoMarks();
-  const [confirm, setConfirm] = useState(false);
+  const folders = useUserFolders(userId);
+  const [step, setStep] = useState<'menu' | 'delete' | 'folder' | 'newFolder'>('menu');
   const [busy, setBusy] = useState(false);
 
   const showError = (e: SaveError) =>
@@ -40,8 +43,10 @@ export function RoutineSheet({ routine, onClose, onStart, onMessage }: Props) {
     if (useRoutines.getState().routines.length >= MAX_ROUTINES) showError('limit');
     else {
       setBusy(true);
-      const res = await useRoutines.getState().save(userId, copyRoutine(routine, t('routines.copyName', { name: routine.name }).slice(0, 80)));
+      const copy = copyRoutine(routine, t('routines.copyName', { name: routine.name }).slice(0, 80));
+      const res = await useRoutines.getState().save(userId, copy);
       if (!res.ok) showError(res.error);
+      else if (routine.folderId) await useRoutines.getState().moveTo(copy.id, routine.folderId);
     }
     onClose();
   };
@@ -54,13 +59,41 @@ export function RoutineSheet({ routine, onClose, onStart, onMessage }: Props) {
     onClose();
   };
 
-  if (confirm)
+  const moveTo = async (folderId: string | null) => {
+    if (busy) return;
+    setBusy(true);
+    const ok = folderId === (routine.folderId ?? null) || (await useRoutines.getState().moveTo(routine.id, folderId));
+    onMessage(ok ? null : t('routines.offline'));
+    onClose();
+  };
+
+  if (step === 'newFolder')
+    return <FolderNameSheet onBack={() => setStep('folder')} onClose={onClose} onDone={(f) => void moveTo(f.id)} />;
+  if (step === 'folder')
+    return (
+      <Sheet visible onClose={onClose} onBack={() => setStep('menu')} title={t('routines.folders.move')}>
+        {folders.map((f) => (
+          <SheetAction
+            key={f.id}
+            figure={<GymArt name="folder" size={34} />}
+            label={f.name}
+            selected={routine.folderId === f.id}
+            onPress={() => moveTo(f.id)}
+          />
+        ))}
+        {routine.folderId ? <SheetAction icon="remove-circle-outline" label={t('routines.folders.none')} onPress={() => moveTo(null)} /> : null}
+        {folders.length < MAX_FOLDERS ? (
+          <SheetAction icon="add" label={t('routines.folders.new')} onPress={() => setStep('newFolder')} />
+        ) : null}
+      </Sheet>
+    );
+  if (step === 'delete')
     return (
       <Sheet visible onClose={onClose} title={t('routines.deleteTitle', { name: routine.name })}>
         <View style={styles.body}>
           <Text tone="ink2">{t('routines.deleteBody')}</Text>
           <Button variant="danger" label={t('routines.delete')} loading={busy} onPress={remove} />
-          <Button variant="ghost" label={t('workout.cancel')} onPress={() => setConfirm(false)} />
+          <Button variant="ghost" label={t('workout.cancel')} onPress={() => setStep('menu')} />
         </View>
       </Sheet>
     );
@@ -98,8 +131,13 @@ export function RoutineSheet({ routine, onClose, onStart, onMessage }: Props) {
           router.push({ pathname: '/routine/[id]', params: { id: routine.id } });
         }}
       />
+      <SheetAction
+        label={t('routines.folders.move')}
+        icon="folder-outline"
+        onPress={() => setStep(folders.length ? 'folder' : 'newFolder')}
+      />
       <SheetAction label={t('routines.duplicate')} icon="copy-outline" onPress={duplicate} />
-      <SheetAction label={t('routines.delete')} icon="trash-outline" danger onPress={() => setConfirm(true)} />
+      <SheetAction label={t('routines.delete')} icon="trash-outline" danger onPress={() => setStep('delete')} />
     </Sheet>
   );
 }

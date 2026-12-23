@@ -6,8 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { GoalSheet } from '@/components/profile/goal-sheet';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { GOAL_ART, GymArt } from '@/components/ui/gym-art';
 import { Row, Rows } from '@/components/ui/list';
 import { Page } from '@/components/ui/page';
+import { PictureChoice, PictureChoices } from '@/components/ui/picture-choice';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -147,18 +149,21 @@ export default function ProfileScreen() {
         <Text tone="ink2" style={styles.sheetHint}>
           {t('profile.trainingGoalHint')}
         </Text>
-        {TRAINING_GOALS.map((g) => (
-          <SheetAction
-            key={g}
-            label={t(`profile.trainingGoalShort.${g}`)}
-            hint={t(`profile.trainingGoalReps.${g}`)}
-            selected={trainingGoal === g}
-            onPress={() => {
-              usePrefs.getState().setTrainingGoal(g);
-              setSheet(null);
-            }}
-          />
-        ))}
+        <PictureChoices inset>
+          {TRAINING_GOALS.map((g) => (
+            <PictureChoice
+              key={g}
+              figure={<GymArt name={GOAL_ART[g]} size={70} />}
+              label={t(`profile.trainingGoalShort.${g}`)}
+              hint={t(`profile.trainingGoalReps.${g}`)}
+              selected={trainingGoal === g}
+              onPress={() => {
+                usePrefs.getState().setTrainingGoal(g);
+                setSheet(null);
+              }}
+            />
+          ))}
+        </PictureChoices>
       </Sheet>
     </>
   );

@@ -2,14 +2,97 @@ import type { ReactNode } from 'react';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { GymColors as C } from '@/constants/theme';
+import type { TrainingGoal } from '@/lib/progression';
 
 export type GymArtName =
   | 'programs' | 'exercises' | 'warmup' | 'stretch' | 'techniques' | 'custom' | 'cycle' | 'target' | 'empty' | 'routine'
-  | 'report' | 'recovery' | 'scale' | 'history' | 'streak' | 'time' | 'volume' | 'trophy' | 'sets';
+  | 'report' | 'recovery' | 'scale' | 'history' | 'streak' | 'time' | 'volume' | 'trophy' | 'sets'
+  | 'lose' | 'maintain' | 'gain' | 'strength' | 'endurance' | 'gym' | 'home' | 'bodyweight' | 'folder';
 
 const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
+/** pèse-personne, avec ce que doit faire l'aiguille */
+const bathroomScale = (needle: string, mark: ReactNode) => (
+  <>
+    <Rect x={6} y={26} width={64} height={64} rx={14} fill={C.steelLight} />
+    <Path d="M18 54C18 39 27 34 38 34C49 34 58 39 58 54Z" fill={C.ink} />
+    <Path d={needle} {...line} stroke={C.red} strokeWidth={4.5} />
+    <Path d="M20 65V80M29 65V80M47 65V80M56 65V80" {...line} stroke={C.steel} strokeWidth={4.5} />
+    {mark}
+  </>
+);
+
 const ART: Record<GymArtName, ReactNode> = {
+  lose: bathroomScale('M38 53L29 42', <Path d="M83 24V66M69 53L83 68L97 53" {...line} stroke={C.green} strokeWidth={9} />),
+  maintain: bathroomScale('M38 53V39', <Path d="M72 40H96M72 56H96" {...line} stroke={C.yellow} strokeWidth={9} />),
+  // bras fléchi
+  gain: (
+    <>
+      <Path d="M8 90V66C14 52 26 46 38 50C46 38 62 36 72 46C74 40 74 34 71 28L60 27C52 26 51 18 56 14C62 8 74 6 84 10C92 14 95 24 95 38C95 62 82 80 60 84C44 87 28 86 8 90Z" fill={C.orange} />
+      <Path d="M38 50C46 38 62 36 72 46C74 52 72 58 67 62" {...line} stroke={C.redDark} strokeWidth={4} opacity={0.55} />
+      <Path d="M60 27L71 28C76 26 78 23 78 19M66 14V20" {...line} stroke={C.redDark} strokeWidth={3.5} opacity={0.55} />
+      <Path d="M20 10V32M9 21L20 9L31 21" {...line} stroke={C.green} strokeWidth={8} />
+    </>
+  ),
+  // barre très chargée
+  strength: (
+    <>
+      <Rect x={2} y={46} width={96} height={8} rx={4} fill={C.steel} />
+      <Rect x={24} y={12} width={12} height={76} rx={5} fill={C.red} />
+      <Rect x={64} y={12} width={12} height={76} rx={5} fill={C.red} />
+      <Rect x={13} y={18} width={10} height={64} rx={4} fill={C.blue} />
+      <Rect x={77} y={18} width={10} height={64} rx={4} fill={C.blue} />
+      <Rect x={5} y={30} width={7} height={40} rx={3} fill={C.yellow} />
+      <Rect x={88} y={30} width={7} height={40} rx={3} fill={C.yellow} />
+    </>
+  ),
+  // cœur qui bat
+  endurance: (
+    <>
+      <Path d="M50 90C20 68 8 54 8 34C8 20 18 10 31 10C40 10 46 15 50 22C54 15 60 10 69 10C82 10 92 20 92 34C92 54 80 68 50 90Z" fill={C.red} />
+      <Path d="M8 50H30L39 32L53 66L62 50H92" {...line} stroke={C.paper} strokeWidth={6} />
+    </>
+  ),
+  // cage à squat avec sa barre
+  gym: (
+    <>
+      <Path d="M24 92V8H76V92" {...line} stroke={C.steel} strokeWidth={8} />
+      <Path d="M12 92H36M64 92H88" {...line} stroke={C.iron} strokeWidth={8} />
+      <Rect x={2} y={39} width={96} height={6} rx={3} fill={C.steelLight} />
+      <Rect x={8} y={20} width={9} height={44} rx={4} fill={C.red} />
+      <Rect x={83} y={20} width={9} height={44} rx={4} fill={C.red} />
+      <Path d="M36 78H64M42 78V92M58 78V92" {...line} stroke={C.blue} strokeWidth={8} />
+    </>
+  ),
+  // maison, haltère devant
+  home: (
+    <>
+      <Path d="M18 46V84C18 87 20 89 23 89H77C80 89 82 87 82 84V46L50 18Z" fill={C.paper} />
+      <Path d="M8 50L50 13L92 50" {...line} stroke={C.red} strokeWidth={10} />
+      <Rect x={34} y={64} width={32} height={6} rx={3} fill={C.steel} />
+      <Rect x={27} y={52} width={11} height={30} rx={4} fill={C.blue} />
+      <Rect x={62} y={52} width={11} height={30} rx={4} fill={C.blue} />
+    </>
+  ),
+  // pompe sur un tapis
+  bodyweight: (
+    <>
+      <Rect x={4} y={82} width={92} height={8} rx={4} fill={C.green} />
+      <Circle cx={83} cy={35} r={9} fill={C.orange} />
+      <Path d="M70 46L42 60L10 75" {...line} stroke={C.orange} strokeWidth={13} />
+      <Path d="M69 47L73 77" {...line} stroke={C.orange} strokeWidth={8} />
+    </>
+  ),
+  // dossier suspendu
+  folder: (
+    <>
+      <Path d="M8 26C8 20 12 16 18 16H38L47 26H82C88 26 92 30 92 36V40H8Z" fill={C.blueDark} />
+      <Rect x={18} y={26} width={62} height={34} rx={4} fill={C.paper} />
+      <Path d="M8 40H92V76C92 82 88 86 82 86H18C12 86 8 82 8 76Z" fill={C.blue} />
+      <Path d="M34 63H66" {...line} stroke={C.steelLight} strokeWidth={4} />
+      <Path d="M36 55V71M64 55V71" {...line} stroke={C.yellow} strokeWidth={8} />
+    </>
+  ),
   // carnet d'entraînement, avec sa barre
   programs: (
     <>
@@ -216,6 +299,9 @@ const ART: Record<GymArtName, ReactNode> = {
     </>
   ),
 };
+
+/** Dessin de chaque objectif d'entraînement. */
+export const GOAL_ART: Record<TrainingGoal, GymArtName> = { strength: 'strength', hypertrophy: 'gain', endurance: 'endurance' };
 
 /** Dessin d'un outil ou d'un chiffre de l'app. Décoratif : son nom est toujours écrit à côté. */
 export function GymArt({ name, size }: { name: GymArtName; size: number }) {

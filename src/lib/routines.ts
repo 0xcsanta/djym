@@ -14,6 +14,8 @@ import { parseNumber } from '@/lib/workout-math';
 import type { Field, SetType, Values } from '@/lib/workout-store';
 
 export const MAX_ROUTINES = 20;
+/** la base en accepte 50, mais avec 20 routines on n'en a pas besoin de plus */
+export const MAX_FOLDERS = 10;
 export const MAX_ROUTINE_EXERCISES = 40;
 export const MAX_ROUTINE_SETS = 30;
 
@@ -39,8 +41,12 @@ export type Routine = {
   id: string;
   name: string;
   notes: string;
+  /** dossier où elle est rangée */
+  folderId?: string | null;
   exercises: RoutineExercise[];
 };
+
+export type Folder = { id: string; name: string };
 
 /** Champs cibles saisis dans l'éditeur. Pas de distance cible : la base ne stocke qu'une durée. */
 export const ROUTINE_FIELDS: Record<Tracking, Field[]> = {
@@ -95,6 +101,7 @@ export function copyRoutine(r: Routine, name: string): Routine {
     ...r,
     id: randomUUID(),
     name,
+    folderId: null, // elle est rangée après son enregistrement
     exercises: r.exercises.map((ex) => ({ ...ex, id: randomUUID(), sets: ex.sets.map((s) => ({ ...s })) })),
   };
 }
@@ -106,6 +113,7 @@ type Row = {
   id: string;
   name: string;
   notes: string | null;
+  folder_id: string | null;
   routine_exercises: {
     id: string;
     exercise_id: string;
@@ -131,6 +139,7 @@ function fromRow(r: Row): Routine {
     id: r.id,
     name: r.name,
     notes: r.notes ?? '',
+    folderId: r.folder_id,
     exercises: [...r.routine_exercises].sort(byPosition).map((ex) => ({
       id: ex.id,
       exerciseId: ex.exercise_id,
@@ -177,14 +186,22 @@ function saveError(message: string | undefined): SaveError {
 type State = {
   userId: string | null;
   routines: Routine[];
+  folders: Folder[];
   status: 'idle' | 'loading' | 'ready' | 'error';
   load: (userId: string) => Promise<void>;
   save: (userId: string, routine: Routine) => Promise<SaveResult>;
   remove: (userId: string, id: string) => Promise<boolean>;
+  addFolder: (name: string) => Promise<Folder | null>;
+  renameFolder: (id: string, name: string) => Promise<boolean>;
+  /** Les routines du dossier restent, sans dossier. */
+  removeFolder: (id: string) => Promise<boolean>;
+  moveTo: (routineId: string, folderId: string | null) => Promise<boolean>;
 };
 
+const folderName = (name: string) => name.trim().slice(0, 50);
+
 const SELECT =
-  'id, name, notes, routine_exercises (id, exercise_id, position, rest_seconds, notes, superset_group, ' +
+  'id, name, notes, folder_id, routine_exercises (id, exercise_id, position, rest_seconds, notes, superset_group, ' +
   'routine_sets (position, set_type, target_weight_kg, target_reps, target_duration_seconds))';
 
 export const useRoutines = create<State>()(
@@ -192,22 +209,22 @@ export const useRoutines = create<State>()(
     (set, get) => ({
       userId: null,
       routines: [],
+      folders: [],
       status: 'idle',
 
       load: async (userId) => {
         // autre compte sur le même appareil : on ne montre pas ses routines
-        if (get().userId !== userId) set({ userId, routines: [] });
+        if (get().userId !== userId) set({ userId, routines: [], folders: [] });
         set({ status: 'loading' });
-        const { data, error } = await supabase
-          .from('routines')
-          .select(SELECT)
-          .order('position')
-          .order('created_at');
+        const [{ data, error }, folders] = await Promise.all([
+          supabase.from('routines').select(SELECT).order('position').order('created_at'),
+          supabase.from('routine_folders').select('id, name').order('position').order('created_at'),
+        ]);
         if (error || !data) {
           set({ status: get().routines.length ? 'ready' : 'error' });
           return;
         }
-        set({ routines: (data as unknown as Row[]).map(fromRow), status: 'ready' });
+        set((s) => ({ routines: (data as unknown as Row[]).map(fromRow), folders: folders.data ?? s.folders, status: 'ready' }));
       },
 
       save: async (userId, routine) => {
@@ -229,12 +246,47 @@ export const useRoutines = create<State>()(
         set((s) => ({ userId, routines: s.routines.filter((r) => r.id !== id) }));
         return true;
       },
+
+      addFolder: async (name) => {
+        const { data, error } = await supabase
+          .from('routine_folders')
+          .insert({ name: folderName(name), position: get().folders.length })
+          .select('id, name')
+          .single();
+        if (error || !data) return null;
+        set((s) => ({ folders: [...s.folders, data] }));
+        return data;
+      },
+
+      renameFolder: async (id, name) => {
+        const { error } = await supabase.from('routine_folders').update({ name: folderName(name) }).eq('id', id);
+        if (error) return false;
+        set((s) => ({ folders: s.folders.map((f) => (f.id === id ? { ...f, name: folderName(name) } : f)) }));
+        return true;
+      },
+
+      removeFolder: async (id) => {
+        const { error } = await supabase.from('routine_folders').delete().eq('id', id);
+        if (error) return false;
+        set((s) => ({
+          folders: s.folders.filter((f) => f.id !== id),
+          routines: s.routines.map((r) => (r.folderId === id ? { ...r, folderId: null } : r)),
+        }));
+        return true;
+      },
+
+      moveTo: async (routineId, folderId) => {
+        const { error } = await supabase.from('routines').update({ folder_id: folderId }).eq('id', routineId);
+        if (error) return false;
+        set((s) => ({ routines: s.routines.map((r) => (r.id === routineId ? { ...r, folderId } : r)) }));
+        return true;
+      },
     }),
     {
       name: 'djym-routines',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ userId, routines }) => ({ userId, routines }),
+      partialize: ({ userId, routines, folders }) => ({ userId, routines, folders }),
     },
   ),
 );
@@ -244,3 +296,8 @@ export function useUserRoutines(userId: string | undefined) {
   return useRoutines((s) => (userId && s.userId === userId ? s.routines : EMPTY));
 }
 const EMPTY: Routine[] = [];
+
+export function useUserFolders(userId: string | undefined) {
+  return useRoutines((s) => (userId && s.userId === userId ? s.folders : NO_FOLDERS));
+}
+const NO_FOLDERS: Folder[] = [];

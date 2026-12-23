@@ -3,12 +3,15 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CoachScreen } from '@/components/coach/coach-screen';
+import { StyleArt } from '@/components/coach/style-art';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { useStartRoutine } from '@/components/routine/use-start-routine';
 import { MuscleFigure } from '@/components/exercise/muscle-figure';
 import { Button } from '@/components/ui/button';
+import { GymArt } from '@/components/ui/gym-art';
 import { Row, Rows } from '@/components/ui/list';
 import { IconButton } from '@/components/ui/page';
+import { PictureChoice, PictureChoices } from '@/components/ui/picture-choice';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { Tile, Tiles } from '@/components/ui/tiles';
@@ -183,17 +186,20 @@ export default function CustomSessionScreen() {
         </View>
       </Sheet>
       <Sheet visible={ask === 'gear'} onClose={() => setAsk(null)} title={t('coach.custom.equipment')}>
-        {GEAR.map((g) => (
-          <SheetAction
-            key={g}
-            label={t(`coach.custom.gear.${g}`)}
-            selected={equipment === g}
-            onPress={() => {
-              setGear(g);
-              setAsk(null);
-            }}
-          />
-        ))}
+        <PictureChoices inset>
+          {GEAR.map((g) => (
+            <PictureChoice
+              key={g}
+              figure={<GymArt name={g} size={74} />}
+              label={t(`coach.custom.gear.${g}`)}
+              selected={equipment === g}
+              onPress={() => {
+                setGear(g);
+                setAsk(null);
+              }}
+            />
+          ))}
+        </PictureChoices>
       </Sheet>
       <Sheet visible={ask === 'technique'} onClose={() => setAsk(null)} title={t('coach.custom.technique')}>
         <SheetAction
@@ -208,7 +214,8 @@ export default function CustomSessionScreen() {
           <SheetAction
             key={x.id}
             label={pick(x.name, lang)}
-            hint={pick(x.why, lang)}
+            figure={<StyleArt id={x.id} size={42} />}
+            hint={pick(x.short, lang)}
             selected={technique === x.id}
             onPress={() => {
               setTechnique(x.id);

@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 
+import { WeeklyPushRow } from '@/components/profile/weekly-push-row';
 import { Row, Rows, Switch } from '@/components/ui/list';
 import { Page } from '@/components/ui/page';
 import { useBack } from '@/hooks/use-back';
@@ -11,7 +12,7 @@ import { usePrefs } from '@/lib/prefs';
 import { setLanguage, setWeightUnit } from '@/lib/profile';
 import { WEIGHT_UNITS } from '@/lib/units';
 
-/** Réglages de l'app : langue, unité de poids, propositions avant et après la séance. */
+/** Réglages de l'app : langue, unités, propositions avant et après la séance, notification du lundi. */
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -66,6 +67,8 @@ export default function SettingsScreen() {
           onPress={() => usePrefs.getState().setPrompt('stretchPrompt', !stretch)}
         />
       </Rows>
+
+      <WeeklyPushRow userId={userId} />
     </Page>
   );
 }

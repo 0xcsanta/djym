@@ -18,10 +18,13 @@ export type TechniqueGoal = 'muscle' | 'strength' | 'endurance' | 'feel' | 'reco
 
 export type Technique = {
   id: string;
-  icon: 'trending-down' | 'timer' | 'arrow-back' | 'arrow-forward' | 'swap-horizontal' | 'infinite' | 'hourglass' | 'download' | 'body' | 'pulse' | 'pause' | 'sync';
   /** sets : modifie les séries ; note : consigne seule ; partner : enchaîne avec un autre exercice ; info : explication seule */
   kind: 'sets' | 'note' | 'partner' | 'info';
   name: L;
+  /** en quelques mots, sans jargon */
+  short: L;
+  /** simple et sans risque : accessible quand on débute */
+  easy?: boolean;
   /** à quoi ça sert, le plus important d'abord */
   goals: readonly TechniqueGoal[];
   why: L;
@@ -35,8 +38,9 @@ export type Technique = {
 
 export const TECHNIQUES = [
   {
-    id: 'drop', icon: 'trending-down', kind: 'sets',
+    id: 'drop', kind: 'sets',
     name: l('Série dégressive', 'Drop set'),
+    short: l('Lourd, puis plus léger, sans t’arrêter.', 'Heavy, then lighter, without stopping.'),
     goals: ['muscle', 'endurance'],
     why: l('Prendre du muscle : tu commences lourd et tu atteins l’échec plusieurs fois dans la même série.', 'Building muscle: you start heavy and reach failure several times in one set.'),
     what: l('Tu continues la série avec moins de poids quand tu n’en peux plus.', 'You carry on the set with less weight once you cannot do more.'),
@@ -46,8 +50,9 @@ export const TECHNIQUES = [
     note: l('Dégressive : à l’échec, baisse de 20 % et repars sans repos.', 'Drop set: at failure, take off 20% and go again without rest.'),
   },
   {
-    id: 'rest_pause', icon: 'timer', kind: 'sets',
+    id: 'rest_pause', kind: 'sets',
     name: l('Repos-pause', 'Rest-pause'),
+    short: l('Une mini-pause, puis une ou deux de plus.', 'A tiny break, then one or two more.'),
     goals: ['strength', 'muscle'],
     why: l('Gagner en force : tu fais plus de répétitions avec une charge lourde que dans une série normale.', 'Getting stronger: you do more reps with a heavy load than in a normal set.'),
     what: l('Une très courte pause en fin de série pour gratter une ou deux répétitions.', 'A very short pause at the end of a set to squeeze out one or two more reps.'),
@@ -57,8 +62,9 @@ export const TECHNIQUES = [
     note: l('Repos-pause : à l’échec, pose 10 à 15 s, puis refais 1 ou 2 répétitions.', 'Rest-pause: at failure, rest 10 to 15 s, then do 1 or 2 more reps.'),
   },
   {
-    id: 'pre', icon: 'arrow-back', kind: 'partner',
+    id: 'pre', kind: 'partner',
     name: l('Pré-fatigue', 'Pre-fatigue'),
+    short: l('Un petit exercice d’abord, pour bien sentir le muscle.', 'A small exercise first, to really feel the muscle.'),
     goals: ['feel', 'muscle'],
     why: l('Apprendre à sentir un muscle que tu n’arrives pas à faire travailler. Pas faite pour battre tes charges.', 'Learning to feel a muscle you struggle to use. Not meant for lifting your heaviest.'),
     what: l('Un exercice d’isolation juste avant l’exercice de base, pour mieux sentir le muscle visé.', 'An isolation exercise right before the compound one, to feel the target muscle better.'),
@@ -68,8 +74,9 @@ export const TECHNIQUES = [
     note: l('Pré-fatigue : arrête-toi 2 ou 3 répétitions avant l’échec, puis enchaîne.', 'Pre-fatigue: stop 2 or 3 reps short of failure, then move on.'),
   },
   {
-    id: 'post', icon: 'arrow-forward', kind: 'partner',
+    id: 'post', kind: 'partner',
     name: l('Post-fatigue', 'Post-fatigue'),
+    short: l('Le gros exercice d’abord, un petit pour finir.', 'The big exercise first, a small one to finish.'),
     goals: ['muscle'],
     why: l('Prendre du muscle : tu profites d’abord du lourd, puis tu épuises le muscle visé jusqu’au bout.', 'Building muscle: you get the heavy work first, then fully exhaust the target muscle.'),
     what: l('L’inverse : l’exercice de base lourd d’abord, puis l’isolation pour finir le muscle.', 'The other way round: the heavy compound first, then isolation to finish the muscle.'),
@@ -79,8 +86,10 @@ export const TECHNIQUES = [
     note: l('Post-fatigue : enchaîne sans repos après l’exercice de base.', 'Post-fatigue: go straight in after the compound exercise.'),
   },
   {
-    id: 'antagonist', icon: 'swap-horizontal', kind: 'partner',
-    name: l('Superset antagoniste', 'Antagonist superset'),
+    id: 'antagonist', kind: 'partner',
+    name: l('Superset', 'Superset'),
+    short: l('Deux muscles opposés à la suite : tu gagnes du temps.', 'Two opposite muscles back to back: you save time.'),
+    easy: true,
     goals: ['time', 'endurance'],
     why: l('Gagner du temps sans perdre de travail, et améliorer un peu ton endurance.', 'Saving time without losing work, and improving your endurance a little.'),
     what: l('Deux muscles opposés à la suite : l’un récupère pendant que l’autre travaille.', 'Two opposite muscles back to back: one recovers while the other works.'),
@@ -89,8 +98,9 @@ export const TECHNIQUES = [
     careful: l('Le cœur travaille plus : tes charges baissent un peu, c’est normal.', 'Your heart works harder: your weights drop a bit, that is normal.'),
   },
   {
-    id: 'hundred', icon: 'infinite', kind: 'sets',
+    id: 'hundred', kind: 'sets',
     name: l('Série de 100', 'Set of 100'),
+    short: l('Très léger et très long : 100 répétitions.', 'Very light and very long: 100 reps.'),
     goals: ['endurance', 'recovery'],
     why: l('Réveiller un point faible : plus de sang dans le muscle, plus d’endurance, une meilleure récupération. Pas faite pour la force.', 'Waking up a weak point: more blood in the muscle, more endurance, better recovery. Not meant for strength.'),
     what: l('Une seule série très longue et légère, pour faire venir le sang dans un muscle en retard.', 'A single very long, light set to bring blood to a lagging muscle.'),
@@ -100,8 +110,10 @@ export const TECHNIQUES = [
     note: l('Série de 100 : très léger, quelques secondes de pause si besoin.', 'Set of 100: very light, a few seconds of rest if needed.'),
   },
   {
-    id: 'super_slow', icon: 'hourglass', kind: 'sets',
+    id: 'super_slow', kind: 'sets',
     name: l('Super-lent', 'Super slow'),
+    short: l('10 secondes pour monter, sans élan.', '10 seconds on the way up, no momentum.'),
+    easy: true,
     goals: ['feel'],
     why: l('Mieux sentir et contrôler un muscle, sans élan. Un outil d’apprentissage plus que de force.', 'Feeling and controlling a muscle better, without momentum. A learning tool more than a strength one.'),
     what: l('Tu montes la charge très lentement pour que le muscle travaille sans élan.', 'You lift the load very slowly so the muscle works without momentum.'),
@@ -111,8 +123,9 @@ export const TECHNIQUES = [
     note: l('Super-lent : 10 s pour monter, redescente rapide mais contrôlée.', 'Super slow: 10 s on the way up, quick but controlled on the way down.'),
   },
   {
-    id: 'negatives', icon: 'download', kind: 'note',
-    name: l('Négatives', 'Negatives'),
+    id: 'negatives', kind: 'note',
+    name: l('Descente freinée', 'Slow descent'),
+    short: l('Tu retiens le poids pendant la descente.', 'You hold the weight back on the way down.'),
     goals: ['muscle', 'strength'],
     why: l('Prendre du muscle et de la force : la descente freinée est la partie qui fait le plus progresser.', 'Building muscle and strength: the slow descent is the part that drives the most progress.'),
     what: l('Tu freines la descente, là où le muscle est le plus fort.', 'You brake the way down, where the muscle is strongest.'),
@@ -122,8 +135,10 @@ export const TECHNIQUES = [
     note: l('Négatives : freine la descente de plus en plus, finis sur une descente très lente.', 'Negatives: brake the descent more and more, finish on a very slow one.'),
   },
   {
-    id: 'unilateral', icon: 'body', kind: 'note',
+    id: 'unilateral', kind: 'note',
     name: l('Un côté à la fois', 'One side at a time'),
+    short: l('Un bras ou une jambe après l’autre.', 'One arm or one leg after the other.'),
+    easy: true,
     goals: ['feel', 'strength'],
     why: l('Mieux se concentrer sur un muscle en retard. Chaque côté pousse aussi un peu plus fort que les deux ensemble.', 'Focusing better on a lagging muscle. Each side also pushes a bit harder than both together.'),
     what: l('Un bras ou une jambe après l’autre, pour mieux se concentrer et corriger une différence.', 'One arm or leg at a time, to focus better and fix a difference between sides.'),
@@ -133,8 +148,10 @@ export const TECHNIQUES = [
     note: l('Un côté à la fois, le plus faible d’abord.', 'One side at a time, weaker side first.'),
   },
   {
-    id: 'tension', icon: 'pulse', kind: 'note',
+    id: 'tension', kind: 'note',
     name: l('Tension continue', 'Continuous tension'),
+    short: l('Le muscle ne se relâche jamais, et ça brûle.', 'The muscle never relaxes, and it burns.'),
+    easy: true,
     goals: ['muscle', 'endurance'],
     why: l('Prendre du muscle avec des charges modérées : le muscle travaille sans pause et finit par brûler.', 'Building muscle with moderate loads: the muscle works without a break until it burns.'),
     what: l('Le muscle ne se relâche jamais pendant la série.', 'The muscle never relaxes during the set.'),
@@ -144,8 +161,9 @@ export const TECHNIQUES = [
     note: l('Tension continue : ne relâche jamais le muscle entre les répétitions.', 'Continuous tension: never relax the muscle between reps.'),
   },
   {
-    id: 'stop_go', icon: 'pause', kind: 'note',
+    id: 'stop_go', kind: 'note',
     name: l('Stop and go', 'Stop and go'),
+    short: l('Une seconde d’arrêt en bas, puis tu repars.', 'A one-second stop at the bottom, then go.'),
     goals: ['strength'],
     why: l('Gagner en force au départ du mouvement, là où tu ne peux plus compter sur l’élan. Utile aussi pour les sprints.', 'Getting stronger off the start, where momentum no longer helps. Useful for sprinting too.'),
     what: l('Un arrêt en bas du mouvement qui supprime le rebond.', 'A stop at the bottom that removes the bounce.'),
@@ -155,8 +173,10 @@ export const TECHNIQUES = [
     note: l('Stop and go : une seconde d’arrêt en bas, sans relâcher.', 'Stop and go: pause for one second at the bottom, without relaxing.'),
   },
   {
-    id: 'circuit', icon: 'sync', kind: 'info',
+    id: 'circuit', kind: 'info',
     name: l('Circuit', 'Circuit'),
+    short: l('Plusieurs exercices à la suite, sans pause.', 'Several exercises in a row, no break.'),
+    easy: true,
     goals: ['endurance', 'time'],
     why: l('Travailler l’endurance et le souffle en peu de temps, tout en gardant de la force.', 'Training endurance and cardio in little time while keeping some strength.'),
     what: l('Plusieurs exercices à la suite, sans repos, pour travailler tout le corps en peu de temps.', 'Several exercises in a row with no rest, to train your whole body in little time.'),

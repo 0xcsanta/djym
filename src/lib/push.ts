@@ -1,5 +1,5 @@
 /**
- * Notifications web push (rappel des compléments).
+ * Notifications web push (rappel des compléments, bilan du lundi).
  * Sur iPhone, elles ne marchent que dans l'app installée sur l'écran d'accueil (iOS 16.4 ou plus).
  * La notification elle-même est affichée par le service worker (public/push-sw.js).
  */

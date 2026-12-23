@@ -86,6 +86,7 @@ export function Grow({
   delay = 0,
   min = 0,
   style,
+  children,
 }: {
   value: number;
   axis: 'height' | 'width';
@@ -93,6 +94,7 @@ export function Grow({
   /** taille minimale en points */
   min?: number;
   style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
 }) {
   const k = useSharedValue(0);
   useEffect(() => {
@@ -101,7 +103,7 @@ export function Grow({
   const size = useAnimatedStyle(() =>
     axis === 'height' ? { height: `${k.get() * 100}%`, minHeight: min } : { width: `${k.get() * 100}%`, minWidth: min },
   );
-  return <Animated.View style={[style, size]} />;
+  return <Animated.View style={[style, size]}>{children}</Animated.View>;
 }
 
 /** Petit rebond quand `on` devient vrai (coche validée, onglet ouvert). Rien au premier affichage. */

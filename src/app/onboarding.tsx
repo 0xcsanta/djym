@@ -10,8 +10,10 @@ import { MorphoConsent } from '@/components/morphology/morpho-consent';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Choices } from '@/components/ui/choices';
+import { GOAL_ART, GymArt } from '@/components/ui/gym-art';
 import { Row, Rows } from '@/components/ui/list';
 import { IconButton } from '@/components/ui/page';
+import { PictureChoice, PictureChoices } from '@/components/ui/picture-choice';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Barbell } from '@/components/workout/barbell';
@@ -38,11 +40,18 @@ import { setWeightUnit } from '@/lib/profile';
 import { pick, programById } from '@/lib/programs';
 import { TRAINING_GOALS, type TrainingGoal } from '@/lib/progression';
 import { localDay } from '@/lib/supplements';
-import { fromUnit, WEIGHT_UNITS, type WeightUnit } from '@/lib/units';
+import { fromFeet, fromUnit, toFeet, WEIGHT_UNITS, type WeightUnit } from '@/lib/units';
 import { parseNumber, PLATES } from '@/lib/workout-math';
 
 type Step = 'welcome' | 'goal' | 'experience' | 'days' | 'equipment' | 'consent' | 'body' | 'morpho' | 'done';
 const DAYS = [2, 3, 4, 5, 6];
+/** taille en cm -> ce qu'on montre dans les cases pieds et pouces */
+function feetText(cm: string): { ft: string; inch: string } {
+  const n = parseNumber(cm);
+  if (n === null) return { ft: '', inch: '' };
+  const { ft, inch } = toFeet(n);
+  return { ft: String(ft), inch: String(inch) };
+}
 /** poids accepté : 25 à 350 kg */
 const WEIGHT_RANGE: Record<WeightUnit, [number, number]> = { kg: [25, 350], lb: [55, 770] };
 
@@ -88,6 +97,8 @@ export default function OnboardingScreen() {
   const [sex, setSex] = useState<Sex | null>(account.sex);
   const [birthYear, setBirthYear] = useState(account.birthYear ? String(account.birthYear) : '');
   const [height, setHeight] = useState(account.heightCm ? String(account.heightCm) : '');
+  // en pieds et pouces, `height` reste la taille en cm : elle ne change que si on touche aux cases
+  const [feet, setFeet] = useState(() => feetText(height));
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState<WeightUnit>(() => (!account.onboardedAt && prefersPounds() ? 'lb' : usePrefs.getState().weightUnit));
   const [errors, setErrors] = useState<{ birthYear?: string; height?: string; weight?: string }>({});
@@ -96,6 +107,19 @@ export default function OnboardingScreen() {
 
   const [morphoAgreed, setMorphoAgreed] = useState(false);
   const [morphoMissing, setMorphoMissing] = useState(false);
+
+  const typeFeet = (part: Partial<typeof feet>) => {
+    const typed = { ...feet, ...part };
+    setFeet(typed);
+    const ft = parseNumber(typed.ft);
+    const inch = parseNumber(typed.inch) ?? 0;
+    // plus de 11 pouces : refusé comme une taille impossible
+    setHeight(ft === null ? (typed.inch ? '0' : '') : inch < 12 ? String(fromFeet(ft, inch)) : '0');
+  };
+  const changeUnit = (u: WeightUnit) => {
+    setUnit(u);
+    if (u === 'lb') setFeet(feetText(height));
+  };
 
   const next = () => setIndex((i) => Math.min(i + 1, flow.length - 1));
   const canBack = editing || (index > 0 && step !== 'morpho' && step !== 'done');
@@ -117,7 +141,7 @@ export default function OnboardingScreen() {
       const thisYear = new Date().getFullYear();
       const e: typeof errors = {};
       if (year !== null && (year < 1900 || year > thisYear - MIN_AGE)) e.birthYear = t('onboarding.errors.birthYear', { age: MIN_AGE });
-      if (h !== null && (h < 100 || h > 250)) e.height = t('onboarding.errors.height');
+      if (h !== null && (h < 100 || h > 250)) e.height = t(unit === 'lb' ? 'onboarding.errors.heightFeet' : 'onboarding.errors.height');
       if (w !== null && (w < WEIGHT_RANGE[unit][0] || w > WEIGHT_RANGE[unit][1]))
         e.weight = t('onboarding.errors.weight', { min: WEIGHT_RANGE[unit][0], max: WEIGHT_RANGE[unit][1], unit });
       setErrors(e);
@@ -216,11 +240,18 @@ export default function OnboardingScreen() {
         return (
           <>
             <Title title={t('onboarding.goalTitle')} hint={t('onboarding.goalHint')} />
-            <Options
-              items={TRAINING_GOALS.map((g) => ({ key: g, label: t(`profile.trainingGoalShort.${g}`), hint: t(`onboarding.goals.${g}`) }))}
-              value={goal}
-              onChange={setGoal}
-            />
+            <PictureChoices>
+              {TRAINING_GOALS.map((g) => (
+                <PictureChoice
+                  key={g}
+                  figure={<GymArt name={GOAL_ART[g]} size={70} />}
+                  label={t(`profile.trainingGoalShort.${g}`)}
+                  hint={t(`onboarding.goals.${g}`)}
+                  selected={g === goal}
+                  onPress={() => setGoal(g)}
+                />
+              ))}
+            </PictureChoices>
           </>
         );
       case 'experience':
@@ -253,15 +284,18 @@ export default function OnboardingScreen() {
         return (
           <>
             <Title title={t('onboarding.equipmentTitle')} />
-            <Options
-              items={EQUIPMENTS.map((x) => ({
-                key: x,
-                label: t(`onboarding.equipments.${x}`),
-                hint: t(`onboarding.equipmentHints.${x}`),
-              }))}
-              value={equipment}
-              onChange={setEquipment}
-            />
+            <PictureChoices>
+              {EQUIPMENTS.map((x) => (
+                <PictureChoice
+                  key={x}
+                  figure={<GymArt name={x} size={74} />}
+                  label={t(`onboarding.equipments.${x}`)}
+                  hint={t(`onboarding.equipmentHints.${x}`)}
+                  selected={x === equipment}
+                  onPress={() => setEquipment(x)}
+                />
+              ))}
+            </PictureChoices>
           </>
         );
       case 'consent':
@@ -298,19 +332,42 @@ export default function OnboardingScreen() {
               label={t('settings.unit')}
               items={WEIGHT_UNITS.map((u) => ({ key: u, label: t(`settings.units.${u}`) }))}
               selected={(u) => u === unit}
-              onSelect={setUnit}
+              onSelect={changeUnit}
             />
             <View style={styles.pair}>
-              <View style={styles.flex}>
-                <TextField
-                  label={t('onboarding.height')}
-                  placeholder="175"
-                  value={height}
-                  onChangeText={(v) => setHeight(v.slice(0, 5))}
-                  keyboardType="decimal-pad"
-                  error={errors.height}
-                />
-              </View>
+              {unit === 'lb' ? (
+                <>
+                  <View style={styles.flex}>
+                    <TextField
+                      label={t('onboarding.feet')}
+                      placeholder="5"
+                      value={feet.ft}
+                      onChangeText={(v) => typeFeet({ ft: v.replace(/[^0-9]/g, '').slice(0, 1) })}
+                      keyboardType="number-pad"
+                    />
+                  </View>
+                  <View style={styles.flex}>
+                    <TextField
+                      label={t('onboarding.inches')}
+                      placeholder="9"
+                      value={feet.inch}
+                      onChangeText={(v) => typeFeet({ inch: v.replace(/[^0-9.,]/g, '').slice(0, 4) })}
+                      keyboardType="decimal-pad"
+                    />
+                  </View>
+                </>
+              ) : (
+                <View style={styles.flex}>
+                  <TextField
+                    label={t('onboarding.height')}
+                    placeholder="175"
+                    value={height}
+                    onChangeText={(v) => setHeight(v.slice(0, 5))}
+                    keyboardType="decimal-pad"
+                    error={errors.height}
+                  />
+                </View>
+              )}
               <View style={styles.flex}>
                 <TextField
                   label={t('onboarding.weight', { unit })}
@@ -322,6 +379,11 @@ export default function OnboardingScreen() {
                 />
               </View>
             </View>
+            {unit === 'lb' && errors.height ? (
+              <Text tone="danger" variant="label" accessibilityLiveRegion="polite">
+                {errors.height}
+              </Text>
+            ) : null}
           </>
         ) : (
           <>

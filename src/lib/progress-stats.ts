@@ -1,8 +1,6 @@
 /** Chiffres de l'onglet Progrès, calculés sur le téléphone à partir des séances des 8 dernières semaines. */
 import { addDays, weekStart, workoutSets, type LoggedWorkout, type WeekStats } from '@/lib/feed';
-import type { ZoneWork } from '@/lib/heat';
 import { estimated1RM } from '@/lib/workout-math';
-import type { Zone } from '@/lib/zones';
 
 /** Semaines d'affilée avec au moins une séance. La semaine en cours compte si elle en a déjà une. */
 export function weekStreak(weeks: { stats: WeekStats }[]): number {
@@ -31,28 +29,6 @@ export function activity(list: LoggedWorkout[], now: Date, weeks: number): Day[]
       return { date, sets: sets.get(date.toDateString()) ?? 0, future: date.getTime() > now.getTime() };
     }),
   );
-}
-
-export const FAMILIES = ['push', 'pull', 'legs', 'core'] as const;
-export type Family = (typeof FAMILIES)[number];
-const FAMILY: Record<Zone, Family> = {
-  chest: 'push', front_shoulder: 'push', side_shoulder: 'push', triceps: 'push',
-  back: 'pull', rear_shoulder: 'pull', biceps: 'pull', forearms: 'pull', traps: 'pull',
-  quadriceps: 'legs', hamstrings: 'legs', glutes: 'legs', calves: 'legs', adductors: 'legs', abductors: 'legs',
-  abs: 'core', lower_back: 'core',
-};
-
-/** Part de chaque famille de mouvements dans les séries, en pourcentages entiers qui font 100. */
-export function familySplit(work: ZoneWork[]): Record<Family, number> | null {
-  const sum: Record<Family, number> = { push: 0, pull: 0, legs: 0, core: 0 };
-  for (const w of work) sum[FAMILY[w.zone]] += w.sets;
-  const total = FAMILIES.reduce((a, f) => a + sum[f], 0);
-  if (!total) return null;
-  const exact = FAMILIES.map((f) => ({ f, v: (sum[f] / total) * 100 }));
-  const out = Object.fromEntries(exact.map(({ f, v }) => [f, Math.floor(v)])) as Record<Family, number>;
-  let left = 100 - FAMILIES.reduce((a, f) => a + out[f], 0);
-  for (const { f } of [...exact].sort((a, b) => (b.v % 1) - (a.v % 1))) if (left-- > 0) out[f] += 1;
-  return out;
 }
 
 export type Trend = { exerciseId: string; values: number[]; best: number; change: number };

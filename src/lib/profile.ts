@@ -14,7 +14,7 @@ import { fetchAllWorkouts } from '@/lib/feed';
 import { fetchMeasurements } from '@/lib/body';
 import { usePrefs } from '@/lib/prefs';
 import { supabase } from '@/lib/supabase';
-import { currentUnit, type WeightUnit } from '@/lib/units';
+import { currentUnit, lengthUnit, toLength, toUnit, type WeightUnit } from '@/lib/units';
 
 type ProfileState = {
   userId: string | null;
@@ -234,9 +234,14 @@ export async function exportData(): Promise<boolean> {
   const lib = new Map(useExerciseLibrary.getState().exercises.map((e) => [e.id, e]));
   const lang = i18n.language;
   const day = new Date().toISOString().slice(0, 10);
+  // dans l'unité choisie, écrite dans le nom des colonnes
+  const unit = currentUnit();
+  const size = lengthUnit(unit);
+  const weight = (kg: number | null) => (kg === null ? null : toUnit(kg, unit));
+  const length = (cm: number | null) => (cm === null ? null : toLength(cm, unit));
 
   const rows: (string | number | null)[][] = [
-    ['started_at', 'ended_at', 'workout', 'exercise', 'set', 'set_type', 'weight_kg', 'reps', 'duration_seconds', 'distance_m'],
+    ['started_at', 'ended_at', 'workout', 'exercise', 'set', 'set_type', `weight_${unit}`, 'reps', 'duration_seconds', 'distance_m'],
   ];
   for (const w of workouts)
     for (const ex of w.workout_exercises) {
@@ -249,7 +254,7 @@ export async function exportData(): Promise<boolean> {
           e ? exerciseName(e, lang) : ex.exercise_id,
           i + 1,
           s.set_type,
-          s.weight_kg,
+          weight(s.weight_kg),
           s.reps,
           s.duration_seconds,
           s.distance_m,
@@ -260,8 +265,17 @@ export async function exportData(): Promise<boolean> {
 
   if (measurements.length) {
     const body: (string | number | null)[][] = [
-      ['measured_on', 'weight_kg', 'body_fat_pct', 'waist_cm', 'chest_cm', 'arm_cm', 'thigh_cm', 'notes'],
-      ...measurements.map((m) => [m.measured_on, m.weight_kg, m.body_fat_pct, m.waist_cm, m.chest_cm, m.arm_cm, m.thigh_cm, m.notes]),
+      ['measured_on', `weight_${unit}`, 'body_fat_pct', `waist_${size}`, `chest_${size}`, `arm_${size}`, `thigh_${size}`, 'notes'],
+      ...measurements.map((m) => [
+        m.measured_on,
+        weight(m.weight_kg),
+        m.body_fat_pct,
+        length(m.waist_cm),
+        length(m.chest_cm),
+        length(m.arm_cm),
+        length(m.thigh_cm),
+        m.notes,
+      ]),
     ];
     await deliver(`djym-body-${day}.csv`, csv(body));
   }
@@ -279,7 +293,8 @@ export async function exportData(): Promise<boolean> {
     supabase.from('supplement_logs').select('supplement_id, taken_on').order('taken_on'),
   ]);
   if (profile.data) {
-    const p = profile.data as unknown as Record<string, string | number | boolean | null>;
+    const { height_cm, ...rest } = profile.data as unknown as Record<string, string | number | boolean | null>;
+    const p = { ...rest, [`height_${size}`]: length(height_cm as number | null) };
     const keys = Object.keys(p);
     await deliver(`djym-profile-${day}.csv`, csv([keys, keys.map((k) => (p[k] === null ? null : String(p[k])))]));
   }

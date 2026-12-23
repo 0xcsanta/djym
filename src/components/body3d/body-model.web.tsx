@@ -11,7 +11,7 @@ import type { BodyScene } from '@/lib/body-scene';
 const SIDES = ['front', 'back'] as const;
 
 /** Le mannequin en 3D : on le fait tourner au doigt, on touche un muscle pour savoir combien il a travaillé. */
-export function BodyModel({ heat, female, selected, onSelect, height, label }: BodyModelProps) {
+export function BodyModel({ heat, mode = 'heat', female, selected, onSelect, height, label }: BodyModelProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -30,7 +30,7 @@ export function BodyModel({ heat, female, selected, onSelect, height, label }: B
     void import('@/lib/body-scene')
       .then((m) =>
         canvas.current && alive
-          ? m.createBodyScene({ canvas: canvas.current, female, onPick: (z) => pick.current(z), onSide: setSide })
+          ? m.createBodyScene({ canvas: canvas.current, female, mode, onPick: (z) => pick.current(z), onSide: setSide })
           : null,
       )
       .then((s) => {
@@ -45,17 +45,17 @@ export function BodyModel({ heat, female, selected, onSelect, height, label }: B
       made?.dispose();
       setScene(null);
     };
-  }, [female]);
+  }, [female, mode]);
 
   useEffect(() => scene?.setHeat(heat), [scene, heat]);
   useEffect(() => scene?.setSelected(selected), [scene, selected]);
 
-  if (failed) return <BodyMap2D heat={heat} height={height} label={label} />;
+  if (failed) return <BodyMap2D heat={heat} mode={mode} height={height} label={label} />;
   return (
     <View>
       <View style={{ height }}>
         <canvas
-          key={female ? 'f' : 'm'}
+          key={`${mode}${female ? 'f' : 'm'}`}
           ref={canvas}
           role="img"
           aria-label={label}

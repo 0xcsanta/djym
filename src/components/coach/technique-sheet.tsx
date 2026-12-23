@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { TechniqueInfo, useTechniqueGoals } from '@/components/coach/technique-info';
+import { StyleArt } from '@/components/coach/style-art';
+import { TechniqueInfo } from '@/components/coach/technique-info';
 import { useMorphoMarks } from '@/components/morphology/recommended';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
@@ -27,7 +28,7 @@ type Props = {
   onPartner: (partner: Partner, note: string) => void;
 };
 
-/** Menu d'un exercice > « Ajouter une technique » : explication, puis application en un geste. */
+/** Menu d'un exercice > « Changer de style » : explication, puis application en un geste. */
 export function TechniqueSheet({ visible, onClose, exercise, notes, usedIds, onApply, onPartner }: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('fr') ? 'fr' : 'en';
@@ -35,7 +36,6 @@ export function TechniqueSheet({ visible, onClose, exercise, notes, usedIds, onA
   const library = useExerciseLibrary((s) => s.exercises);
   const equipment = useUserAccount(useAuth().session?.user.id)?.equipment;
   const marks = useMorphoMarks();
-  const goals = useTechniqueGoals();
   const list = techniquesFor(exercise.tracking);
   const technique = list.find((x) => x.id === openId);
   const applied = !!technique?.note && notes.includes(technique.note[lang]);
@@ -87,7 +87,15 @@ export function TechniqueSheet({ visible, onClose, exercise, notes, usedIds, onA
           <Button variant="ghost" label={t('coach.techniques.back')} onPress={() => setOpenId(null)} />
         </View>
       ) : (
-        list.map((x) => <SheetAction key={x.id} label={pick(x.name, lang)} hint={goals(x)} onPress={() => setOpenId(x.id)} />)
+        list.map((x) => (
+          <SheetAction
+            key={x.id}
+            figure={<StyleArt id={x.id} size={42} />}
+            label={pick(x.name, lang)}
+            hint={pick(x.short, lang)}
+            onPress={() => setOpenId(x.id)}
+          />
+        ))
       )}
     </Sheet>
   );

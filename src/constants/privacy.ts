@@ -19,7 +19,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
           'Ton profil : ton prénom ou pseudo et ta photo si tu en ajoutes, la langue de l’app, et tes réponses aux questions de départ (objectif, expérience, jours d’entraînement par semaine, matériel). La photo est réduite à 400 × 400 pixels et rangée dans un espace privé que seul ton compte peut lire.',
           'Ton entraînement : tes séances, séries, routines et exercices perso. Si tu importes ton historique depuis Hevy ou Strong, le fichier est lu sur ton appareil ; seules les séances et les mesures que tu valides sont enregistrées, avec le nom de l’app d’où elles viennent.',
           'Ton journal alimentaire, si tu l’utilises : les aliments notés, leur quantité, le repas et la date, et tes recettes (nom, ingrédients, poids).',
-          'Tes notifications, si tu les actives : l’adresse technique d’abonnement de ton navigateur et l’heure de rappel choisie.',
+          'Tes notifications, si tu les actives : l’adresse technique d’abonnement de ton navigateur, l’heure de rappel choisie, ton fuseau horaire et le type de la dernière notification envoyée (compléments ou bilan de la semaine).',
         ],
       },
       {
@@ -127,7 +127,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
           'Your profile: your first name or nickname and your photo if you add them, the app language, and your answers to the starting questions (goal, experience, training days per week, equipment). The photo is shrunk to 400 × 400 pixels and kept in private storage that only your account can read.',
           'Your training: your workouts, sets, routines and custom exercises. If you import your history from Hevy or Strong, the file is read on your device; only the workouts and measurements you confirm are stored, with the name of the app they come from.',
           'Your food diary, if you use it: the foods you log, their amount, the meal and the date, and your recipes (name, ingredients, weight).',
-          'Your notifications, if you turn them on: your browser’s technical subscription address and the reminder time you chose.',
+          'Your notifications, if you turn them on: your browser’s technical subscription address, the reminder time you chose, your time zone and the type of the last notification sent (supplements or weekly report).',
         ],
       },
       {

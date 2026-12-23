@@ -31,6 +31,7 @@ import {
   type SupplementKind,
   type TimeOfDay,
 } from '@/lib/supplements';
+import { fetchWeeklyPush } from '@/lib/weekly-push';
 
 /** Heures proposées pour le rappel : de 6 h à 22 h, toutes les 30 min. */
 const REMINDER_TIMES = Array.from({ length: 33 }, (_, i) => {
@@ -138,8 +139,11 @@ export default function SupplementsScreen() {
       const ok = await useAccount.getState().update(userId, { remindersEnabled: true, reminderTime: account?.reminderTime ?? '09:00' });
       if (!ok) setNotice({ text: t('reminders.error'), error: true });
     } else {
-      await disablePush();
-      setPushOn(false);
+      // l'abonnement sert aussi à la notification du lundi
+      if (!(await fetchWeeklyPush(userId))) {
+        await disablePush();
+        setPushOn(false);
+      }
       await useAccount.getState().update(userId, { remindersEnabled: false });
     }
     setPushBusy(false);

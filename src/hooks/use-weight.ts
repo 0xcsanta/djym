@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
 import { usePrefs } from '@/lib/prefs';
-import { toUnit } from '@/lib/units';
+import { lengthUnit, toLength, toUnit } from '@/lib/units';
 import { formatNumber } from '@/lib/workout-math';
 
-/** Écrit les poids (toujours donnés en kg) dans l'unité choisie. */
+/** Écrit les poids (toujours donnés en kg) et les longueurs (en cm) dans l'unité choisie. */
 export function useWeight() {
   const lang = useTranslation().i18n.language;
   const unit = usePrefs((s) => s.weightUnit);
@@ -20,5 +20,7 @@ export function useWeight() {
     const lb = toUnit(kg, unit);
     return lb >= 100000 ? `${formatNumber(lb / 1000, lang, 0)}k lb` : total(kg);
   };
-  return { unit, number, text, total, short };
+  /** « 82,5 cm », « 32.5 in » */
+  const length = (cm: number) => `${formatNumber(toLength(cm, unit), lang, 2)} ${lengthUnit(unit)}`;
+  return { unit, number, text, total, short, length };
 }

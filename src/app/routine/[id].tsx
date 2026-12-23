@@ -151,6 +151,7 @@ function Editor({ routine }: { routine?: Routine }) {
       return;
     }
     const value: Routine = {
+      folderId: routine?.folderId ?? null,
       id: draft.id,
       name,
       notes: draft.notes,

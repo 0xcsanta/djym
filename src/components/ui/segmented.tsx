@@ -37,7 +37,7 @@ export function Segmented<T extends string>({
             accessibilityRole="tab"
             aria-selected={it.key === value}
             style={styles.item}>
-            <Text variant="label" tone={it.key === value ? 'ink' : 'ink2'} numberOfLines={1} style={styles.label}>
+            <Text variant="label" tone={it.key === value ? 'ink' : 'ink2'} numberOfLines={1} style={[styles.label, items.length > 3 && styles.tight]}>
               {it.label}
             </Text>
           </Pressable>
@@ -51,6 +51,8 @@ const styles = StyleSheet.create({
   box: { borderRadius: Radius.pill, padding: 4 },
   row: { flexDirection: 'row' },
   thumb: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: Radius.pill },
-  item: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  item: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
   label: { fontFamily: Fonts.semibold },
+  /** quatre onglets doivent tenir sur un écran de 320 points */
+  tight: { fontSize: 12.5 },
 });

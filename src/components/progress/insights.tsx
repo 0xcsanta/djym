@@ -4,12 +4,12 @@ import Svg, { Circle, Polyline } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
 import { GymArt, type GymArtName } from '@/components/ui/gym-art';
-import { Grow, PressScale } from '@/components/ui/motion';
+import { PressScale } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
-import { Fonts, GymColors, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
-import { FAMILIES, type Day, type Family, type Trend } from '@/lib/progress-stats';
+import type { Day, Trend } from '@/lib/progress-stats';
 
 /** Partie de la page : un titre, une phrase si le titre ne suffit pas, puis le contenu. */
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -94,37 +94,6 @@ export function ActivityGrid({ weeks, lang }: { weeks: Day[][]; lang: string }) 
   );
 }
 
-const FAMILY_COLOR: Record<Family, string> = {
-  push: GymColors.orange,
-  pull: GymColors.blue,
-  legs: GymColors.green,
-  core: GymColors.yellow,
-};
-
-/** Poussée, tirage, jambes, tronc : une ligne chacun, à la même échelle. */
-export function FamilyBars({ split }: { split: Record<Family, number> }) {
-  const { t } = useTranslation();
-  const theme = useTheme();
-  const max = Math.max(...FAMILIES.map((f) => split[f]));
-  return (
-    <View style={styles.families}>
-      {FAMILIES.map((f, i) => (
-        <View key={f} style={styles.family} accessible accessibilityLabel={`${t(`progress.balance.${f}`)} ${split[f]} %`}>
-          <Text variant="label" style={styles.familyName} numberOfLines={1}>
-            {t(`progress.balance.${f}`)}
-          </Text>
-          <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
-            <Grow axis="width" value={split[f] / max} delay={i * 60} style={[styles.fill, { backgroundColor: FAMILY_COLOR[f] }]} />
-          </View>
-          <Text variant="label" style={styles.percent}>
-            {split[f]} %
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const SPARK = { w: 84, h: 34, pad: 5 };
 
 /** Un exercice : son nom, la courbe de ses séances, sa force estimée et ce qui a changé. */
@@ -168,12 +137,15 @@ export function TrendRow({ trend, name, onPress }: { trend: Trend; name: string;
 /** Tuile large : le dessin à gauche, le nom et l'état à droite. Deux par rangée. */
 export function WideTile({
   art,
+  figure,
   label,
   hint,
   hintTone = 'ink2',
   onPress,
 }: {
-  art: GymArtName;
+  art?: GymArtName;
+  /** dessin à la place de `art` */
+  figure?: ReactNode;
   label: string;
   hint?: string;
   hintTone?: 'ink2' | 'okText' | 'accentText';
@@ -182,7 +154,7 @@ export function WideTile({
   const theme = useTheme();
   return (
     <PressScale onPress={onPress} accessibilityRole="button" style={[styles.wide, { backgroundColor: theme.surface2 }]}>
-      <GymArt name={art} size={42} />
+      {figure ?? (art ? <GymArt name={art} size={42} /> : null)}
       <View style={styles.flex}>
         <Text variant="label" style={styles.strong} numberOfLines={2}>
           {label}
@@ -215,12 +187,6 @@ const styles = StyleSheet.create({
   week: { flex: 1, gap: 5 },
   cell: { height: 24, borderRadius: 7 },
   dates: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 6, paddingLeft: 21 },
-  families: { gap: 12 },
-  family: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  familyName: { width: 78 },
-  track: { flex: 1, height: 14, borderRadius: 7, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 7 },
-  percent: { width: 42, textAlign: 'right', fontFamily: Fonts.semibold },
   trend: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TouchTarget + 10 },
   trendValue: { width: 68, alignItems: 'flex-end' },
   wides: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },

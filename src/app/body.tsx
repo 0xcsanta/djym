@@ -19,7 +19,7 @@ import { useWeight } from '@/hooks/use-weight';
 import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { addMeasurement, deleteMeasurement, fetchMeasurements, MEASURE_FIELDS, type Measurement, type MeasureField } from '@/lib/body';
-import { fromUnit, toUnit } from '@/lib/units';
+import { fromLength, fromUnit, lengthUnit, toLength, toUnit, type WeightUnit } from '@/lib/units';
 import { formatNumber, parseNumber } from '@/lib/workout-math';
 
 const PAGE = 8;
@@ -32,6 +32,11 @@ const LIMITS: Record<MeasureField, [number, number]> = {
   arm_cm: [10, 100],
   thigh_cm: [20, 150],
 };
+
+/** Valeur enregistrée -> valeur à montrer, dans l'unité choisie. */
+const shownValue = (f: MeasureField, v: number, unit: WeightUnit): number =>
+  f === 'weight_kg' ? toUnit(v, unit) : f === 'body_fat_pct' ? v : toLength(v, unit);
+const unitOf = (f: MeasureField, unit: WeightUnit): string => (f === 'weight_kg' ? unit : f === 'body_fat_pct' ? '%' : lengthUnit(unit));
 
 /** Date locale au format AAAA-MM-JJ (colonne date de la base). */
 function isoDay(d: Date): string {
@@ -75,7 +80,8 @@ export default function BodyScreen() {
   );
 
   const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
-  const show = (f: MeasureField, v: number) => (f === 'weight_kg' ? weight.text(v, 1) : `${formatNumber(v, lang, 1)} ${f === 'body_fat_pct' ? '%' : 'cm'}`);
+  const show = (f: MeasureField, v: number) => 
+    f === 'weight_kg' ? weight.text(v, 1) : f === 'body_fat_pct' ? `${formatNumber(v, lang, 1)} %` : weight.length(v);
 
   const remove = async (m: Measurement) => {
     setMenuFor(null);
@@ -126,9 +132,9 @@ export default function BodyScreen() {
             ) : null}
             {points.length >= 2 ? (
               <ProgressChart
-                points={current === 'weight_kg' ? points.map((p) => ({ ...p, value: toUnit(p.value, weight.unit) })) : points}
+                points={points.map((p) => ({ ...p, value: shownValue(current, p.value, weight.unit) }))}
                 lang={lang}
-                label={t(`body.fields.${current}`, { unit: weight.unit })}
+                label={t(`body.fields.${current}`, { unit: unitOf(current, weight.unit) })}
               />
             ) : null}
 
@@ -173,7 +179,7 @@ export default function BodyScreen() {
 function AddSheet({ userId, onClose, onAdded }: { userId: string; onClose: () => void; onAdded: (m: Measurement) => void }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const { unit, number } = useWeight();
+  const { unit } = useWeight();
   const [day, setDay] = useState(() => new Date());
   const [values, setValues] = useState<Partial<Record<MeasureField, string>>>({});
   const [error, setError] = useState<string | null>(null);
@@ -195,11 +201,12 @@ function AddSheet({ userId, onClose, onAdded }: { userId: string; onClose: () =>
         parsed[f] = null;
         continue;
       }
-      const inPounds = f === 'weight_kg' && unit === 'lb';
-      const v = inPounds ? fromUnit(typed, unit) : Math.round(typed * 10) / 10;
+      const tenth = Math.round(typed * 10) / 10;
+      const v = f === 'body_fat_pct' ? tenth : f === 'weight_kg' ? (unit === 'lb' ? fromUnit(typed, unit) : tenth) : fromLength(typed, unit);
       const [lo, hi] = LIMITS[f];
       if (v < lo || v > hi) {
-        setError(`${t(`body.fields.${f}`, { unit })} : ${inPounds ? `${number(lo, 0)}–${number(hi, 0)}` : `${lo}–${hi}`}`);
+        const [min, max] = [lo, hi].map((x) => formatNumber(shownValue(f, x, unit), i18n.language, 0));
+        setError(`${t(`body.fields.${f}`, { unit: unitOf(f, unit) })} : ${min}–${max}`);
         return;
       }
       parsed[f] = v;
@@ -240,7 +247,7 @@ function AddSheet({ userId, onClose, onAdded }: { userId: string; onClose: () =>
         {MEASURE_FIELDS.map((f) => (
           <View key={f} style={styles.fieldRow}>
             <Text variant="label" style={styles.flex}>
-              {t(`body.fields.${f}`, { unit })}
+              {t(`body.fields.${f}`, { unit: unitOf(f, unit) })}
             </Text>
             <TextInput
               value={values[f] ?? ''}
@@ -249,7 +256,7 @@ function AddSheet({ userId, onClose, onAdded }: { userId: string; onClose: () =>
               placeholderTextColor={theme.ink2}
               keyboardType="decimal-pad"
               inputMode="decimal"
-              accessibilityLabel={t(`body.fields.${f}`, { unit })}
+              accessibilityLabel={t(`body.fields.${f}`, { unit: unitOf(f, unit) })}
               style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
             />
           </View>

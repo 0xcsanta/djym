@@ -2,8 +2,8 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { BODY_BACK, BODY_FRONT } from '@/constants/body-map';
-import { heatColor } from '@/lib/heat';
-import type { Heat } from '@/lib/body-scene';
+import { chargeColor, heatColor } from '@/lib/heat';
+import type { BodyMode, Heat } from '@/lib/body-scene';
 import type { Zone } from '@/lib/zones';
 
 /** Morceaux du dessin et zone qu'ils représentent, le plus précis d'abord. */
@@ -19,12 +19,13 @@ const BACK: [string, Zone][] = [
 const REST = '#D9DAD6';
 
 /** Version dessinée du mannequin, de face et de dos : téléphones sans 3D, et app native. */
-export function BodyMap2D({ heat, height, label }: { heat: Heat; height: number; label: string }) {
+export function BodyMap2D({ heat, mode, height, label }: { heat: Heat; mode?: BodyMode; height: number; label: string }) {
+  const color = mode === 'charge' ? (v = 1) => chargeColor(v) : (v = 0) => heatColor(v);
   const side = (parts: Record<string, string>, zones: [string, Zone][], x: number) => (
     <Svg width={(height * 620) / 1400} height={height} viewBox={`${x} 100 620 1400`}>
       {Object.entries(parts).map(([key, d]) => {
         const zone = zones.find(([p]) => key === p || key.startsWith(`${p}.`))?.[1];
-        return <Path key={key} d={d} fill={zone ? heatColor(heat[zone] ?? 0) : REST} />;
+        return <Path key={key} d={d} fill={zone ? color(heat[zone]) : REST} />;
       })}
     </Svg>
   );

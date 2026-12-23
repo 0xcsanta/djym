@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { BalanceScale } from '@/components/progress/balance-scale';
 import { BodySection } from '@/components/progress/body-section';
-import { ActivityGrid, FamilyBars, Figures, Section, TrendRow, WideTile, WideTiles } from '@/components/progress/insights';
+import { ActivityGrid, Figures, Section, TrendRow, WideTile, WideTiles } from '@/components/progress/insights';
 import { freshReport } from '@/components/today/rows';
 import { Bars } from '@/components/ui/bars';
 import { Button } from '@/components/ui/button';
@@ -25,10 +26,9 @@ import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
 import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
 import { formatMinutes, weeklyStats, workoutMinutes } from '@/lib/feed';
-import { zoneWork } from '@/lib/heat';
 import { recovery } from '@/lib/muscle-load';
 import { fetchProfileStats, type ProfileStats } from '@/lib/profile';
-import { activity, familySplit, strengthTrends, weekStreak } from '@/lib/progress-stats';
+import { activity, strengthTrends, weekStreak } from '@/lib/progress-stats';
 import { recentRecords } from '@/lib/records';
 import { useWorkout } from '@/lib/workout-store';
 
@@ -75,7 +75,6 @@ export default function ProgressScreen() {
   };
   const weeks = useMemo(() => weeklyStats(period ?? [], new Date(now), FEED_WEEKS), [period, now]);
   const days = useMemo(() => activity(period ?? [], new Date(now), FEED_WEEKS), [period, now]);
-  const split = useMemo(() => familySplit(zoneWork(loads, library, 0)), [loads, library]);
   const trends = useMemo(() => strengthTrends(period ?? [], TRENDS), [period]);
   const records = useMemo(() => recentRecords(period ?? [], history).slice(0, RECORDS), [period, history]);
   const tired = useMemo(() => recovery(loads, library).filter((r) => r.readyAt > now), [loads, library, now]);
@@ -182,9 +181,9 @@ export default function ProgressScreen() {
             <ActivityGrid weeks={days} lang={lang} />
           </Section>
 
-          {split ? (
+          {loads.length ? (
             <Section title={t('progress.balance.title')} hint={t('progress.balance.hint')}>
-              <FamilyBars split={split} />
+              <BalanceScale loads={loads} library={library} lang={lang} />
             </Section>
           ) : null}
 

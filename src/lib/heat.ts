@@ -18,11 +18,21 @@ const STOPS: [number, [number, number, number]][] = [
   [1, [255, 32, 58]],
 ];
 
-export function heatColor(v: number): string {
+const CHARGE: typeof STOPS = [
+  [0, [30, 58, 40]],
+  [0.98, [46, 125, 72]],
+  [1, [92, 219, 132]],
+];
+
+export const heatColor = (v: number) => blend(STOPS, v);
+/** Muscle qui se recharge : vert sombre, puis vert clair une fois prêt. */
+export const chargeColor = (v: number) => blend(CHARGE, v);
+
+function blend(stops: typeof STOPS, v: number): string {
   const x = Math.min(1, Math.max(0, v));
-  const i = Math.max(1, STOPS.findIndex(([at]) => x <= at));
-  const [a, from] = STOPS[i - 1];
-  const [b, to] = STOPS[i];
+  const i = Math.max(1, stops.findIndex(([at]) => x <= at));
+  const [a, from] = stops[i - 1];
+  const [b, to] = stops[i];
   const k = (x - a) / (b - a);
   return `rgb(${from.map((c, j) => Math.round(c + (to[j] - c) * k)).join(', ')})`;
 }

@@ -9,8 +9,11 @@ import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
 import { FastingTile } from '@/components/nutrition/fasting-tile';
 import { FoodArt } from '@/components/nutrition/food-art';
 import { PlannedMeals } from '@/components/nutrition/planned-meals';
+import { SupplementsCard } from '@/components/nutrition/supplements-card';
 import { Button } from '@/components/ui/button';
+import { GymArt } from '@/components/ui/gym-art';
 import { IconButton, Page } from '@/components/ui/page';
+import { PictureChoice, PictureChoices } from '@/components/ui/picture-choice';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -262,6 +265,7 @@ export default function NutritionScreen() {
                   </View>
                 );
               })}
+              {userId && offset === 0 ? <SupplementsCard userId={userId} onError={(text) => setNotice({ text, error: true })} /> : null}
             </View>
 
             <Tiles>
@@ -299,18 +303,21 @@ export default function NutritionScreen() {
             {t('nutrition.goals.day', { eaten: fmt(totals.kcal), low: fmt(target.low), high: fmt(target.high) })}
           </Text>
         ) : null}
-        {NUTRITION_GOALS.map((g) => (
-          <SheetAction
-            key={g}
-            label={t(`nutrition.goals.${g}`)}
-            hint={t(`nutrition.goals.${g}Hint`)}
-            selected={g === goal}
-            onPress={() => {
-              useNutrition.getState().setGoal(g);
-              setGoalOpen(false);
-            }}
-          />
-        ))}
+        <PictureChoices inset>
+          {NUTRITION_GOALS.map((g) => (
+            <PictureChoice
+              key={g}
+              figure={<GymArt name={g} size={72} />}
+              label={t(`nutrition.goals.${g}`)}
+              hint={t(`nutrition.goals.${g}Hint`)}
+              selected={g === goal}
+              onPress={() => {
+                useNutrition.getState().setGoal(g);
+                setGoalOpen(false);
+              }}
+            />
+          ))}
+        </PictureChoices>
         <View style={styles.sheetNote}>
           <Text variant="caption" tone="ink2">
             {[

@@ -52,12 +52,21 @@ function hoursFor(ex: LibraryExercise): number {
   return isCompoundExercise(ex) ? HOURS.compound : HOURS.isolation;
 }
 
-export type Recovery = { zone: Zone; readyAt: number };
+export type Recovery = {
+  zone: Zone;
+  /** fin de la séance qui l'a fatigué */
+  since: number;
+  readyAt: number;
+};
+
+/** Repos déjà pris, de 0 (fin de séance) à 1 (prêt). */
+export const charge = (r: Recovery, now: number): number =>
+  Math.min(1, Math.max(0, (now - r.since) / Math.max(1, r.readyAt - r.since)));
 
 /** Zones travaillées ces derniers jours et moment où elles devraient être prêtes, les plus fatiguées d'abord. */
 export function recovery(loads: Load[], library: LibraryExercise[]): Recovery[] {
   const byId = new Map(library.map((e) => [e.id, e]));
-  const ready = new Map<Zone, number>();
+  const ready = new Map<Zone, Recovery>();
   for (const w of loads) {
     // séries par zone et repos le plus long demandé par ses exercices
     const zones = new Map<Zone, { sets: number; hours: number }>();
@@ -73,10 +82,12 @@ export function recovery(loads: Load[], library: LibraryExercise[]): Recovery[] 
       // les muscles qui aident travaillent environ moitié moins
       for (const z of helperZones(ex)) add(z, e.sets / 2, HOURS.isolation);
     }
-    for (const [zone, { sets, hours }] of zones)
-      if (sets >= MIN_SETS) ready.set(zone, Math.max(ready.get(zone) ?? 0, w.endedAt + hours * HOUR));
+    for (const [zone, { sets, hours }] of zones) {
+      const readyAt = w.endedAt + hours * HOUR;
+      if (sets >= MIN_SETS && readyAt > (ready.get(zone)?.readyAt ?? 0)) ready.set(zone, { zone, since: w.endedAt, readyAt });
+    }
   }
-  return [...ready.entries()].map(([zone, readyAt]) => ({ zone, readyAt })).sort((a, b) => b.readyAt - a.readyAt);
+  return [...ready.values()].sort((a, b) => b.readyAt - a.readyAt);
 }
 
 // --- équilibre ----------------------------------------------------------------------------------

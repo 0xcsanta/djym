@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { CoachScreen } from '@/components/coach/coach-screen';
 import { MuscleBars } from '@/components/home/muscle-bars';
+import { WeeklyPushRow } from '@/components/profile/weekly-push-row';
 import { Bars } from '@/components/ui/bars';
 import { Button } from '@/components/ui/button';
 import { Row, Rows } from '@/components/ui/list';
@@ -310,7 +311,10 @@ export default function ReportScreen() {
       />
       {pending ? <Text tone="ink2">{t('home.pending', { count: pending })}</Text> : null}
       {report ? (
-        body()
+        <>
+          {body()}
+          {kind === 'week' ? <WeeklyPushRow userId={userId} /> : null}
+        </>
       ) : failed ? (
         <>
           <Text tone="ink2">{t('home.loadError')}</Text>

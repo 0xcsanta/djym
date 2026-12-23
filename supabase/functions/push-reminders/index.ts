@@ -1,10 +1,11 @@
-// Notifications web push de djym (rappel des compléments).
+// Notifications web push de djym (rappel des compléments, bilan de la semaine le lundi matin).
 //
 // GET  ?op=key        -> clé publique VAPID (crée la paire de clés au premier appel)
 // POST {op: "test"}   -> notification de test vers les appareils de la personne connectée (jeton requis)
+// POST {op: "what"}   -> ce qu'annonce la dernière notification envoyée à cet abonnement (demandé par le service worker)
 // POST {op: "cron"}   -> rappels du moment, appelé toutes les 15 min par pg_cron (en-tête x-cron-secret)
 //
-// Les notifications partent sans contenu : le service worker de l'app affiche un texte fixe.
+// Les notifications partent sans contenu : le service worker demande ensuite de quoi il s'agit, puis écrit le texte.
 // Pas de chiffrement de contenu à gérer, et rien de personnel ne transite par Apple ou Google.
 // Les clés privées restent dans la base (table push_keys, lisible seulement par le serveur).
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -89,6 +90,18 @@ async function sendPush(endpoint: string, keys: Keys): Promise<'ok' | 'gone' | '
   }
 }
 
+/** Note ce que chaque notification annonce, avant de l'envoyer. */
+async function setKinds(due: Map<string, string[]>) {
+  const groups = new Map<string, string[]>();
+  for (const [endpoint, kinds] of due) groups.set(kinds.join(), [...(groups.get(kinds.join()) ?? []), endpoint]);
+  for (const [kinds, endpoints] of groups)
+    // par paquets : les adresses passent dans l'URL de la requête
+    for (let i = 0; i < endpoints.length; i += 20) {
+      const { error } = await admin.from('push_subscriptions').update({ kinds: kinds.split(',') }).in('endpoint', endpoints.slice(i, i + 20));
+      if (error) console.error('kinds failed', error.message);
+    }
+}
+
 async function deliver(endpoints: string[], keys: Keys) {
   let sent = 0;
   const gone: string[] = [];
@@ -118,16 +131,34 @@ Deno.serve(async (req) => {
     const secret = req.headers.get('x-cron-secret');
     const { data } = await admin.from('push_keys').select('cron_secret').eq('id', 1).single();
     if (!secret || !data || secret !== data.cron_secret) return json({ error: 'unauthorized' }, 401);
-    const { data: due, error } = await admin.rpc('claim_supplement_reminders');
-    if (error) {
-      console.error('claim failed', error.message);
-      return json({ error: 'claim_failed' }, 500);
+    const claims = [
+      ['report', 'claim_weekly_reports'],
+      ['supplements', 'claim_supplement_reminders'],
+    ] as const;
+    // les deux rappels au même moment : une seule notification par appareil, qui annonce les deux
+    const due = new Map<string, string[]>();
+    let failed = false;
+    for (const [kind, fn] of claims) {
+      const { data: rows, error } = await admin.rpc(fn);
+      if (error) {
+        console.error('claim failed', fn, error.message);
+        failed = true;
+        continue;
+      }
+      for (const { endpoint } of (rows ?? []) as { endpoint: string }[]) due.set(endpoint, [...(due.get(endpoint) ?? []), kind]);
     }
-    const rows = (due ?? []) as { endpoint: string }[];
-    if (!rows.length) return json({ sent: 0 });
+    if (!due.size) return failed ? json({ error: 'claim_failed' }, 500) : json({ sent: 0 });
     const keys = await loadKeys();
     if (!keys) return json({ error: 'keys_unavailable' }, 500);
-    return json({ sent: await deliver(rows.map((r) => r.endpoint), keys) });
+    await setKinds(due);
+    return json({ sent: await deliver([...due.keys()], keys) });
+  }
+
+  if (body?.op === 'what') {
+    // l'adresse d'abonnement n'est connue que du navigateur et du serveur : elle suffit pour cette question
+    if (typeof body.endpoint !== 'string' || body.endpoint.length > 1000) return json({ error: 'bad_request' }, 400);
+    const { data } = await admin.from('push_subscriptions').select('kinds').eq('endpoint', body.endpoint).maybeSingle();
+    return json({ kinds: data?.kinds ?? [] });
   }
 
   if (body?.op === 'test') {
@@ -138,7 +169,9 @@ Deno.serve(async (req) => {
     const { data: subs } = await admin.from('push_subscriptions').select('endpoint').eq('user_id', user.user.id).limit(10);
     const keys = await loadKeys();
     if (!keys) return json({ error: 'keys_unavailable' }, 500);
-    return json({ sent: await deliver((subs ?? []).map((s) => s.endpoint), keys) });
+    const endpoints = (subs ?? []).map((s) => s.endpoint);
+    await setKinds(new Map(endpoints.map((e) => [e, ['supplements']])));
+    return json({ sent: await deliver(endpoints, keys) });
   }
 
   return json({ error: 'bad_request' }, 400);

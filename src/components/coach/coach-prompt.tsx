@@ -2,16 +2,21 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { RoutineFigure } from '@/components/routine/routine-figure';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { PictureChoice, PictureChoices } from '@/components/ui/picture-choice';
+import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { PagePadding, Spacing, TouchTarget } from '@/constants/theme';
 import { primeBeep } from '@/lib/beep';
 import { guidedMinutes, stretchSteps, warmupSteps, type GuidedKind } from '@/lib/guided';
 import { usePrefs } from '@/lib/prefs';
-import { REGION_ZONES, regionOf, type Region, type Zone } from '@/lib/zones';
+import { REGION_ZONES, regionOf, ZONES, type Region, type Zone } from '@/lib/zones';
 
 const REGIONS: Region[] = ['upper', 'lower', 'full'];
+const LOWER: Zone[] = ['quadriceps', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors'];
+/** muscles allumés sur le dessin de chaque partie du corps */
+const LIT: Record<Region, Zone[]> = { upper: ZONES.filter((z) => !LOWER.includes(z)), lower: LOWER, full: [...ZONES] };
 
 /** Ouvre l'échauffement ou les étirements guidés. */
 export function useOpenGuided() {
@@ -61,12 +66,7 @@ export function CoachPrompt({ kind, visible, zones, onClose }: { kind: GuidedKin
               {t('coach.prompt.chooseRegion')}
             </Text>
             {REGIONS.map((r) => (
-              <Button
-                key={r}
-                variant="secondary"
-                label={`${t('coach.prompt.yes')}, ${t(`coach.prompt.regionIn.${r}`)}`}
-                onPress={() => go(r)}
-              />
+              <RegionChoice key={r} region={r} onPress={() => go(r)} />
             ))}
           </View>
         ) : (
@@ -95,18 +95,26 @@ export function RegionSheet({ kind, onClose }: { kind: GuidedKind | null; onClos
   const open = useOpenGuided();
   return (
     <Sheet visible={!!kind} onClose={onClose} title={t('coach.prompt.chooseRegion')}>
-      {REGIONS.map((r) => (
-        <SheetAction
-          key={r}
-          label={t(`coach.regions.${r}`)}
-          onPress={() => {
-            onClose();
-            if (kind) open(kind, kind === 'warmup' ? { region: r } : { zones: REGION_ZONES[r] });
-          }}
-        />
-      ))}
+      <PictureChoices inset>
+        {REGIONS.map((r) => (
+          <RegionChoice
+            key={r}
+            region={r}
+            onPress={() => {
+              onClose();
+              if (kind) open(kind, kind === 'warmup' ? { region: r } : { zones: REGION_ZONES[r] });
+            }}
+          />
+        ))}
+      </PictureChoices>
     </Sheet>
   );
+}
+
+/** Une partie du corps : elle est allumée sur la silhouette. */
+function RegionChoice({ region, onPress }: { region: Region; onPress: () => void }) {
+  const { t } = useTranslation();
+  return <PictureChoice figure={<RoutineFigure zones={LIT[region]} height={96} />} label={t(`coach.regions.${region}`)} onPress={onPress} />;
 }
 
 const styles = StyleSheet.create({

@@ -4,7 +4,7 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { FoodColors as C } from '@/constants/theme';
 import type { Meal } from '@/lib/nutrition';
 
-export type FoodArtName = Meal | 'plan' | 'shopping' | 'fasting';
+export type FoodArtName = Meal | 'plan' | 'shopping' | 'fasting' | 'supplements';
 
 const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -84,6 +84,19 @@ const ART: Record<FoodArtName, ReactNode> = {
       <Circle cx={51} cy={45} r={12} fill={C.tomato} />
       <Path d="M10 50H90L82 84C81 88 78 90 74 90H26C22 90 19 88 18 84Z" fill={C.bowl} />
       <Path d="M34 62L37 78M50 62V78M66 62L63 78" {...line} stroke={C.bowlRim} strokeWidth={5} />
+    </>
+  ),
+  // pot, dosette et gélule
+  supplements: (
+    <>
+      <Rect x={16} y={8} width={46} height={16} rx={5} fill={C.bowl} />
+      <Path d="M14 30C14 26 17 24 21 24H57C61 24 64 26 64 30V80C64 85 61 88 56 88H22C17 88 14 85 14 80Z" fill={C.white} />
+      <Rect x={14} y={42} width={50} height={26} fill={C.yolk} />
+      <Path d="M41 45L31 57H38L36 65L47 53H40Z" fill={C.coffee} />
+      <G transform="rotate(-38 74 72)">
+        <Rect x={54} y={62} width={40} height={20} rx={10} fill={C.white} />
+        <Path d="M74 62H84A10 10 0 0 1 84 82H74Z" fill={C.tomato} />
+      </G>
     </>
   ),
   // horloge, avec la plage des repas

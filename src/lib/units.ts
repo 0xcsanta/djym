@@ -1,5 +1,6 @@
 /**
- * Kilos ou livres. Tout est calculé et enregistré en kg ; les livres n'existent qu'à l'écran et au clavier.
+ * Kilos et centimètres, ou livres, pieds et pouces. Tout est calculé et enregistré en kg et en cm ; les unités
+ * américaines n'existent qu'à l'écran et au clavier.
  */
 import { usePrefs } from '@/lib/prefs';
 import { parseNumber } from '@/lib/workout-math';
@@ -25,6 +26,35 @@ export function toUnit(kg: number, unit: WeightUnit): number {
 export function fromUnit(value: number, unit: WeightUnit): number {
   return unit === 'kg' ? value : Math.round(value * LB * 100) / 100;
 }
+
+// --- longueurs : pouces quand les poids sont en livres --------------------------------------------
+
+/** un pouce en cm */
+export const INCH = 2.54;
+export type LengthUnit = 'cm' | 'in';
+export const lengthUnit = (unit: WeightUnit): LengthUnit => (unit === 'lb' ? 'in' : 'cm');
+
+/** Longueur enregistrée -> longueur à montrer. La base garde 0,1 cm : 33,25 in revient bien à 33,25. */
+export function toLength(cm: number, unit: WeightUnit): number {
+  if (unit === 'kg') return cm;
+  const inches = cm / INCH;
+  const quarter = Math.round(inches * 4) / 4;
+  return Math.abs(inches - quarter) < 0.03 ? quarter : Math.round(inches * 10) / 10;
+}
+
+/** Longueur dans l'unité choisie -> cm, à la précision de la base. */
+export function fromLength(value: number, unit: WeightUnit): number {
+  return Math.round((unit === 'kg' ? value : value * INCH) * 10) / 10;
+}
+
+/** Taille en cm -> pieds et pouces entiers (175 -> 5 ft 9). */
+export function toFeet(cm: number): { ft: number; inch: number } {
+  const inches = Math.round(cm / INCH);
+  return { ft: Math.floor(inches / 12), inch: inches % 12 };
+}
+
+/** Pieds et pouces -> cm. */
+export const fromFeet = (ft: number, inch: number): number => Math.round((ft * 12 + inch) * INCH * 10) / 10;
 
 /** Texte tapé -> texte en kg. Ce qui n'est pas un nombre reste tel quel, la validation le refusera. */
 export function typedToKg(text: string, unit: WeightUnit): string {

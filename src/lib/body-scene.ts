@@ -4,8 +4,13 @@ import type { BufferAttribute } from 'three';
 import { loadBodyMesh, MESH_ZONES, type BodyMesh } from '@/lib/body-mesh';
 import type { Zone } from '@/lib/zones';
 
-/** 0 : pas travaillé (blanc), 1 : beaucoup travaillé (rouge fluo) */
+/**
+ * Mode « heat » : 0 pas travaillé (blanc), 1 beaucoup travaillé (rouge fluo).
+ * Mode « charge » : repos déjà pris, de 0 à 1. En dessous de 1, un courant vert remonte dans le muscle.
+ */
 export type Heat = Partial<Record<Zone, number>>;
+
+export type BodyMode = 'heat' | 'charge';
 
 export type BodyScene = {
   setHeat: (heat: Heat) => void;
@@ -18,6 +23,7 @@ export type BodyScene = {
 type Options = {
   canvas: HTMLCanvasElement;
   female: boolean;
+  mode?: BodyMode;
   /** muscle touché, ou null à côté */
   onPick: (zone: Zone | null) => void;
   /** la face montrée a changé pendant qu'on tourne */
@@ -38,13 +44,14 @@ function meshFor(female: boolean) {
 const VERTEX_HEAD = `
 attribute float aHeat0; attribute float aHeat1; attribute float aPick; attribute float aMuscle; attribute float aGroove; attribute float aCloth; attribute float aUnder;
 uniform float uMix;
-varying float vHeat; varying float vPick; varying float vMuscle; varying float vGroove; varying float vCloth; varying float vUnder;
+varying float vHeat; varying float vPick; varying float vMuscle; varying float vGroove; varying float vCloth; varying float vUnder; varying float vUp;
 `;
 const VERTEX_BODY = `
-vHeat = mix(aHeat0, aHeat1, uMix); vPick = aPick; vMuscle = aMuscle; vGroove = aGroove; vCloth = aCloth; vUnder = aUnder;
+vHeat = mix(aHeat0, aHeat1, uMix); vPick = aPick; vMuscle = aMuscle; vGroove = aGroove; vCloth = aCloth; vUnder = aUnder; vUp = position.y;
 `;
 const FRAGMENT_HEAD = `
-varying float vHeat; varying float vPick; varying float vMuscle; varying float vGroove; varying float vCloth; varying float vUnder;
+varying float vHeat; varying float vPick; varying float vMuscle; varying float vGroove; varying float vCloth; varying float vUnder; varying float vUp;
+uniform float uTime;
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 `;
 // argile claire, short sombre, puis le dégradé blanc → rouge pastel → rouge fluo sur les muscles
@@ -67,10 +74,32 @@ const FRAGMENT_GLOW = `
 totalEmissiveRadiance += vec3(1.0, 0.02, 0.08) * shown * pow(vHeat, 3.0) * 0.4 + lin(vec3(0.83, 1.0, 0.23)) * edge * 0.6;
 `;
 
+// muscle vide : vert presque noir ; il s'éclaircit en se rechargeant, et des vagues de courant le remontent
+const CHARGE_COLOR = `
+float inside = smoothstep(0.0, 0.06, vMuscle);
+float cloth = smoothstep(-0.012, 0.012, vCloth);
+vec3 base = mix(lin(vec3(0.50, 0.52, 0.50)), lin(vec3(0.17, 0.18, 0.175)), cloth);
+float busy = 1.0 - smoothstep(0.97, 0.995, vHeat);
+float shown = inside * mix(1.0, vUnder * 0.75, cloth);
+vec3 full = lin(vec3(0.36, 0.86, 0.52));
+vec3 level = mix(lin(vec3(0.09, 0.20, 0.13)), lin(vec3(0.15, 0.40, 0.24)), vHeat);
+float wave = fract(vUp * 0.5 - uTime * 0.6);
+float flow = busy * pow(wave, 6.0) * smoothstep(1.0, 0.93, wave);
+vec3 tint = mix(base, mix(full, level, busy) * mix(1.0, 0.6, cloth), shown);
+tint = mix(mix(tint, base, 0.3) * 0.75, tint, mix(smoothstep(0.0, 0.1, vGroove), 1.0, cloth));
+tint *= mix(0.7, 1.0, smoothstep(0.0, 0.03, abs(vCloth)));
+float edge = vPick * smoothstep(0.0, 0.03, vMuscle) * (1.0 - smoothstep(0.05, 0.12, vMuscle));
+tint = mix(tint, vec3(1.0), edge);
+diffuseColor.rgb = tint;
+`;
+const CHARGE_GLOW = `
+totalEmissiveRadiance += lin(vec3(0.35, 1.0, 0.50)) * shown * flow * 1.5 + vec3(0.7) * edge;
+`;
+
 const REVEAL = 1500;
 const MIX = 500;
 
-export async function createBodyScene({ canvas, female, onPick, onSide }: Options): Promise<BodyScene> {
+export async function createBodyScene({ canvas, female, mode = 'heat', onPick, onSide }: Options): Promise<BodyScene> {
   const [T, mesh] = await Promise.all([import('three'), meshFor(female)]);
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -99,16 +128,19 @@ export async function createBodyScene({ canvas, female, onPick, onSide }: Option
   const to = float('aHeat1', new Float32Array(count));
   const pick = float('aPick', new Float32Array(count));
 
+  const charging = mode === 'charge';
   const uMix = { value: 1 };
+  const uTime = { value: 0 };
   const material = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uMix = uMix;
+    shader.uniforms.uTime = uTime;
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${VERTEX_BODY}`);
     shader.fragmentShader =
       FRAGMENT_HEAD +
       shader.fragmentShader
-        .replace('#include <color_fragment>', FRAGMENT_COLOR)
-        .replace('#include <emissivemap_fragment>', FRAGMENT_GLOW);
+        .replace('#include <color_fragment>', charging ? CHARGE_COLOR : FRAGMENT_COLOR)
+        .replace('#include <emissivemap_fragment>', charging ? CHARGE_GLOW : FRAGMENT_GLOW);
   };
   const body = new T.Mesh(geometry, material);
   const box = geometry.boundingBox!;
@@ -121,8 +153,9 @@ export async function createBodyScene({ canvas, female, onPick, onSide }: Option
   ground.width = ground.height = 128;
   const g = ground.getContext('2d')!;
   const fade = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  fade.addColorStop(0, 'rgba(212, 255, 58, 0.20)');
-  fade.addColorStop(1, 'rgba(212, 255, 58, 0)');
+  const light = mode === 'charge' ? '74, 222, 128' : '212, 255, 58';
+  fade.addColorStop(0, `rgba(${light}, ${mode === 'charge' ? 0.5 : 0.2})`);
+  fade.addColorStop(1, `rgba(${light}, 0)`);
   g.fillStyle = fade;
   g.fillRect(0, 0, 128, 128);
   const glow = new T.CanvasTexture(ground);
@@ -139,9 +172,9 @@ export async function createBodyScene({ canvas, female, onPick, onSide }: Option
     ['#ffffff', 1.6, 5, 6, -8],
     ['#ffffff', 1.6, -6, 4, -7],
   ] as const) {
-    const light = new T.DirectionalLight(color, power);
-    light.position.set(x, y, z);
-    scene.add(light);
+    const lamp = new T.DirectionalLight(color, power);
+    lamp.position.set(x, y, z);
+    scene.add(lamp);
   }
 
   const half = (box.max.y - box.min.y) / 2 + 0.35;
@@ -157,8 +190,11 @@ export async function createBodyScene({ canvas, female, onPick, onSide }: Option
   let mixStart = -1;
   let reveal = calm ? -1 : -2; // -2 : en attente du premier dessin
   let frame = 0;
+  let timer = 0;
   let last = 0;
   let dead = false;
+  /** un muscle se recharge : l'image bouge toute seule */
+  let flowing = false;
 
   const draw = (now: number) => {
     frame = 0;
@@ -201,11 +237,17 @@ export async function createBodyScene({ canvas, female, onPick, onSide }: Option
     side = facing;
 
     turntable.rotation.y = angle;
+    if (flowing) uTime.value = (now / 1000) % 1000;
     renderer.render(scene, camera);
     if (moving) request();
-    else last = 0;
+    else {
+      last = 0;
+      // le courant n'a pas besoin de 60 images par seconde : on ménage la batterie du téléphone
+      if (flowing && !document.hidden) timer = window.setTimeout(request, 40);
+    }
   };
   const request = () => {
+    clearTimeout(timer);
     if (!frame && !dead) frame = requestAnimationFrame(draw);
   };
 
@@ -288,6 +330,7 @@ export async function createBodyScene({ canvas, female, onPick, onSide }: Option
   return {
     setHeat: (heat) => {
       const next = MESH_ZONES.map((z) => Math.min(1, Math.max(0, heat[z] ?? 0)));
+      flowing = charging && !calm && next.some((v) => v < 1);
       if (next.every((v, i) => v === current[i])) return;
       fill(from, (z) => current[z] ?? 0);
       fill(to, (z) => next[z] ?? 0);
@@ -312,6 +355,7 @@ export async function createBodyScene({ canvas, female, onPick, onSide }: Option
     dispose: () => {
       dead = true;
       if (frame) cancelAnimationFrame(frame);
+      clearTimeout(timer);
       observer.disconnect();
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);

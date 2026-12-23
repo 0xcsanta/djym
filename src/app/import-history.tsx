@@ -16,6 +16,7 @@ import { Text } from '@/components/ui/text';
 import { ExercisePicker } from '@/components/workout/exercise-picker';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeight } from '@/hooks/use-weight';
 import { useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
@@ -98,6 +99,7 @@ export default function ImportHistoryScreen() {
   const targetOf = useCallback((name: string) => picked[name] ?? guessed.get(name), [picked, guessed]);
 
   const number = (n: number) => formatNumber(n, lang);
+  const weight = useWeight();
   const date = (d: Date) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
 
   if (!userId) return null;
@@ -159,7 +161,7 @@ export default function ImportHistoryScreen() {
         workouts: todo,
         targets,
         untitled: t('imports.untitled'),
-        assistNote: (kg) => t('imports.assist', { kg: kg.map(number).join(' / ') }),
+        assistNote: (kg) => t('imports.assist', { weights: kg.map((v) => weight.number(v)).join(' / '), unit: weight.unit }),
         onProgress: (n) => {
           sent = n;
           setProgress(n);

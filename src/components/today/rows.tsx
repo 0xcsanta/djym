@@ -2,17 +2,21 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Row } from '@/components/ui/list';
+import { FoodArt } from '@/components/nutrition/food-art';
+import { WideTile } from '@/components/progress/insights';
+import { GymArt } from '@/components/ui/gym-art';
 import { useTargets } from '@/hooks/use-targets';
 import { useUserAccount } from '@/lib/account';
 import { statsFor, type LoggedWorkout } from '@/lib/feed';
-import { kcalStatus, localDay, sum, useDayEntries, useNutrition } from '@/lib/nutrition';
+import { kcalStatus, localDay, sum, useDayEntries, useNutrition, type Meal } from '@/lib/nutrition';
 import { periodAt, type ReportKind } from '@/lib/report';
-import { useSupplements, useUserSupplements } from '@/lib/supplements';
 import { formatNumber } from '@/lib/workout-math';
 
+/** Repas de cette heure de la journée : le dessin de la tuile change avec lui. */
+const mealAt = (hour: number): Meal => (hour < 11 ? 'breakfast' : hour < 15 ? 'lunch' : hour < 18 ? 'snack' : 'dinner');
+
 /** Calories qui restent aujourd'hui (seulement avec l'accord pour les données de santé). */
-export function NutritionRow({ userId }: { userId: string }) {
+export function NutritionTile({ userId }: { userId: string }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const consented = !!useUserAccount(userId)?.healthConsentAt;
@@ -35,28 +39,13 @@ export function NutritionRow({ userId }: { userId: string }) {
       : status === 'over'
         ? t('today.over', { n: n(kcal - target.high) })
         : t('today.left', { n: n(target.kcal - kcal) });
-  return <Row label={t('nutrition.title')} value={value} valueTone={status === 'in' ? 'okText' : 'ink2'} onPress={() => router.navigate('/nutrition')} />;
-}
-
-/** Compléments du jour (affiché seulement si l'utilisateur en suit). */
-export function SupplementsRow({ userId }: { userId: string }) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const consented = !!useUserAccount(userId)?.healthConsentAt;
-  const { list, today } = useUserSupplements(userId);
-
-  useEffect(() => {
-    if (consented) void useSupplements.getState().load(userId);
-  }, [consented, userId]);
-
-  if (!consented || !list.length) return null;
-  const done = list.filter((s) => today.includes(s.id)).length;
   return (
-    <Row
-      label={t('supplements.title')}
-      value={t('today.taken', { count: done, total: list.length })}
-      valueTone={done === list.length ? 'okText' : 'ink2'}
-      onPress={() => router.push('/supplements')}
+    <WideTile
+      figure={<FoodArt name={mealAt(new Date().getHours())} size={48} />}
+      label={t('nutrition.title')}
+      hint={value}
+      hintTone={status === 'in' ? 'okText' : 'ink2'}
+      onPress={() => router.navigate('/nutrition')}
     />
   );
 }
@@ -73,16 +62,17 @@ export function freshReport(workouts: LoggedWorkout[]): ReportKind | null {
 }
 
 /** Nouveau bilan de la semaine ou du mois, sur l'accueil. */
-export function ReportRow({ workouts }: { workouts: LoggedWorkout[] }) {
+export function ReportTile({ workouts }: { workouts: LoggedWorkout[] }) {
   const { t } = useTranslation();
   const router = useRouter();
   const fresh = freshReport(workouts);
   if (!fresh) return null;
   return (
-    <Row
+    <WideTile
+      figure={<GymArt name="report" size={46} />}
       label={t(fresh === 'month' ? 'today.reportMonth' : 'today.reportWeek')}
-      value={t('today.reportReady')}
-      valueTone="accentText"
+      hint={t('today.reportReady')}
+      hintTone="accentText"
       onPress={() => router.push(`/report?kind=${fresh}&offset=-1`)}
     />
   );

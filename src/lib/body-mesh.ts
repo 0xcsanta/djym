@@ -56,6 +56,8 @@ export async function loadBodyMesh(female: boolean): Promise<BodyMesh> {
   const groove = int8();
   const cloth = int8();
   const zone = new Uint8Array(buf, at, count);
+  // devant du tibia : quelques points marqués « muscle » sans zone, c'est de la peau
+  for (let i = 0; i < count; i++) if (zone[i] === 255) muscle[i] = Math.min(muscle[i], -0.05);
 
   const positions = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) for (let k = 0; k < 3; k++) positions[i * 3 + k] = packed[k * count + i] / 1000;
