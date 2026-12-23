@@ -6,13 +6,14 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Row, Rows } from '@/components/ui/list';
 import { Page } from '@/components/ui/page';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
 import { useAuth } from '@/lib/auth-context';
-import { fetchWorkouts, formatMinutes, workoutMinutes, workoutVolume, type LoggedWorkout } from '@/lib/feed';
+import { deleteWorkout, fetchWorkouts, formatMinutes, workoutMinutes, workoutVolume, type LoggedWorkout } from '@/lib/feed';
 import { useWorkout } from '@/lib/workout-store';
 
 const PAGE = 20;
@@ -51,6 +52,15 @@ export default function HistoryScreen() {
     setBusy(false);
   };
 
+  const remove = async (w: LoggedWorkout) => {
+    if (!(await deleteWorkout(w.id))) return false;
+    setList((all) => (all ?? []).filter((x) => x.id !== w.id));
+    // records et « dernière fois » recalculés sans cette séance
+    void useWorkout.getState().loadHistory(w.workout_exercises.map((e) => e.exercise_id));
+    void load();
+    return true;
+  };
+
   const months: { key: string; title: string; items: LoggedWorkout[] }[] = [];
   for (const w of list ?? []) {
     const d = new Date(w.started_at);
@@ -81,13 +91,14 @@ export default function HistoryScreen() {
       {months.map((m) => (
         <Rows key={m.key} title={m.title}>
           {m.items.map((w) => (
-            <Row
-              key={w.id}
-              label={w.name}
-              hint={detail(w)}
-              value={day(w)}
-              onPress={() => router.push({ pathname: '/workout-log/[id]', params: { id: w.id } })}
-            />
+            <SwipeToDelete key={w.id} kind="workout" name={`${w.name}, ${day(w)}`} onDelete={() => remove(w)}>
+              <Row
+                label={w.name}
+                hint={detail(w)}
+                value={day(w)}
+                onPress={() => router.push({ pathname: '/workout-log/[id]', params: { id: w.id } })}
+              />
+            </SwipeToDelete>
           ))}
         </Rows>
       ))}

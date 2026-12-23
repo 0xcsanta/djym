@@ -11,6 +11,7 @@ import { ExerciseInfoSheet } from '@/components/exercise/exercise-info-sheet';
 import { IconButton } from '@/components/ui/page';
 import { NumberInput } from '@/components/ui/number-input';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -119,267 +120,276 @@ export function RoutineExerciseEditor({
       : t('today.sets', { count: work.length });
 
   return (
-    <View style={[styles.item, { borderTopColor: theme.line }]}>
-      <View style={styles.head}>
-        <Pressable
-          onPress={onToggle}
-          accessibilityRole="button"
-          aria-expanded={open}
-          style={({ pressed }) => [styles.headPress, pressed && { opacity: 0.6 }]}>
-          {open && media.length ? <ExerciseAnimation urls={media} label="" animate={false} style={styles.thumb} /> : null}
-          <Text variant={open ? 'heading' : 'bodyStrong'} style={styles.flex}>
-            <MorphoMark slug={lib?.slug} marks={marks} size={16} />
-            {name}
-          </Text>
-          {open ? null : (
-            <>
-              <Text variant="label" tone="ink2">
-                {summary}
-              </Text>
-              <Ionicons name="chevron-down" size={18} color={theme.ink2} />
-            </>
-          )}
-        </Pressable>
-        {open ? (
-          <IconButton
-            icon="ellipsis-horizontal"
-            size={22}
-            label={`${t('workout.exerciseMenu')}, ${name}`}
-            onPress={() => setMenuOpen(true)}
-          />
-        ) : null}
-      </View>
-
-      {open ? (
-        <>
-          <View style={styles.row}>
-            <View style={styles.setCell} />
-            {fields.map((f) => (
-              <Text key={f} variant="caption" tone="ink2" style={styles.headField}>
-                {fieldName(f)}
-              </Text>
-            ))}
-          </View>
-
-          {exercise.sets.map((s, i) => (
-            <View key={s.key} style={styles.row}>
-              <Pressable
-                onPress={() => setTypeFor(s.key)}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${t(`workout.setTypes.${s.type}`)}`}
-                style={[styles.setCell, styles.setPress]}>
-                <Text
-                  variant="heading"
-                  style={[
-                    styles.center,
-                    {
-                      fontFamily: Fonts.displayBold,
-                      color: s.type === 'warmup' ? theme.warmup : s.type === 'normal' ? theme.ink : theme.danger,
-                    },
-                  ]}>
-                  {labels[i]}
+    <SwipeToDelete kind="routineExercise" name={name} onDelete={onRemove}>
+      <View style={[styles.item, { borderTopColor: theme.line }]}>
+        <View style={styles.head}>
+          <Pressable
+            onPress={onToggle}
+            accessibilityRole="button"
+            aria-expanded={open}
+            style={({ pressed }) => [styles.headPress, pressed && { opacity: 0.6 }]}>
+            {open && media.length ? <ExerciseAnimation urls={media} label="" animate={false} style={styles.thumb} /> : null}
+            <Text variant={open ? 'heading' : 'bodyStrong'} style={styles.flex}>
+              <MorphoMark slug={lib?.slug} marks={marks} size={16} />
+              {name}
+            </Text>
+            {open ? null : (
+              <>
+                <Text variant="label" tone="ink2">
+                  {summary}
                 </Text>
-              </Pressable>
-              {fields.map((f: Field) => (
-                <NumberInput
-                  key={f}
-                  value={s.values[f]}
-                  onChange={(v) => updateSet(s.key, (x) => ({ ...x, values: { ...x.values, [f]: v } }))}
-                  unit={f === 'weight' ? unit : undefined}
-                  whole={f === 'reps' || f === 'seconds'}
-                  placeholder="–"
-                  placeholderTextColor={theme.ink2}
-                  selectTextOnFocus
-                  accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${fieldName(f)}`}
-                  style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
-                />
-              ))}
-            </View>
-          ))}
-
-          <View style={styles.links}>
-            <Pressable
-              onPress={addSet}
-              disabled={exercise.sets.length >= MAX_ROUTINE_SETS}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.link, { opacity: exercise.sets.length >= MAX_ROUTINE_SETS ? 0.4 : pressed ? 0.6 : 1 }]}>
-              <Text variant="label" tone="accentText" style={styles.strong}>
-                {t('workout.addSet')}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setRestOpen(true)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
-              <Text variant="label" tone="ink2">
-                {exercise.restSeconds ? t('workout.restOf', { time: formatRest(exercise.restSeconds) }) : t('workout.restOff')}
-              </Text>
-            </Pressable>
-          </View>
-
-          {showNotes || exercise.notes ? (
-            <TextInput
-              value={exercise.notes}
-              onChangeText={(v) => onChange((ex) => ({ ...ex, notes: v.slice(0, 500) }))}
-              placeholder={t('workout.notePlaceholder')}
-              placeholderTextColor={theme.ink2}
-              multiline
-              maxLength={500}
-              accessibilityLabel={t('workout.note')}
-              style={[styles.note, { color: theme.ink, backgroundColor: theme.input, minHeight: noteHeight(exercise.notes) }]}
+                <Ionicons name="chevron-down" size={18} color={theme.ink2} />
+              </>
+            )}
+          </Pressable>
+          {open ? (
+            <IconButton
+              icon="ellipsis-horizontal"
+              size={22}
+              label={`${t('workout.exerciseMenu')}, ${name}`}
+              onPress={() => setMenuOpen(true)}
             />
           ) : null}
-        </>
-      ) : null}
+        </View>
 
-      <Sheet visible={!!selected} onClose={() => setTypeFor(null)} title={t('workout.setTypeTitle')}>
-        {SET_TYPES.map((type) => (
+        {open ? (
+          <>
+            <View style={styles.row}>
+              <View style={styles.setCell} />
+              {fields.map((f) => (
+                <Text key={f} variant="caption" tone="ink2" style={styles.headField}>
+                  {fieldName(f)}
+                </Text>
+              ))}
+            </View>
+
+            {exercise.sets.map((s, i) => (
+              <SwipeToDelete
+                key={s.key}
+                kind="routineSet"
+                name={`${t('workout.set')} ${labels[i]}`}
+                disabled={exercise.sets.length < 2}
+                onDelete={() => onChange((ex) => ({ ...ex, sets: ex.sets.filter((x) => x.key !== s.key) }))}>
+                <View style={styles.row}>
+                  <Pressable
+                    onPress={() => setTypeFor(s.key)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${t(`workout.setTypes.${s.type}`)}`}
+                    style={[styles.setCell, styles.setPress]}>
+                    <Text
+                      variant="heading"
+                      style={[
+                        styles.center,
+                        {
+                          fontFamily: Fonts.displayBold,
+                          color: s.type === 'warmup' ? theme.warmup : s.type === 'normal' ? theme.ink : theme.danger,
+                        },
+                      ]}>
+                      {labels[i]}
+                    </Text>
+                  </Pressable>
+                  {fields.map((f: Field) => (
+                    <NumberInput
+                      key={f}
+                      value={s.values[f]}
+                      onChange={(v) => updateSet(s.key, (x) => ({ ...x, values: { ...x.values, [f]: v } }))}
+                      unit={f === 'weight' ? unit : undefined}
+                      whole={f === 'reps' || f === 'seconds'}
+                      placeholder="–"
+                      placeholderTextColor={theme.ink2}
+                      selectTextOnFocus
+                      accessibilityLabel={`${t('workout.set')} ${labels[i]}, ${fieldName(f)}`}
+                      style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
+                    />
+                  ))}
+                </View>
+              </SwipeToDelete>
+            ))}
+
+            <View style={styles.links}>
+              <Pressable
+                onPress={addSet}
+                disabled={exercise.sets.length >= MAX_ROUTINE_SETS}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.link, { opacity: exercise.sets.length >= MAX_ROUTINE_SETS ? 0.4 : pressed ? 0.6 : 1 }]}>
+                <Text variant="label" tone="accentText" style={styles.strong}>
+                  {t('workout.addSet')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setRestOpen(true)}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+                <Text variant="label" tone="ink2">
+                  {exercise.restSeconds ? t('workout.restOf', { time: formatRest(exercise.restSeconds) }) : t('workout.restOff')}
+                </Text>
+              </Pressable>
+            </View>
+
+            {showNotes || exercise.notes ? (
+              <TextInput
+                value={exercise.notes}
+                onChangeText={(v) => onChange((ex) => ({ ...ex, notes: v.slice(0, 500) }))}
+                placeholder={t('workout.notePlaceholder')}
+                placeholderTextColor={theme.ink2}
+                multiline
+                maxLength={500}
+                accessibilityLabel={t('workout.note')}
+                style={[styles.note, { color: theme.ink, backgroundColor: theme.input, minHeight: noteHeight(exercise.notes) }]}
+              />
+            ) : null}
+          </>
+        ) : null}
+
+        <Sheet visible={!!selected} onClose={() => setTypeFor(null)} title={t('workout.setTypeTitle')}>
+          {SET_TYPES.map((type) => (
+            <SheetAction
+              key={type}
+              label={t(`workout.setTypes.${type}`)}
+              hint={t(`workout.setTypeHints.${type}`)}
+              selected={selected?.type === type}
+              onPress={() => {
+                if (selected) updateSet(selected.key, (x) => ({ ...x, type }));
+                setTypeFor(null);
+              }}
+            />
+          ))}
+          {exercise.sets.length > 1 ? (
+            <SheetAction
+              label={t('workout.removeSet')}
+              icon="trash-outline"
+              danger
+              onPress={() => {
+                const key = selected?.key;
+                setTypeFor(null);
+                if (key) onChange((ex) => ({ ...ex, sets: ex.sets.filter((x) => x.key !== key) }));
+              }}
+            />
+          ) : null}
+        </Sheet>
+
+        <Sheet visible={restOpen} onClose={() => setRestOpen(false)} title={t('workout.restTitle')}>
+          {REST_OPTIONS.map((sec) => (
+            <SheetAction
+              key={sec}
+              label={sec ? formatRest(sec) : t('workout.restOff')}
+              selected={exercise.restSeconds === sec}
+              onPress={() => {
+                onChange((ex) => ({ ...ex, restSeconds: sec }));
+                setRestOpen(false);
+              }}
+            />
+          ))}
+        </Sheet>
+
+        <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
+          {lib ? (
+            <SheetAction
+              label={t('exercise.details')}
+              icon="information-circle-outline"
+              onPress={() => {
+                setMenuOpen(false);
+                setInfoOpen(true);
+              }}
+            />
+          ) : null}
+          {exercise.notes ? null : (
+            <SheetAction
+              label={t(showNotes ? 'workout.noteHide' : 'workout.noteAdd')}
+              icon="create-outline"
+              onPress={() => {
+                setMenuOpen(false);
+                setShowNotes((v) => !v);
+              }}
+            />
+          )}
+          {lib && techniquesFor(tracking).length ? (
+            <SheetAction
+              label={t('coach.techniques.add')}
+              icon="flash-outline"
+              onPress={() => {
+                setMenuOpen(false);
+                setTechOpen(true);
+              }}
+            />
+          ) : null}
+          {!isFirst ? (
+            <SheetAction
+              label={t('routines.editor.moveUp')}
+              icon="arrow-up"
+              onPress={() => {
+                setMenuOpen(false);
+                onMove(-1);
+              }}
+            />
+          ) : null}
+          {!isLast ? (
+            <SheetAction
+              label={t('routines.editor.moveDown')}
+              icon="arrow-down"
+              onPress={() => {
+                setMenuOpen(false);
+                onMove(1);
+              }}
+            />
+          ) : null}
+          {!isLast && !linkedToNext ? (
+            <SheetAction
+              label={t('superset.linkNext')}
+              icon="link-outline"
+              onPress={() => {
+                setMenuOpen(false);
+                onLinkNext();
+              }}
+            />
+          ) : null}
+          {inSuperset ? (
+            <SheetAction
+              label={t('superset.unlink')}
+              icon="unlink-outline"
+              onPress={() => {
+                setMenuOpen(false);
+                onUnlink();
+              }}
+            />
+          ) : null}
           <SheetAction
-            key={type}
-            label={t(`workout.setTypes.${type}`)}
-            hint={t(`workout.setTypeHints.${type}`)}
-            selected={selected?.type === type}
-            onPress={() => {
-              if (selected) updateSet(selected.key, (x) => ({ ...x, type }));
-              setTypeFor(null);
-            }}
-          />
-        ))}
-        {exercise.sets.length > 1 ? (
-          <SheetAction
-            label={t('workout.removeSet')}
+            label={t('workout.removeExercise')}
             icon="trash-outline"
             danger
             onPress={() => {
-              const key = selected?.key;
-              setTypeFor(null);
-              if (key) onChange((ex) => ({ ...ex, sets: ex.sets.filter((x) => x.key !== key) }));
+              setMenuOpen(false);
+              onRemove();
             }}
           />
-        ) : null}
-      </Sheet>
+        </Sheet>
 
-      <Sheet visible={restOpen} onClose={() => setRestOpen(false)} title={t('workout.restTitle')}>
-        {REST_OPTIONS.map((sec) => (
-          <SheetAction
-            key={sec}
-            label={sec ? formatRest(sec) : t('workout.restOff')}
-            selected={exercise.restSeconds === sec}
-            onPress={() => {
-              onChange((ex) => ({ ...ex, restSeconds: sec }));
-              setRestOpen(false);
-            }}
-          />
-        ))}
-      </Sheet>
-
-      <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
         {lib ? (
-          <SheetAction
-            label={t('exercise.details')}
-            icon="information-circle-outline"
-            onPress={() => {
-              setMenuOpen(false);
-              setInfoOpen(true);
-            }}
+          <TechniqueSheet
+            visible={techOpen}
+            onClose={() => setTechOpen(false)}
+            exercise={lib}
+            notes={exercise.notes}
+            usedIds={usedIds}
+            onApply={(id) =>
+              onChange((ex) => {
+                const res = applyTechnique(
+                  id,
+                  { sets: ex.sets, notes: ex.notes, equipment: lib.equipment, tracking },
+                  i18n.language.startsWith('fr') ? 'fr' : 'en',
+                  newDraftSet,
+                );
+                return { ...ex, notes: res.notes, sets: res.sets.slice(0, MAX_ROUTINE_SETS) };
+              })
+            }
+            onPartner={onPartner}
           />
         ) : null}
-        {exercise.notes ? null : (
-          <SheetAction
-            label={t(showNotes ? 'workout.noteHide' : 'workout.noteAdd')}
-            icon="create-outline"
-            onPress={() => {
-              setMenuOpen(false);
-              setShowNotes((v) => !v);
-            }}
-          />
-        )}
-        {lib && techniquesFor(tracking).length ? (
-          <SheetAction
-            label={t('coach.techniques.add')}
-            icon="flash-outline"
-            onPress={() => {
-              setMenuOpen(false);
-              setTechOpen(true);
-            }}
-          />
-        ) : null}
-        {!isFirst ? (
-          <SheetAction
-            label={t('routines.editor.moveUp')}
-            icon="arrow-up"
-            onPress={() => {
-              setMenuOpen(false);
-              onMove(-1);
-            }}
-          />
-        ) : null}
-        {!isLast ? (
-          <SheetAction
-            label={t('routines.editor.moveDown')}
-            icon="arrow-down"
-            onPress={() => {
-              setMenuOpen(false);
-              onMove(1);
-            }}
-          />
-        ) : null}
-        {!isLast && !linkedToNext ? (
-          <SheetAction
-            label={t('superset.linkNext')}
-            icon="link-outline"
-            onPress={() => {
-              setMenuOpen(false);
-              onLinkNext();
-            }}
-          />
-        ) : null}
-        {inSuperset ? (
-          <SheetAction
-            label={t('superset.unlink')}
-            icon="unlink-outline"
-            onPress={() => {
-              setMenuOpen(false);
-              onUnlink();
-            }}
-          />
-        ) : null}
-        <SheetAction
-          label={t('workout.removeExercise')}
-          icon="trash-outline"
-          danger
-          onPress={() => {
-            setMenuOpen(false);
-            onRemove();
-          }}
-        />
-      </Sheet>
 
-      {lib ? (
-        <TechniqueSheet
-          visible={techOpen}
-          onClose={() => setTechOpen(false)}
-          exercise={lib}
-          notes={exercise.notes}
-          usedIds={usedIds}
-          onApply={(id) =>
-            onChange((ex) => {
-              const res = applyTechnique(
-                id,
-                { sets: ex.sets, notes: ex.notes, equipment: lib.equipment, tracking },
-                i18n.language.startsWith('fr') ? 'fr' : 'en',
-                newDraftSet,
-              );
-              return { ...ex, notes: res.notes, sets: res.sets.slice(0, MAX_ROUTINE_SETS) };
-            })
-          }
-          onPartner={onPartner}
-        />
-      ) : null}
-
-      <ExerciseInfoSheet exercise={lib} visible={infoOpen} onClose={() => setInfoOpen(false)} />
-    </View>
+        <ExerciseInfoSheet exercise={lib} visible={infoOpen} onClose={() => setInfoOpen(false)} />
+      </View>
+    </SwipeToDelete>
   );
 }
 

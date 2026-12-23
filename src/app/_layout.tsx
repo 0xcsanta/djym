@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,11 +21,13 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(FontFiles);
   return (
-    <AuthProvider>
-      <WebSafeAreaFix>
-        <RootNavigator fontsLoaded={fontsLoaded} />
-      </WebSafeAreaFix>
-    </AuthProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <AuthProvider>
+        <WebSafeAreaFix>
+          <RootNavigator fontsLoaded={fontsLoaded} />
+        </WebSafeAreaFix>
+      </AuthProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -138,6 +141,7 @@ function StatusBarShield({ color }: { color: string }) {
 const SHIELD_FADE = 14;
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   shield: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1000 },
 });
 

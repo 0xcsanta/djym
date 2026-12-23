@@ -10,15 +10,16 @@ import { useMorphoMarks } from '@/components/morphology/recommended';
 import { Button } from '@/components/ui/button';
 import { IconButton, PageBar } from '@/components/ui/page';
 import { Screen } from '@/components/ui/surface';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { MaxContentWidth, PagePadding, Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
-import { useExerciseLibrary } from '@/lib/exercises';
+import { deleteCustomExercise, exerciseName, useExerciseLibrary } from '@/lib/exercises';
 
 /** Bibliothèque : chercher un exercice, filtrer, ouvrir sa fiche ou créer le sien. */
 export default function ExercisesScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -68,9 +69,24 @@ export default function ExercisesScreen() {
             </Text>
           )
         }
-        renderItem={({ item }) => (
-          <ExerciseRow exercise={item} marks={marks} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: item.id } })} />
-        )}
+        renderItem={({ item }) => {
+          const row = (
+            <ExerciseRow exercise={item} marks={marks} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: item.id } })} />
+          );
+          // seuls les exercices créés par la personne se suppriment
+          if (!item.owner_id) return row;
+          return (
+            <SwipeToDelete
+              kind="exercise"
+              name={exerciseName(item, i18n.language)}
+              onDelete={async () => {
+                const res = await deleteCustomExercise(item.id);
+                return res === 'ok' || (res === 'used' ? t('exercises.form.used') : false);
+              }}>
+              {row}
+            </SwipeToDelete>
+          );
+        }}
       />
     </Screen>
   );

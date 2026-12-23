@@ -21,6 +21,7 @@ export default function SettingsScreen() {
   const warmup = usePrefs((s) => s.warmupPrompt);
   const stretch = usePrefs((s) => s.stretchPrompt);
   const unit = usePrefs((s) => s.weightUnit);
+  const muted = usePrefs((s) => Object.keys(s.skipDelete).length > 0);
   const lang: Language = i18n.language.startsWith('fr') ? 'fr' : 'en';
 
   return (
@@ -67,6 +68,12 @@ export default function SettingsScreen() {
           onPress={() => usePrefs.getState().setPrompt('stretchPrompt', !stretch)}
         />
       </Rows>
+
+      {muted ? (
+        <Rows>
+          <Row label={t('swipe.restore')} hint={t('swipe.restoreHint')} trailing={null} onPress={() => usePrefs.getState().resetDelete()} />
+        </Rows>
+      ) : null}
 
       <WeeklyPushRow userId={userId} />
     </Page>

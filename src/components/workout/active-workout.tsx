@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Enter, Grow } from '@/components/ui/motion';
 import { IconButton } from '@/components/ui/page';
 import { Sheet } from '@/components/ui/sheet';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { ExerciseFocus } from '@/components/workout/exercise-focus';
@@ -197,24 +198,31 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
                     else items.current.delete(ex.id);
                   }}>
                   <SupersetFrame info={info}>
-                    <View style={[styles.exercise, { backgroundColor: theme.surface, borderColor: ex.id === openId ? theme.primary : theme.ghost }]}>
-                      <ExerciseFocus
-                        exercise={ex}
-                        active={ex.id === openId}
-                        selected={ex.id === chosen.ex ? chosen.set : null}
-                        onSelect={(set) => setChosen({ ex: ex.id, set })}
-                        position={{
-                          first: i === 0,
-                          last: i === workout.exercises.length - 1,
-                          inSuperset: !!info,
-                          linkedToNext: !!info && !info.last,
-                        }}
-                        deload={!!cycle?.deload}
-                        onValidated={(setId) =>
-                          setChosen({ ex: focusAfter(useWorkout.getState().active?.exercises ?? [], ex.id, setId), set: null })
-                        }
-                      />
-                    </View>
+                    <SwipeToDelete
+                      kind="workoutExercise"
+                      name={lang.startsWith('fr') ? ex.names.fr : ex.names.en}
+                      radius={Radius.lg}
+                      style={styles.block}
+                      onDelete={() => useWorkout.getState().removeExercise(ex.id)}>
+                      <View style={[styles.exercise, { backgroundColor: theme.surface, borderColor: ex.id === openId ? theme.primary : theme.ghost }]}>
+                        <ExerciseFocus
+                          exercise={ex}
+                          active={ex.id === openId}
+                          selected={ex.id === chosen.ex ? chosen.set : null}
+                          onSelect={(set) => setChosen({ ex: ex.id, set })}
+                          position={{
+                            first: i === 0,
+                            last: i === workout.exercises.length - 1,
+                            inSuperset: !!info,
+                            linkedToNext: !!info && !info.last,
+                          }}
+                          deload={!!cycle?.deload}
+                          onValidated={(setId) =>
+                            setChosen({ ex: focusAfter(useWorkout.getState().active?.exercises ?? [], ex.id, setId), set: null })
+                          }
+                        />
+                      </View>
+                    </SwipeToDelete>
                   </SupersetFrame>
                 </View>
               );
@@ -308,7 +316,8 @@ const styles = StyleSheet.create({
   banner: { paddingTop: 12, paddingHorizontal: Spacing.two },
   empty: { gap: Spacing.three, paddingVertical: Spacing.four, paddingHorizontal: Spacing.two },
   group: { marginTop: 20 },
-  exercise: { borderRadius: Radius.lg, borderWidth: 1, marginTop: 14, paddingHorizontal: 14 },
+  block: { marginTop: 14 },
+  exercise: { borderRadius: Radius.lg, borderWidth: 1, paddingHorizontal: 14 },
   after: { paddingTop: Spacing.four },
   toastPlace: { position: 'absolute', alignSelf: 'center', zIndex: 10, maxWidth: '90%' },
   toast: {

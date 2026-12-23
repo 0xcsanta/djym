@@ -7,6 +7,11 @@ import type { Language } from '@/i18n';
 import type { TrainingGoal } from '@/lib/progression';
 import type { WeightUnit } from '@/lib/units';
 
+/** Ce qui s'efface en glissant : chaque genre a son message, qu'on peut masquer. */
+export type DeleteKind =
+  | 'routine' | 'folder' | 'routineExercise' | 'routineSet' | 'workoutExercise' | 'workoutSet' | 'workout'
+  | 'exercise' | 'measure' | 'meal' | 'planned' | 'recipe' | 'ingredient' | 'supplement';
+
 type Prefs = {
   /** objectif de séances par semaine (barre de Progrès) */
   weeklyGoal: number;
@@ -25,6 +30,10 @@ type Prefs = {
   warmupPrompt: boolean;
   stretchPrompt: boolean;
   setPrompt: (kind: 'warmupPrompt' | 'stretchPrompt', on: boolean) => void;
+  /** « Ne plus afficher ce message » avant de supprimer */
+  skipDelete: Partial<Record<DeleteKind, boolean>>;
+  muteDelete: (kind: DeleteKind) => void;
+  resetDelete: () => void;
 };
 
 export const usePrefs = create<Prefs>()(
@@ -41,12 +50,15 @@ export const usePrefs = create<Prefs>()(
       warmupPrompt: true,
       stretchPrompt: true,
       setPrompt: (kind, on) => set({ [kind]: on }),
+      skipDelete: {},
+      muteDelete: (kind) => set((s) => ({ skipDelete: { ...s.skipDelete, [kind]: true } })),
+      resetDelete: () => set({ skipDelete: {} }),
     }),
     {
       name: 'djym-prefs',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ weeklyGoal, language, trainingGoal, weightUnit, unitPendingFor, warmupPrompt, stretchPrompt }) => ({
+      partialize: ({ weeklyGoal, language, trainingGoal, weightUnit, unitPendingFor, warmupPrompt, stretchPrompt, skipDelete }) => ({
         weeklyGoal,
         language,
         trainingGoal,
@@ -54,6 +66,7 @@ export const usePrefs = create<Prefs>()(
         unitPendingFor,
         warmupPrompt,
         stretchPrompt,
+        skipDelete,
       }),
     },
   ),

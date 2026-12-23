@@ -10,6 +10,7 @@ import { Choices } from '@/components/ui/choices';
 import { Row, Rows, Switch } from '@/components/ui/list';
 import { IconButton, Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { PagePadding, Spacing } from '@/constants/theme';
@@ -188,35 +189,37 @@ export default function SupplementsScreen() {
                 {list.map((s) => {
                   const taken = today.includes(s.id);
                   return (
-                    <View key={s.id} style={[styles.row, { borderTopColor: theme.line }]}>
-                      <Pressable
-                        onPress={() => toggle(s.id)}
-                        accessibilityRole="checkbox"
-                        aria-checked={taken}
-                        accessibilityLabel={label(s)}
-                        style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}>
-                        <Ionicons
-                          name={taken ? 'checkmark-circle' : 'ellipse-outline'}
-                          size={28}
-                          color={taken ? theme.okText : theme.ink2}
+                    <SwipeToDelete key={s.id} kind="supplement" name={label(s)} onDelete={() => useSupplements.getState().remove(s.id)}>
+                      <View style={[styles.row, { borderTopColor: theme.line }]}>
+                        <Pressable
+                          onPress={() => toggle(s.id)}
+                          accessibilityRole="checkbox"
+                          aria-checked={taken}
+                          accessibilityLabel={label(s)}
+                          style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}>
+                          <Ionicons
+                            name={taken ? 'checkmark-circle' : 'ellipse-outline'}
+                            size={28}
+                            color={taken ? theme.okText : theme.ink2}
+                          />
+                          <View style={styles.flex}>
+                            <Text variant="bodyStrong" tone={taken ? 'ink2' : 'ink'}>
+                              {label(s)}
+                            </Text>
+                            <Text variant="caption" tone="ink2">
+                              {[s.dose, t(`supplements.times.${s.timeOfDay}`).toLowerCase()].filter(Boolean).join(', ')}
+                            </Text>
+                          </View>
+                        </Pressable>
+                        <IconButton
+                          icon="ellipsis-horizontal"
+                          size={20}
+                          tone="ink2"
+                          label={t('supplements.edit', { name: label(s) })}
+                          onPress={() => setEditing(s)}
                         />
-                        <View style={styles.flex}>
-                          <Text variant="bodyStrong" tone={taken ? 'ink2' : 'ink'}>
-                            {label(s)}
-                          </Text>
-                          <Text variant="caption" tone="ink2">
-                            {[s.dose, t(`supplements.times.${s.timeOfDay}`).toLowerCase()].filter(Boolean).join(', ')}
-                          </Text>
-                        </View>
-                      </Pressable>
-                      <IconButton
-                        icon="ellipsis-horizontal"
-                        size={20}
-                        tone="ink2"
-                        label={t('supplements.edit', { name: label(s) })}
-                        onPress={() => setEditing(s)}
-                      />
-                    </View>
+                      </View>
+                    </SwipeToDelete>
                   );
                 })}
               </View>

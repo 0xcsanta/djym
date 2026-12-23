@@ -12,6 +12,7 @@ import { Row, Rows } from '@/components/ui/list';
 import { IconButton } from '@/components/ui/page';
 import { SearchField } from '@/components/ui/search-field';
 import { Sheet } from '@/components/ui/sheet';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { PagePadding, Spacing } from '@/constants/theme';
@@ -396,40 +397,50 @@ function RecipesMode({ userId, onPick, onLeave }: { userId: string; onPick: (p: 
           {recipes.map((r) => {
             const p = recipePer100(r.items, r.cookedGrams);
             return (
-              <View key={r.id} style={styles.recipe}>
-                <View style={styles.flex}>
-                  <Row
-                    label={r.name}
-                    hint={
-                      p
-                        ? t('nutrition.recipes.row', { kcal: Math.round(p.kcal), n: Math.round(r.cookedGrams) })
-                        : t('nutrition.recipes.badWeight')
-                    }
-                    trailing={null}
-                    onPress={() =>
-                      p
-                        ? onPick({
-                            ...p,
-                            name: r.name,
-                            grams: Math.min(5000, Math.max(1, Math.round(r.cookedGrams / 4))),
-                            source: 'manual',
-                            foodCode: null,
-                            barcode: null,
-                            dishGrams: r.cookedGrams,
-                            recipeId: r.id,
-                          })
-                        : open(r)
-                    }
+              <SwipeToDelete
+                key={r.id}
+                kind="recipe"
+                name={r.name}
+                onDelete={async () => {
+                  const ok = await useRecipes.getState().remove(r.id);
+                  if (ok) useNutrition.getState().forget(r.name);
+                  return ok;
+                }}>
+                <View style={styles.recipe}>
+                  <View style={styles.flex}>
+                    <Row
+                      label={r.name}
+                      hint={
+                        p
+                          ? t('nutrition.recipes.row', { kcal: Math.round(p.kcal), n: Math.round(r.cookedGrams) })
+                          : t('nutrition.recipes.badWeight')
+                      }
+                      trailing={null}
+                      onPress={() =>
+                        p
+                          ? onPick({
+                              ...p,
+                              name: r.name,
+                              grams: Math.min(5000, Math.max(1, Math.round(r.cookedGrams / 4))),
+                              source: 'manual',
+                              foodCode: null,
+                              barcode: null,
+                              dishGrams: r.cookedGrams,
+                              recipeId: r.id,
+                            })
+                          : open(r)
+                      }
+                    />
+                  </View>
+                  <IconButton
+                    icon="pencil-outline"
+                    size={20}
+                    tone="ink2"
+                    label={t('nutrition.recipes.edit', { name: r.name })}
+                    onPress={() => open(r)}
                   />
                 </View>
-                <IconButton
-                  icon="pencil-outline"
-                  size={20}
-                  tone="ink2"
-                  label={t('nutrition.recipes.edit', { name: r.name })}
-                  onPress={() => open(r)}
-                />
-              </View>
+              </SwipeToDelete>
             );
           })}
         </Rows>

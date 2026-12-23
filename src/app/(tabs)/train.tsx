@@ -17,6 +17,7 @@ import { GymArt } from '@/components/ui/gym-art';
 import { PressScale } from '@/components/ui/motion';
 import { IconButton, Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { Tile, Tiles } from '@/components/ui/tiles';
 import { Radius, Spacing } from '@/constants/theme';
@@ -91,35 +92,42 @@ export default function TrainScreen() {
     const at = done.get(r.id);
     const count = t('routines.exercises', { count: r.exercises.length });
     return (
-      <View key={r.id} style={[styles.routine, { backgroundColor: theme.surface }]}>
-        <PressScale onPress={() => setOpened(r)} accessibilityRole="button" style={styles.info}>
-          <View style={styles.figure}>
-            <RoutineFigure
-              zones={zonesOfExercises(
-                r.exercises.map((e) => e.exerciseId),
-                library,
-              )}
-              height={82}
-            />
-          </View>
-          <View style={styles.flex}>
-            <Text variant="heading" numberOfLines={2}>
-              {r.name}
-            </Text>
-            <Text variant="label" tone="ink2">
-              {at ? t('train.doneAgo', { count, ago: ago(at).toLowerCase() }) : count}
-            </Text>
-          </View>
-        </PressScale>
-        <PressScale
-          to={0.88}
-          onPress={() => start(r)}
-          accessibilityRole="button"
-          accessibilityLabel={t('train.start', { name: r.name })}
-          style={[styles.play, { backgroundColor: theme.surface2 }]}>
-          <Ionicons name="play" size={19} color={theme.ink} style={styles.playIcon} />
-        </PressScale>
-      </View>
+      <SwipeToDelete
+        key={r.id}
+        kind="routine"
+        name={r.name}
+        radius={Radius.lg}
+        onDelete={() => (userId ? useRoutines.getState().remove(userId, r.id) : false)}>
+        <View style={[styles.routine, { backgroundColor: theme.surface }]}>
+          <PressScale onPress={() => setOpened(r)} accessibilityRole="button" style={styles.info}>
+            <View style={styles.figure}>
+              <RoutineFigure
+                zones={zonesOfExercises(
+                  r.exercises.map((e) => e.exerciseId),
+                  library,
+                )}
+                height={82}
+              />
+            </View>
+            <View style={styles.flex}>
+              <Text variant="heading" numberOfLines={2}>
+                {r.name}
+              </Text>
+              <Text variant="label" tone="ink2">
+                {at ? t('train.doneAgo', { count, ago: ago(at).toLowerCase() }) : count}
+              </Text>
+            </View>
+          </PressScale>
+          <PressScale
+            to={0.88}
+            onPress={() => start(r)}
+            accessibilityRole="button"
+            accessibilityLabel={t('train.start', { name: r.name })}
+            style={[styles.play, { backgroundColor: theme.surface2 }]}>
+            <Ionicons name="play" size={19} color={theme.ink} style={styles.playIcon} />
+          </PressScale>
+        </View>
+      </SwipeToDelete>
     );
   };
 
@@ -183,31 +191,33 @@ export default function TrainScreen() {
               const open = unfolded[f.id] ?? inside.some((r) => r.id === next?.id);
               return (
                 <View key={f.id} style={styles.list}>
-                  <View style={styles.folder}>
-                    <PressScale
-                      onPress={() => setUnfolded((o) => ({ ...o, [f.id]: !open }))}
-                      accessibilityRole="button"
-                      aria-expanded={open}
-                      style={styles.folderMain}>
-                      <GymArt name="folder" size={40} />
-                      <View style={styles.flex}>
-                        <Text variant="heading" numberOfLines={1}>
-                          {f.name}
-                        </Text>
-                        <Text variant="label" tone="ink2">
-                          {t('routines.folders.count', { count: inside.length })}
-                        </Text>
-                      </View>
-                      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={theme.ink2} />
-                    </PressScale>
-                    <IconButton
-                      icon="ellipsis-horizontal"
-                      size={20}
-                      tone="ink2"
-                      label={t('routines.folders.options', { name: f.name })}
-                      onPress={() => setFolder(f)}
-                    />
-                  </View>
+                  <SwipeToDelete kind="folder" name={f.name} onDelete={() => useRoutines.getState().removeFolder(f.id)}>
+                    <View style={styles.folder}>
+                      <PressScale
+                        onPress={() => setUnfolded((o) => ({ ...o, [f.id]: !open }))}
+                        accessibilityRole="button"
+                        aria-expanded={open}
+                        style={styles.folderMain}>
+                        <GymArt name="folder" size={40} />
+                        <View style={styles.flex}>
+                          <Text variant="heading" numberOfLines={1}>
+                            {f.name}
+                          </Text>
+                          <Text variant="label" tone="ink2">
+                            {t('routines.folders.count', { count: inside.length })}
+                          </Text>
+                        </View>
+                        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={theme.ink2} />
+                      </PressScale>
+                      <IconButton
+                        icon="ellipsis-horizontal"
+                        size={20}
+                        tone="ink2"
+                        label={t('routines.folders.options', { name: f.name })}
+                        onPress={() => setFolder(f)}
+                      />
+                    </View>
+                  </SwipeToDelete>
                   {open ? (
                     <View style={[styles.inside, { borderLeftColor: theme.line }]}>
                       {inside.length ? (

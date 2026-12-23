@@ -8,10 +8,11 @@ import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended'
 import { Enter, Pop } from '@/components/ui/motion';
 import { IconButton } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { ExerciseMenu, type MenuView } from '@/components/workout/exercise-menu';
 import { SetCard } from '@/components/workout/set-card';
-import { Fonts, Spacing, TouchTarget } from '@/constants/theme';
+import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
 import { useCycle } from '@/lib/cycle';
@@ -183,49 +184,52 @@ export function ExerciseFocus({ exercise, active, selected, onSelect, position, 
         if (s.id === current?.id)
           return (
             <Enter key={`card-${s.id}`} y={10} scale={0.97}>
-              <SetCard
-                exercise={exercise}
-                set={s}
-                title={title(s)}
-                previous={previousValues(history, i, tracking)}
-                onOptions={() => setOptionsFor(s.id)}
-                onBar={() => setView('bar')}
-                onClose={() => onSelect(null)}
-                onValidated={() => {
-                  onSelect(null);
-                  onValidated(s.id);
-                }}
-              />
+              <SwipeToDelete kind="workoutSet" name={title(s)} radius={Radius.lg} onDelete={() => removeSet(exercise.id, s.id)}>
+                <SetCard
+                  exercise={exercise}
+                  set={s}
+                  title={title(s)}
+                  previous={previousValues(history, i, tracking)}
+                  onOptions={() => setOptionsFor(s.id)}
+                  onBar={() => setView('bar')}
+                  onClose={() => onSelect(null)}
+                  onValidated={() => {
+                    onSelect(null);
+                    onValidated(s.id);
+                  }}
+                />
+              </SwipeToDelete>
             </Enter>
           );
         const values = parts(s.values, s.done ? {} : previousValues(history, i, tracking));
         const tone = s.done ? 'ink' : 'ink2';
         return (
-          <Pressable
-            key={s.id}
-            onPress={() => onSelect(s.id)}
-            accessibilityRole="button"
-            accessibilityLabel={`${title(s)}, ${values.join(', ')}${s.done ? `, ${t('workout.setDone')}` : ''}`}
-            style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-            <Text
-              tone={s.type === 'warmup' ? 'warmup' : s.type === 'normal' ? tone : 'danger'}
-              style={[styles.number, { fontFamily: Fonts.semibold }]}>
-              {label(s)}
-            </Text>
-            {values.map((v, k) => (
-              <Text key={k} tone={s.record && k === 0 ? 'record' : tone} style={styles.flex}>
-                {v}
+          <SwipeToDelete key={s.id} kind="workoutSet" name={title(s)} onDelete={() => removeSet(exercise.id, s.id)}>
+            <Pressable
+              onPress={() => onSelect(s.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`${title(s)}, ${values.join(', ')}${s.done ? `, ${t('workout.setDone')}` : ''}`}
+              style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+              <Text
+                tone={s.type === 'warmup' ? 'warmup' : s.type === 'normal' ? tone : 'danger'}
+                style={[styles.number, { fontFamily: Fonts.semibold }]}>
+                {label(s)}
               </Text>
-            ))}
-            {s.record ? (
-              <Text variant="label" tone="record" style={{ fontFamily: Fonts.semibold }}>
-                {t('workout.recordShort')}
-              </Text>
-            ) : null}
-            <Pop on={s.done} from={0.2}>
-              <Ionicons name="checkmark" size={20} color={s.done ? theme.okText : theme.ghost} />
-            </Pop>
-          </Pressable>
+              {values.map((v, k) => (
+                <Text key={k} tone={s.record && k === 0 ? 'record' : tone} style={styles.flex}>
+                  {v}
+                </Text>
+              ))}
+              {s.record ? (
+                <Text variant="label" tone="record" style={{ fontFamily: Fonts.semibold }}>
+                  {t('workout.recordShort')}
+                </Text>
+              ) : null}
+              <Pop on={s.done} from={0.2}>
+                <Ionicons name="checkmark" size={20} color={s.done ? theme.okText : theme.ghost} />
+              </Pop>
+            </Pressable>
+          </SwipeToDelete>
         );
       })}
 

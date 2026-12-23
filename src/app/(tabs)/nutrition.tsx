@@ -14,6 +14,7 @@ import { SupplementsCard } from '@/components/nutrition/supplements-card';
 import { Button } from '@/components/ui/button';
 import { IconButton, Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Tile, Tiles } from '@/components/ui/tiles';
@@ -245,22 +246,23 @@ export default function NutritionScreen() {
                       </View>
                     </Pressable>
                     {list.map((e) => (
-                      <Pressable
-                        key={e.id}
-                        onPress={() => setEditing(e)}
-                        accessibilityRole="button"
-                        style={({ pressed }) => [styles.entry, { borderTopColor: theme.line }, pressed && { opacity: 0.6 }]}>
-                        <Text style={styles.flex} numberOfLines={2}>
-                          {e.name}
-                          {e.grams ? (
-                            <Text variant="label" tone="ink2">
-                              {'  '}
-                              {t('nutrition.grams', { n: Math.round(e.grams) })}
-                            </Text>
-                          ) : null}
-                        </Text>
-                        <Text tone="ink2">{fmt(e.kcal)}</Text>
-                      </Pressable>
+                      <SwipeToDelete key={e.id} kind="meal" name={e.name} onDelete={() => useNutrition.getState().remove(e)}>
+                        <Pressable
+                          onPress={() => setEditing(e)}
+                          accessibilityRole="button"
+                          style={({ pressed }) => [styles.entry, { borderTopColor: theme.line }, pressed && { opacity: 0.6 }]}>
+                          <Text style={styles.flex} numberOfLines={2}>
+                            {e.name}
+                            {e.grams ? (
+                              <Text variant="label" tone="ink2">
+                                {'  '}
+                                {t('nutrition.grams', { n: Math.round(e.grams) })}
+                              </Text>
+                            ) : null}
+                          </Text>
+                          <Text tone="ink2">{fmt(e.kcal)}</Text>
+                        </Pressable>
+                      </SwipeToDelete>
                     ))}
                     {userId ? <PlannedMeals userId={userId} day={day} meal={m} onNotice={(text, error) => setNotice({ text, error })} /> : null}
                   </View>

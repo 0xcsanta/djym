@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Row } from '@/components/ui/list';
 import { IconButton } from '@/components/ui/page';
 import { Sheet } from '@/components/ui/sheet';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { PagePadding, Spacing, TouchTarget } from '@/constants/theme';
@@ -122,7 +123,9 @@ export default function MealPlanScreen() {
               />
             </View>
             {list.map((it) => (
-              <PlanRow key={it.id} item={it} recipes={recipes} onPress={() => setEditing(it)} />
+              <SwipeToDelete key={it.id} kind="planned" name={resolveDish(it, recipes)?.name ?? ''} onDelete={() => useMealPlan.getState().remove([it.id])}>
+                <PlanRow item={it} recipes={recipes} onPress={() => setEditing(it)} />
+              </SwipeToDelete>
             ))}
           </View>
         );

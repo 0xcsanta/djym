@@ -7,6 +7,7 @@ import { CoachScreen } from '@/components/coach/coach-screen';
 import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/page';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Fonts, Radius, TouchTarget } from '@/constants/theme';
@@ -127,31 +128,33 @@ function Editor({ id, userId, initial }: { id: string | null; userId: string; in
 
       <View>
         {lines.map((l, i) => (
-          <View key={l.key} style={[styles.line, { borderTopColor: theme.line }]}>
-            <View style={styles.flex}>
-              <Text variant="bodyStrong">{l.item.name}</Text>
-              <Text variant="caption" tone="ink2">
-                {t('nutrition.kcal', { n: Math.round(items[i].grams > 0 ? portion(l.item, items[i].grams).kcal : 0) })}
-              </Text>
+          <SwipeToDelete key={l.key} kind="ingredient" name={l.item.name} onDelete={() => setLines((all) => all.filter((x) => x.key !== l.key))}>
+            <View style={[styles.line, { borderTopColor: theme.line }]}>
+              <View style={styles.flex}>
+                <Text variant="bodyStrong">{l.item.name}</Text>
+                <Text variant="caption" tone="ink2">
+                  {t('nutrition.kcal', { n: Math.round(items[i].grams > 0 ? portion(l.item, items[i].grams).kcal : 0) })}
+                </Text>
+              </View>
+              <TextInput
+                value={l.grams}
+                onChangeText={(s) => setLines((all) => all.map((x) => (x.key === l.key ? { ...x, grams: clean(s) } : x)))}
+                keyboardType="decimal-pad"
+                inputMode="decimal"
+                selectTextOnFocus
+                accessibilityLabel={`${l.item.name}, ${t('nutrition.quantity')}`}
+                style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
+              />
+              <Text tone="ink2">g</Text>
+              <IconButton
+                icon="close"
+                size={20}
+                tone="ink2"
+                label={t('nutrition.recipes.removeIngredient', { name: l.item.name })}
+                onPress={() => setLines((all) => all.filter((x) => x.key !== l.key))}
+              />
             </View>
-            <TextInput
-              value={l.grams}
-              onChangeText={(s) => setLines((all) => all.map((x) => (x.key === l.key ? { ...x, grams: clean(s) } : x)))}
-              keyboardType="decimal-pad"
-              inputMode="decimal"
-              selectTextOnFocus
-              accessibilityLabel={`${l.item.name}, ${t('nutrition.quantity')}`}
-              style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
-            />
-            <Text tone="ink2">g</Text>
-            <IconButton
-              icon="close"
-              size={20}
-              tone="ink2"
-              label={t('nutrition.recipes.removeIngredient', { name: l.item.name })}
-              onPress={() => setLines((all) => all.filter((x) => x.key !== l.key))}
-            />
-          </View>
+          </SwipeToDelete>
         ))}
         {lines.length < MAX_INGREDIENTS ? (
           <Button

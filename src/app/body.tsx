@@ -11,6 +11,7 @@ import { Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { StepperNav } from '@/components/ui/stepper-nav';
 import { TextTabs } from '@/components/ui/tabs';
+import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { Fonts, PagePadding, Radius, Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
@@ -85,7 +86,9 @@ export default function BodyScreen() {
 
   const remove = async (m: Measurement) => {
     setMenuFor(null);
-    if (await deleteMeasurement(m.id)) setItems((list) => (list ?? []).filter((x) => x.id !== m.id));
+    const ok = await deleteMeasurement(m.id);
+    if (ok) setItems((list) => (list ?? []).filter((x) => x.id !== m.id));
+    return ok;
   };
 
   const latest = points[points.length - 1];
@@ -140,15 +143,16 @@ export default function BodyScreen() {
 
             <Rows title={t('body.history')}>
               {items.slice(0, shown).map((m) => (
-                <Row
-                  key={m.id}
-                  label={dateFmt.format(new Date(`${m.measured_on}T12:00:00`))}
-                  hint={MEASURE_FIELDS.filter((f) => m[f] !== null)
-                    .map((f) => `${t(`body.short.${f}`)} ${show(f, m[f] as number)}`)
-                    .join(', ')}
-                  trailing={<Ionicons name="ellipsis-horizontal" size={20} color={theme.ink2} />}
-                  onPress={() => setMenuFor(m)}
-                />
+                <SwipeToDelete key={m.id} kind="measure" name={dateFmt.format(new Date(`${m.measured_on}T12:00:00`))} onDelete={() => remove(m)}>
+                  <Row
+                    label={dateFmt.format(new Date(`${m.measured_on}T12:00:00`))}
+                    hint={MEASURE_FIELDS.filter((f) => m[f] !== null)
+                      .map((f) => `${t(`body.short.${f}`)} ${show(f, m[f] as number)}`)
+                      .join(', ')}
+                    trailing={<Ionicons name="ellipsis-horizontal" size={20} color={theme.ink2} />}
+                    onPress={() => setMenuFor(m)}
+                  />
+                </SwipeToDelete>
               ))}
               {items.length > shown ? (
                 <Row label={t('exercises.detail.showMore')} tone="accentText" trailing={null} onPress={() => setShown((n) => n + PAGE)} />
