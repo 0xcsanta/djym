@@ -25,6 +25,7 @@ export const en: Translations = {
     addRoutineHint: 'A workout to save and repeat.',
     routines: 'Your routines',
     others: 'Your other routines',
+    more: 'Show more',
     tools: 'Prepare',
     now: 'In progress',
   },

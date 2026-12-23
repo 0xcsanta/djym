@@ -34,6 +34,10 @@ import { useUserWeakPoint, weakStatus } from '@/lib/weak-point';
 import { useWorkout } from '@/lib/workout-store';
 import { zonesOfExercises } from '@/lib/zones';
 
+/** routines visibles au départ dans une liste, puis ajoutées à chaque « Afficher plus » */
+const SHOWN = 3;
+const MORE = 5;
+
 /** Séances, premier écran de l'app : la prochaine en grand, les autres à lancer d'un geste, puis de quoi préparer. */
 export default function TrainScreen() {
   const { t } = useTranslation();
@@ -56,6 +60,7 @@ export default function TrainScreen() {
   const [folder, setFolder] = useState<Folder | null>(null);
   const [naming, setNaming] = useState(false);
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
+  const [shown, setShown] = useState<Record<string, number>>({});
   const [guided, setGuided] = useState<GuidedKind | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const library = useExerciseLibrary((s) => s.exercises);
@@ -115,6 +120,18 @@ export default function TrainScreen() {
           <Ionicons name="play" size={19} color={theme.ink} style={styles.playIcon} />
         </PressScale>
       </View>
+    );
+  };
+
+  const cards = (key: string, list: Routine[]) => {
+    const count = shown[key] ?? SHOWN;
+    return (
+      <>
+        {list.slice(0, count).map(card)}
+        {list.length > count ? (
+          <Button variant="secondary" label={t('train.more')} onPress={() => setShown((s) => ({ ...s, [key]: count + MORE }))} />
+        ) : null}
+      </>
     );
   };
 
@@ -194,7 +211,7 @@ export default function TrainScreen() {
                   {open ? (
                     <View style={[styles.inside, { borderLeftColor: theme.line }]}>
                       {inside.length ? (
-                        inside.map(card)
+                        cards(f.id, inside)
                       ) : (
                         <Text variant="label" tone="ink2">
                           {t('routines.folders.empty')}
@@ -205,7 +222,7 @@ export default function TrainScreen() {
                 </View>
               );
             })}
-            {loose.map(card)}
+            {cards('loose', loose)}
           </View>
         ) : null}
 

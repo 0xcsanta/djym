@@ -24,6 +24,7 @@ export const fr = {
     addRoutineHint: 'Une séance à garder et à refaire.',
     routines: 'Tes routines',
     others: 'Tes autres routines',
+    more: 'Afficher plus',
     tools: 'Préparer',
     now: 'En cours',
   },
