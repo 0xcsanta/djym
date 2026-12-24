@@ -1,6 +1,8 @@
 // Génère dist/sw.js : le service worker qui met l'app en cache pour qu'elle s'ouvre sans réseau.
+// Il reste à la racine, alors que l'app est dans /app : le déplacer couperait les notifications déjà activées.
 module.exports = {
-  globDirectory: 'dist/',
+  globDirectory: 'dist/app/',
+  modifyURLPrefix: { '': '/app/' },
   globPatterns: ['**/*.{js,html,css,ttf,ico,json,png,svg,webp,woff2}'],
   // Les illustrations d'exercices (≈ 9 Mo) ne sont pas téléchargées d'avance :
   // chacune est gardée en cache la première fois qu'elle s'affiche (voir runtimeCaching).
@@ -9,17 +11,18 @@ module.exports = {
   // Le corps en 3D (≈ 0,3 Mo) : la première fois qu'on ouvre Progrès.
   globIgnores: ['exercise-media/**', 'pose/**', 'barcode/**', 'body3d/**'],
   swDest: 'dist/sw.js',
-  // L'app est une page unique : toute URL inconnue renvoie index.html.
-  navigateFallback: '/index.html',
-  navigateFallbackDenylist: [/^\/exercise-media\//, /^\/pose\//, /^\/barcode\//, /^\/body3d\//],
-  // notifications (rappel des compléments) : gérées dans public/push-sw.js
-  importScripts: ['push-sw.js'],
+  // L'app est une page unique : toute URL inconnue de /app renvoie index.html. La vitrine n'est pas concernée.
+  navigateFallback: '/app/index.html',
+  navigateFallbackAllowlist: [/^\/app(\/|$)/],
+  navigateFallbackDenylist: [/^\/app\/(exercise-media|pose|barcode|body3d)\//],
+  // push-sw.js : notifications (rappel des compléments) ; move-sw.js : suite du déménagement vers /app
+  importScripts: ['/app/push-sw.js', '/app/move-sw.js'],
   skipWaiting: true,
   clientsClaim: true,
   maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
   runtimeCaching: [
     {
-      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/pose/'),
+      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/app/pose/'),
       handler: 'CacheFirst',
       options: {
         cacheName: 'pose',
@@ -27,7 +30,7 @@ module.exports = {
       },
     },
     {
-      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/barcode/'),
+      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/app/barcode/'),
       handler: 'CacheFirst',
       options: {
         cacheName: 'barcode',
@@ -35,7 +38,7 @@ module.exports = {
       },
     },
     {
-      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/body3d/'),
+      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/app/body3d/'),
       handler: 'CacheFirst',
       options: {
         cacheName: 'body3d',
@@ -43,7 +46,7 @@ module.exports = {
       },
     },
     {
-      urlPattern: ({ url }) => url.pathname.startsWith('/exercise-media/'),
+      urlPattern: ({ url }) => url.pathname.startsWith('/app/exercise-media/'),
       // affichée tout de suite depuis le cache, puis mise à jour en arrière-plan : une image refaite garde le même nom
       handler: 'StaleWhileRevalidate',
       options: {

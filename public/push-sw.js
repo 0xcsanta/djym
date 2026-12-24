@@ -5,8 +5,8 @@
  */
 var WHAT = 'https://vwthcdkxqaqjgxjlbzyl.supabase.co/functions/v1/push-reminders';
 var TEXTS = {
-  supplements: { fr: 'Pense à tes compléments du jour.', en: 'Time for today’s supplements.', url: '/supplements' },
-  report: { fr: 'Ton bilan de la semaine est prêt.', en: 'Your weekly report is ready.', url: '/report?kind=week&offset=-1' },
+  supplements: { fr: 'Pense à tes compléments du jour.', en: 'Time for today’s supplements.', url: '/app/supplements' },
+  report: { fr: 'Ton bilan de la semaine est prêt.', en: 'Your weekly report is ready.', url: '/app/report?kind=week&offset=-1' },
 };
 
 /** Ce que la notification annonce. Sans réponse en 5 s, le rappel des compléments, le plus courant. */
@@ -48,8 +48,8 @@ self.addEventListener('push', function (event) {
         list.map(function (kind) {
           return self.registration.showNotification('djym', {
             body: TEXTS[kind][lang],
-            icon: '/icon-192.png',
-            badge: '/icon-192.png',
+            icon: '/app/icon-192.png',
+            badge: '/app/icon-192.png',
             tag: 'djym-' + kind,
             data: { url: TEXTS[kind].url },
           });
@@ -61,7 +61,7 @@ self.addEventListener('push', function (event) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var url = (event.notification.data && event.notification.data.url) || '/';
+  var url = (event.notification.data && event.notification.data.url) || '/app/';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
       for (var i = 0; i < list.length; i++) {

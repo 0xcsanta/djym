@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { BASE_URL } from '@/constants/base-url';
 import { MaxContentWidth, PagePadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { isMissingFile, reloadIfMissing } from '@/lib/crash';
@@ -22,7 +23,7 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
   }, [error]);
 
   const again = () => {
-    if (Platform.OS === 'web') window.location.assign('/');
+    if (Platform.OS === 'web') window.location.assign(`${BASE_URL}/`);
     else void retry();
   };
 

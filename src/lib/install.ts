@@ -4,7 +4,7 @@
  * depuis Qwant, non : tout est décalé vers le bas et la barre d'onglets est coupée. L'app installée
  * ne peut pas savoir d'où elle vient, alors on envoie vers Safari avant.
  */
-const SITE = 'djym.app';
+const SITE = 'djym.app/app/';
 
 /** Autres navigateurs et pages ouvertes dans une app, même quand ils se présentent aussi comme Safari. */
 const OTHERS =
@@ -28,5 +28,5 @@ export function shouldOpenSafari(): boolean {
 /** Copie le lien, puis ouvre Safari. Cette adresse n'est pas documentée par Apple : si rien ne s'ouvre, il reste le lien copié. */
 export function openInSafari() {
   void navigator.clipboard?.writeText(`https://${SITE}`).catch(() => {});
-  window.location.href = `x-safari-https://${SITE}/`;
+  window.location.href = `x-safari-https://${SITE}`;
 }

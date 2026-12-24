@@ -43,6 +43,7 @@ Docs: https://docs.expo.dev/eas/index.md
 ## djym specifics
 
 - Primary target is a **PWA** (`web.output: "single"`, `public/index.html`, `public/manifest.json`, Workbox service worker via `npm run build:web`). Keep every feature working on web; native iOS/Android come later.
+- `djym.app` is the static landing page (`site/`), the PWA lives at `djym.app/app` (`experiments.baseUrl`). Prefix hand-written file URLs with `BASE_URL` (`src/constants/base-url.ts`). `sw.js` stays at the root on purpose: moving it would drop existing push subscriptions.
 - All user-facing strings go through i18next (`src/i18n/locales/fr.ts` is the source of truth, `en.ts` must match its type).
 - Supabase client lives in `src/lib/supabase.ts`; only the publishable key is used client-side. Every table must have RLS.
 - Workouts in progress must survive having no network (gym connectivity is bad).

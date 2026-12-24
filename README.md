@@ -27,7 +27,7 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 | Commande | Rôle |
 |---|---|
 | `npm run web` | Lance l'app dans le navigateur |
-| `npm run build:web` | Construit la PWA dans `dist/` (avec le service worker hors ligne) |
+| `npm run build:web` | Construit tout le site dans `dist/` : la vitrine, et la PWA dans `dist/app/` (avec le service worker hors ligne) |
 | `npm run pose` | Prépare le détecteur de posture dans `public/pose/` (inclus dans `build:web`) |
 | `npm run typecheck` | Vérifie les types TypeScript |
 | `npm run lint` | Lint |
@@ -40,6 +40,7 @@ src/components/   composants réutilisables
 src/i18n/         traductions fr / en
 src/lib/          client Supabase, utilitaires
 public/           manifest PWA, icônes, index.html
+site/             vitrine de djym.app (HTML, CSS et JS simples) ; l'app est sur djym.app/app
 supabase/         migrations SQL (schéma, sécurité, exercices, aliments) et fonctions serveur
 ```
 

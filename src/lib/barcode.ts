@@ -8,9 +8,10 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
+import { BASE_URL } from '@/constants/base-url';
 import { isBarcode } from '@/lib/nutrition';
 
-const BASE = '/barcode/3.1.9/';
+const BASE = `${BASE_URL}/barcode/3.1.9/`;
 
 type Reader = {
   prepareZXingModule: (o: { overrides: { locateFile: (path: string, prefix: string) => string }; fireImmediately: true }) => Promise<unknown>;

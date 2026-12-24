@@ -4,6 +4,7 @@
  * millièmes), faces de base (écarts), puis pour chaque point : distance au bord du muscle, distance au muscle
  * voisin, distance au bord du vêtement, et numéro de la zone. Produit par tools/body3d/build.py.
  */
+import { BASE_URL } from '@/constants/base-url';
 import { ZONES } from '@/lib/zones';
 
 /** Même ordre que ZONES dans tools/body3d/muscles.py : ne pas changer sans refaire les fichiers. */
@@ -34,7 +35,7 @@ async function unzip(res: Response): Promise<ArrayBuffer> {
 }
 
 export async function loadBodyMesh(female: boolean): Promise<BodyMesh> {
-  const res = await fetch(`/body3d/1/body-${female ? 'f' : 'm'}.bin`);
+  const res = await fetch(`${BASE_URL}/body3d/1/body-${female ? 'f' : 'm'}.bin`);
   if (!res.ok) throw new Error(`body3d ${res.status}`);
   const buf = await unzip(res);
   const [base, faces] = new Uint32Array(buf, 0, 2);

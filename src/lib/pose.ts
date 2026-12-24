@@ -8,9 +8,10 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
+import { BASE_URL } from '@/constants/base-url';
 import { measurePose, personBox, type Box, type Landmark, type PoseError, type PoseMeasure, type Shot } from '@/lib/morpho-measure';
 
-const BASE = '/pose/0.10.21/';
+const BASE = `${BASE_URL}/pose/0.10.21/`;
 
 export type Detector = { detect: (image: HTMLCanvasElement) => { landmarks: Landmark[][] }; close: () => void };
 type DetectorCtor = {

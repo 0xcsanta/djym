@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { BASE_URL } from '@/constants/base-url';
 import { ART_PAIR, ART_STILL } from '@/lib/exercise-art';
 import { supabase } from '@/lib/supabase';
 
@@ -116,7 +117,7 @@ export function normalize(text: string): string {
 }
 
 /** Les illustrations sont servies par le site (public/exercise-media). Sur mobile, depuis djym.app. */
-const MEDIA_BASE = Platform.OS === 'web' ? '/exercise-media/' : 'https://djym.app/exercise-media/';
+const MEDIA_BASE = Platform.OS === 'web' ? `${BASE_URL}/exercise-media/` : 'https://djym.app/app/exercise-media/';
 const MEDIA_PATH = /^everkinetic\/\d{4}-(relaxation|tension)\.svg$/;
 
 /** Images d'un exercice : celles de djym si elles existent, sinon le dessin d'Everkinetic. */

@@ -1,4 +1,4 @@
-# Met en ligne la PWA sur GitHub Pages (djym.app) à chaque push sur main.
+# Met en ligne la vitrine (djym.app) et la PWA (djym.app/app) sur GitHub Pages à chaque push sur main.
 # Seules les deux variables publiques EXPO_PUBLIC_* sont utilisées : elles finissent de toute façon
 # dans le code envoyé au navigateur. Aucune clé secrète ici.
 name: Deploy web

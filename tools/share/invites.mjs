@@ -1,11 +1,11 @@
 // Crée une page d'invitation par phrase de src/constants/invites.json : dist/i/fr-1.html, fr-2.html…
-// C'est l'app elle-même, avec un autre titre d'aperçu ; public/boot.js remet ensuite l'adresse à « / ».
+// C'est l'app elle-même, avec un autre titre d'aperçu ; public/boot.js remet ensuite l'adresse à « /app/ ».
 // Lancé par npm run build:web, après la création du service worker (ces pages ne sont pas mises en cache).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const index = readFileSync(ROOT + 'dist/index.html', 'utf8');
+const index = readFileSync(ROOT + 'dist/app/index.html', 'utf8');
 const invites = JSON.parse(readFileSync(ROOT + 'src/constants/invites.json', 'utf8'));
 const LOCALES = { fr: ['fr_FR', 'en_US'], en: ['en_US', 'fr_FR'] };
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

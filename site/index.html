@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Même adresse que l’app, donc même mémoire de connexion : seuls les scripts d’ici et les statistiques sont autorisés. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://scripts.simpleanalyticscdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://queue.simpleanalyticscdn.com; connect-src 'self' https://queue.simpleanalyticscdn.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="start.js"></script>
+<title>djym, l’app de muscu gratuite</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Note tes séances, tes repas et tes progrès. Gratuit, sans pub et open source.">
+<meta name="theme-color" content="#D4FF3A">
+<!-- Aperçu quand on partage le lien. Si l’image change (tools/share/render.mjs), augmenter ?v= ici et dans public/index.html. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="djym">
+<meta property="og:url" content="https://djym.app/">
+<meta property="og:title" content="Tout est gratuit, sauf l’effort.">
+<meta property="og:description" content="Note tes séances, tes repas et tes progrès. Gratuit, sans pub et open source.">
+<meta property="og:image" content="https://djym.app/og.jpg?v=1">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Le mot djym au-dessus d’une barre chargée de disques jaune citron">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon-180.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="nav">
+  <a class="logo" href="#top" aria-label="djym, haut de page">djym</a>
+  <nav aria-label="Navigation principale">
+    <a class="nav-open" href="https://djym.app/app/">Ouvrir l’app</a>
+    <a class="btn small" href="#installer">Installer</a>
+  </nav>
+</header>
+
+<main id="contenu">
+<section class="hero" id="top">
+  <div class="hero-copy">
+    <h1>Tout est gratuit, sauf l’effort.</h1>
+    <p>Note tes séances, tes repas et tes progrès. Sans pub, sans abonnement.</p>
+    <div class="cta"><a class="btn" href="#installer">Installer</a></div>
+  </div>
+  <div class="lift">
+    <div class="barbell" aria-hidden="true"><picture class="bar-l"><source media="(max-width:720px)" srcset="assets/hero/m-l.webp"><img src="assets/hero/d-l.webp" alt=""></picture><picture class="bar-r"><source media="(max-width:720px)" srcset="assets/hero/m-r.webp"><img src="assets/hero/d-r.webp" alt=""></picture><picture class="bar-bar"><source media="(max-width:720px)" srcset="assets/hero/m-bar.webp"><img src="assets/hero/d-bar.webp" alt=""></picture></div>
+    <div class="phone"><div class="glass"><img src="assets/screens/01-seances.webp" width="786" height="1704" alt="Écran d’accueil de djym : prochaine séance, Jambes, 5 exercices"></div></div>
+  </div>
+</section>
+
+<section class="load" aria-label="Ce que fait djym">
+  <div class="pin">
+    <div class="stack" aria-hidden="true"><div class="plate p25" data-plate="0"><svg viewBox="0 0 400 400" fill="#fff"><defs><path id="arc25" d="M200 200m-178 0a178 178 0 1 1 356 0a178 178 0 1 1 -356 0"/></defs><g transform="rotate(0 200 200)"><text font-size="17"><textPath href="#arc25" startOffset="25%" text-anchor="middle">25 KG</textPath></text></g><g transform="rotate(60 200 200)"><text font-size="17"><textPath href="#arc25" startOffset="25%" text-anchor="middle">djym</textPath></text></g><g transform="rotate(120 200 200)"><text font-size="17"><textPath href="#arc25" startOffset="25%" text-anchor="middle">25 KG</textPath></text></g><g transform="rotate(180 200 200)"><text font-size="17"><textPath href="#arc25" startOffset="25%" text-anchor="middle">djym</textPath></text></g><g transform="rotate(240 200 200)"><text font-size="17"><textPath href="#arc25" startOffset="25%" text-anchor="middle">25 KG</textPath></text></g><g transform="rotate(300 200 200)"><text font-size="17"><textPath href="#arc25" startOffset="25%" text-anchor="middle">djym</textPath></text></g></svg></div><div class="plate p20" data-plate="1"><svg viewBox="0 0 400 400" fill="#fff"><defs><path id="arc20" d="M200 200m-176.5 0a176.5 176.5 0 1 1 353 0a176.5 176.5 0 1 1 -353 0"/></defs><g transform="rotate(0 200 200)"><text font-size="19.5"><textPath href="#arc20" startOffset="25%" text-anchor="middle">20 KG</textPath></text></g><g transform="rotate(60 200 200)"><text font-size="19.5"><textPath href="#arc20" startOffset="25%" text-anchor="middle">djym</textPath></text></g><g transform="rotate(120 200 200)"><text font-size="19.5"><textPath href="#arc20" startOffset="25%" text-anchor="middle">20 KG</textPath></text></g><g transform="rotate(180 200 200)"><text font-size="19.5"><textPath href="#arc20" startOffset="25%" text-anchor="middle">djym</textPath></text></g><g transform="rotate(240 200 200)"><text font-size="19.5"><textPath href="#arc20" startOffset="25%" text-anchor="middle">20 KG</textPath></text></g><g transform="rotate(300 200 200)"><text font-size="19.5"><textPath href="#arc20" startOffset="25%" text-anchor="middle">djym</textPath></text></g></svg></div><div class="plate p15" data-plate="2"><svg viewBox="0 0 400 400" fill="#080907"><defs><path id="arc15" d="M200 200m-174 0a174 174 0 1 1 348 0a174 174 0 1 1 -348 0"/></defs><g transform="rotate(0 200 200)"><text font-size="23"><textPath href="#arc15" startOffset="25%" text-anchor="middle">15 KG</textPath></text></g><g transform="rotate(60 200 200)"><text font-size="23"><textPath href="#arc15" startOffset="25%" text-anchor="middle">djym</textPath></text></g><g transform="rotate(120 200 200)"><text font-size="23"><textPath href="#arc15" startOffset="25%" text-anchor="middle">15 KG</textPath></text></g><g transform="rotate(180 200 200)"><text font-size="23"><textPath href="#arc15" startOffset="25%" text-anchor="middle">djym</textPath></text></g><g transform="rotate(240 200 200)"><text font-size="23"><textPath href="#arc15" startOffset="25%" text-anchor="middle">15 KG</textPath></text></g><g transform="rotate(300 200 200)"><text font-size="23"><textPath href="#arc15" startOffset="25%" text-anchor="middle">djym</textPath></text></g></svg></div><div class="plate p10" data-plate="3"><svg viewBox="0 0 400 400" fill="#fff"><defs><path id="arc10" d="M200 200m-171 0a171 171 0 1 1 342 0a171 171 0 1 1 -342 0"/></defs><g transform="rotate(0 200 200)"><text font-size="28"><textPath href="#arc10" startOffset="25%" text-anchor="middle">10 KG</textPath></text></g><g transform="rotate(60 200 200)"><text font-size="28"><textPath href="#arc10" startOffset="25%" text-anchor="middle">djym</textPath></text></g><g transform="rotate(120 200 200)"><text font-size="28"><textPath href="#arc10" startOffset="25%" text-anchor="middle">10 KG</textPath></text></g><g transform="rotate(180 200 200)"><text font-size="28"><textPath href="#arc10" startOffset="25%" text-anchor="middle">djym</textPath></text></g><g transform="rotate(240 200 200)"><text font-size="28"><textPath href="#arc10" startOffset="25%" text-anchor="middle">10 KG</textPath></text></g><g transform="rotate(300 200 200)"><text font-size="28"><textPath href="#arc10" startOffset="25%" text-anchor="middle">djym</textPath></text></g></svg></div></div>
+    <div class="stage-phone"><div class="phone"><div class="glass"><img class="shot on" data-shot="0" src="assets/screens/02-seance-en-cours.webp" width="786" height="1704" alt="Écran d’une séance : squat à 115 kg, disques à charger et minuteur de repos"><img class="shot" data-shot="1" src="assets/screens/03-progres.webp" width="786" height="1704" alt="Écran Progrès : corps en 3D avec les pectoraux et les biceps en rouge"><img class="shot" data-shot="2" src="assets/screens/06-nutrition.webp" width="786" height="1704" alt="Écran Nutrition : 1 137 kcal restantes, petit-déjeuner et déjeuner"><img class="shot" data-shot="3" src="assets/screens/05-exercice.webp" width="786" height="1704" alt="Écran d’un exercice : records et courbe de progression au développé couché"></div></div></div>
+    <div class="words"><article class="step on" data-step="0"><h2>Ta série est déjà remplie.</h2><p>djym reprend tes charges de la dernière fois, te montre les disques à mettre et lance ton repos dès que tu valides.</p></article><article class="step" data-step="1"><h2>Vois ce qui a vraiment bossé.</h2><p>Un corps en 3D que tu fais tourner : plus un muscle a travaillé cette semaine, plus il devient rouge.</p></article><article class="step" data-step="2"><h2>Compte tes repas sans calculette.</h2><p>Tape un aliment, scanne un code-barres, ou prends ton assiette en photo : une IA estime les grammes, tu corriges si besoin.</p></article><article class="step" data-step="3"><h2>Regarde tes charges monter.</h2><p>Tes records, ta courbe sur chaque exercice et un rapport chaque semaine. Même quand tu as l’impression de stagner.</p></article></div>
+    <div class="tally" aria-hidden="true"><div class="mini"><i></i><b class="m25"></b><b class="m20"></b><b class="m15"></b><b class="m10"></b></div><span><output>20</output> kg sur la barre</span></div>
+  </div>
+</section>
+
+<section class="moves">
+  <div class="wrap"><h2>739 exercices.<br>Oui, il y a aussi un leg day.</h2>
+  <p>Les plus courants te montrent le geste en 3D, avec les muscles qui travaillent en rouge.</p></div>
+  <div class="reel" tabindex="0" role="region" aria-label="Exemples d’exercices, défile sur le côté"><figure style="--t:2.6s"><div><img loading="lazy" src="assets/moves/barbell_squat-start.webp" width="480" height="480" alt=""><img loading="lazy" src="assets/moves/barbell_squat-end.webp" width="480" height="480" alt=""></div><figcaption>Squat</figcaption></figure><figure style="--t:3.4s"><div><img loading="lazy" src="assets/moves/pullups-start.webp" width="480" height="480" alt=""><img loading="lazy" src="assets/moves/pullups-end.webp" width="480" height="480" alt=""></div><figcaption>Tractions</figcaption></figure><figure style="--t:2.9s"><div><img loading="lazy" src="assets/moves/barbell_bench_press-start.webp" width="480" height="480" alt=""><img loading="lazy" src="assets/moves/barbell_bench_press-end.webp" width="480" height="480" alt=""></div><figcaption>Développé couché</figcaption></figure><figure style="--t:3.8s"><div><img loading="lazy" src="assets/moves/barbell_deadlift-start.webp" width="480" height="480" alt=""><img loading="lazy" src="assets/moves/barbell_deadlift-end.webp" width="480" height="480" alt=""></div><figcaption>Soulevé de terre</figcaption></figure><figure style="--t:2.4s"><div><img loading="lazy" src="assets/moves/side_lateral_raise-start.webp" width="480" height="480" alt=""><img loading="lazy" src="assets/moves/side_lateral_raise-end.webp" width="480" height="480" alt=""></div><figcaption>Élévations latérales</figcaption></figure><figure style="--t:3.1s"><div><img loading="lazy" src="assets/moves/barbell_hip_thrust-start.webp" width="480" height="480" alt=""><img loading="lazy" src="assets/moves/barbell_hip_thrust-end.webp" width="480" height="480" alt=""></div><figcaption>Hip thrust</figcaption></figure><figure style="--t:2.2s"><div><img loading="lazy" src="assets/moves/barbell_curl-start.webp" width="480" height="480" alt=""><img loading="lazy" src="assets/moves/barbell_curl-end.webp" width="480" height="480" alt=""></div><figcaption>Curl à la barre</figcaption></figure><figure style="--t:2.7s"><div><img loading="lazy" src="assets/moves/seated_cable_rows-start.webp" width="480" height="480" alt=""><img loading="lazy" src="assets/moves/seated_cable_rows-end.webp" width="480" height="480" alt=""></div><figcaption>Rowing à la poulie</figcaption></figure><figure style="--t:3.3s"><div><img loading="lazy" src="assets/moves/arnold_dumbbell_press-start.webp" width="480" height="480" alt=""><img loading="lazy" src="assets/moves/arnold_dumbbell_press-end.webp" width="480" height="480" alt=""></div><figcaption>Développé Arnold</figcaption></figure><figure style="--t:3.6s"><div><img loading="lazy" src="assets/moves/dumbbell_lunges-start.webp" width="480" height="480" alt=""><img loading="lazy" src="assets/moves/dumbbell_lunges-end.webp" width="480" height="480" alt=""></div><figcaption>Fentes</figcaption></figure></div>
+</section>
+
+<section class="price">
+  <div class="price-copy"><h2>Garde ton argent pour la whey.</h2>
+  <p>djym est un projet perso, pas une boîte qui cherche à te vendre un forfait. Il n’y a pas de version payante cachée derrière.</p>
+  <p>Le code est public, tu peux aller vérifier. Et tes données restent à toi : tu les exportes ou tu les supprimes depuis l’app.</p>
+  <a class="link" href="https://github.com/0xcsanta/djym">Voir le code sur GitHub</a></div>
+  <div class="receipt"><div class="paper">
+    <p class="r-logo">djym</p><p class="r-sub">Ticket de caisse</p>
+    <dl><div><dt>Séances et routines</dt><dd>0,00 €</dd></div><div><dt>739 exercices</dt><dd>0,00 €</dd></div><div><dt>Programmes tout faits</dt><dd>0,00 €</dd></div><div><dt>Suivi des repas</dt><dd>0,00 €</dd></div><div><dt>Rapport de la semaine</dt><dd>0,00 €</dd></div><div><dt>Import depuis Hevy</dt><dd>0,00 €</dd></div><div><dt>Abonnement</dt><dd>0,00 €</dd></div><div><dt>Pub</dt><dd>aucune</dd></div><div class="total"><dt>Total</dt><dd>0,00 €</dd></div></dl>
+    <p class="r-foot">Effort non compris.</p>
+  </div></div>
+</section>
+
+<section class="install" id="installer">
+  <div class="install-head"><h2>Installe djym depuis ton navigateur.</h2>
+  <p>Ton navigateur peut transformer djym en vraie app : une icône sur l’écran d’accueil, tout l’écran pour elle, et ta séance qui continue même sans réseau.</p></div>
+  <div class="tabs" role="tablist" aria-label="Ton appareil"><button type="button" role="tab" id="tab-ios" aria-controls="panel" aria-selected="true" tabindex="0" data-os="ios">iPhone</button><button type="button" role="tab" id="tab-android" aria-controls="panel" aria-selected="false" tabindex="-1" data-os="android">Android</button><button type="button" role="tab" id="tab-desktop" aria-controls="panel" aria-selected="false" tabindex="-1" data-os="desktop">Ordinateur</button></div>
+  <div class="guide" id="panel" role="tabpanel" aria-labelledby="tab-ios" data-os="ios" data-step="0">
+    <div class="how">
+      <ol class="steps ios">
+        <li><button type="button"><span class="txt"><strong>Ouvre djym.app/app dans Safari</strong><span>Pas dans le navigateur d’Instagram ou de TikTok : là, ça ne marche pas.</span></span></button></li>
+        <li><button type="button"><span class="txt"><strong>Touche le menu de la page, puis « Partager »</strong><span>Il est à gauche de l’adresse <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg>. Sur certains iPhone, le bouton Partager <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 6.5 12 3l4 3.5M8 10H6v11h12V10h-2"/></svg> est déjà visible.</span></span></button></li>
+        <li><button type="button"><span class="txt"><strong>Choisis « Sur l’écran d’accueil »</strong><span>Fais défiler la liste. S’il n’y est pas : tout en bas, « Modifier les actions ».</span></span></button></li>
+        <li><button type="button"><span class="txt"><strong>Laisse « Ouvrir comme app web » activé et touche « Ajouter »</strong></span></button></li>
+        <li><button type="button"><span class="txt"><strong>Ouvre djym depuis son icône</strong><span>Connecte-toi et charge ta première barre.</span></span></button></li>
+      </ol>
+      <ol class="steps android">
+        <li><button type="button"><span class="txt"><strong>Ouvre djym.app/app dans Chrome</strong></span></button></li>
+        <li><button type="button"><span class="txt"><strong>Touche les trois points, puis « Installer et créer un raccourci »</strong><span>Ils sont à droite de l’adresse <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>.</span></span></button></li>
+        <li><button type="button"><span class="txt"><strong>Touche « Installer »</strong><span>Puis suis ce qui s’affiche à l’écran.</span></span></button></li>
+        <li><button type="button"><span class="txt"><strong>Ouvre djym depuis son icône</strong><span>Connecte-toi et charge ta première barre.</span></span></button></li>
+      </ol>
+      <div class="desk"><h3>djym se passe à la salle, donc sur ton téléphone.</h3><p>Scanne ce code avec l’appareil photo : cette page s’ouvre sur ton téléphone, avec les étapes pour lui.</p><p>Tu veux juste regarder ? L’app marche aussi dans le navigateur de ton ordinateur.</p></div>
+      <div class="go"><a class="btn" href="https://djym.app/app/">Ouvrir djym</a><button type="button" class="copy">Copier l’adresse</button></div>
+    </div>
+    <div class="demo">
+      <div class="qr"><img src="assets/qr.svg" width="260" height="260" alt="Code QR vers djym.app"></div>
+      <div class="sim" aria-hidden="true"><div class="phone"><div class="glass">
+        <img class="s-page" src="assets/screens/01-seances.webp" alt="">
+        <div class="s-chrome"><span>djym.app/app</span><em><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></em></div>
+        <div class="s-bar"><span><em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg></em>djym.app/app<s></s></span></div>
+        <div class="s-pop"><p class="hit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 6.5 12 3l4 3.5M8 10H6v11h12V10h-2"/></svg>Partager</p><p><i class="sk" style="width:70%"></i></p><p><i class="sk" style="width:52%"></i></p><p><i class="sk" style="width:62%"></i></p></div>
+        <div class="s-cpop"><p><i class="sk" style="width:60%"></i></p><p><i class="sk" style="width:44%"></i></p><p class="hit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 7v7M9 11.5l3 3 3-3"/></svg>Installer et créer un raccourci</p><p><i class="sk" style="width:56%"></i></p></div>
+        <div class="s-sheet"><header><img src="assets/icon-180.png" alt=""><div><b>djym</b><small>djym.app</small></div></header><p><i class="sk" style="width:38%"></i></p><p><i class="sk" style="width:54%"></i></p><p><i class="sk" style="width:46%"></i></p><p class="hit">Sur l’écran d’accueil<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg></p><p><i class="sk" style="width:42%"></i></p></div>
+        <div class="s-add"><header><b>Sur l’écran d’accueil</b><strong class="hit">Ajouter</strong></header><div class="row"><img src="assets/icon-180.png" alt=""><b>djym</b></div><div class="row tog"><span>Ouvrir comme app web</span><i></i></div></div>
+        <div class="s-cadd"><div class="row"><img src="assets/icon-180.png" alt=""><div><b>djym</b><small>djym.app</small></div></div><strong class="hit">Installer</strong></div>
+        <div class="s-home"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><div class="app"><img src="assets/icon-180.png" alt=""><small>djym</small></div></div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="faq">
+  <h2>Avant que tu demandes</h2>
+  <div>
+    <details><summary>C’est une vraie app ou un site ?</summary><p>Les deux. C’est une « app web » : un site que ton téléphone range comme une app. Rien à télécharger depuis un magasin, et les mises à jour arrivent toutes seules.</p></details>
+    <details><summary>J’ai déjà tout mon historique dans Hevy.</summary><p>Exporte-le depuis Hevy, puis importe le fichier dans djym. Tes séances arrivent et tes routines sont recréées d’après tes dernières séances.</p></details>
+    <details><summary>Je change de téléphone, je perds tout ?</summary><p>Non. Tes séances sont liées à ton compte : reconnecte-toi et elles sont là. L’analyse de ta morphologie, elle, reste volontairement sur l’appareil.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <h2>La barre est chargée.<br>À toi.</h2>
+  <div class="cta"><a class="btn" href="#installer">Installer</a></div>
+  <div class="foot-bar" aria-hidden="true"><picture class="bar-l"><source media="(max-width:720px)" srcset="assets/hero/fm-l.webp"><img src="assets/hero/fd-l.webp" alt=""></picture><picture class="bar-r"><source media="(max-width:720px)" srcset="assets/hero/fm-r.webp"><img src="assets/hero/fd-r.webp" alt=""></picture><picture class="bar-bar"><source media="(max-width:720px)" srcset="assets/hero/fm-bar.webp"><img src="assets/hero/fd-bar.webp" alt=""></picture></div>
+  <div class="foot-links"><a href="https://djym.app/app/privacy">Confidentialité</a><a href="https://djym.app/app/terms">Conditions</a><a href="https://djym.app/app/legal">Mentions légales</a><a href="https://github.com/0xcsanta/djym">GitHub</a><a href="mailto:contact@djym.app">contact@djym.app</a></div>
+</footer>
+<video class="film" playsinline muted loop preload="none" width="1080" height="1440" tabindex="-1" aria-hidden="true"></video>
+<script src="site.js"></script>
+</body>
+</html>
