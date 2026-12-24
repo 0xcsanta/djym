@@ -37,16 +37,37 @@ export async function hasAdminSession() {
   return !!data.session;
 }
 
-/** Inscriptions par semaine, de la plus ancienne à celle en cours. */
-export type Signups = { total: number; weeks: { week: string; signups: number }[] };
+export type Period = 'week' | 'month' | 'total';
+export type Metric = 'signups' | 'active' | 'workouts' | 'clicks' | 'ai';
+export type Numbers = Record<Metric, number>;
+/** Un jour ou un mois du graphique ; start est un jour, « 2026-12-24 ». */
+export type Point = Numbers & { start: string };
+export type Share = { key: string | null; count: number };
 
-export type AdminStats = { invites: InviteStat[]; signups: Signups };
+/** Réponse de admin_dashboard : des totaux, jamais un nom ni un email. */
+export type Dashboard = {
+  accounts: number;
+  windows: Record<Period, { now: Numbers; before: Numbers | null; weekdays: number[] }>;
+  days: Point[];
+  months: Point[];
+  funnel: { accounts: number; onboarded: number; first: number; third: number };
+  recent: { kind: 'signup' | 'onboarded' | 'first' | 'feedback'; at: string }[];
+  feedback: {
+    average: number | null;
+    /** nombre d'avis à 1, 2, 3, 4 et 5 étoiles */
+    ratings: number[];
+    messages: { rating: number | null; message: string | null; workouts: number; at: string }[];
+  };
+  people: Partial<Record<'provider' | 'language' | 'equipment' | 'experience', Share[]>>;
+};
+
+export type AdminStats = Dashboard & { invites: InviteStat[]; loadedAt: number };
 
 export async function fetchAdminStats(): Promise<AdminStats | 'forbidden' | 'error'> {
-  const [invites, signups] = await Promise.all([adminClient().rpc('admin_invite_stats'), adminClient().rpc('admin_signups')]);
-  const error = invites.error ?? signups.error;
+  const [invites, dashboard] = await Promise.all([adminClient().rpc('admin_invite_stats'), adminClient().rpc('admin_dashboard')]);
+  const error = invites.error ?? dashboard.error;
   if (error) return error.code === '42501' ? 'forbidden' : 'error';
-  return { invites: invites.data as InviteStat[], signups: signups.data as Signups };
+  return { ...(dashboard.data as Dashboard), invites: invites.data as InviteStat[], loadedAt: Date.now() };
 }
 
 export const adminSignOut = () => adminClient().auth.signOut({ scope: 'local' });
