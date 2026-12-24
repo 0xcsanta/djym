@@ -34,6 +34,7 @@ export async function fetchMeasurements(): Promise<Measurement[] | null> {
       .select(COLUMNS)
       .order('measured_on', { ascending: false })
       .order('created_at', { ascending: false })
+      .order('id')
       .range(from, from + 999);
     if (error || !data) return null;
     all.push(...(data as Measurement[]).map(normalize));

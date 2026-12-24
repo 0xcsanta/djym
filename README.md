@@ -31,6 +31,7 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 | `npm run pose` | Prépare le détecteur de posture dans `public/pose/` (inclus dans `build:web`) |
 | `npm run typecheck` | Vérifie les types TypeScript |
 | `npm run lint` | Lint |
+| `npm test` | Tests automatiques (calculs, séance, import), lancés aussi avant chaque `build:web` |
 
 ## Structure
 ```

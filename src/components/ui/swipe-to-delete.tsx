@@ -91,8 +91,14 @@ export function SwipeToDelete({ kind, name, onDelete, disabled, radius = 0, styl
     ignoreClicks(true);
     setLive(true);
   };
-  // ligne partie de l'écran : elle ne doit plus être refermée par la suivante
-  useEffect(() => () => release(me), [me]);
+  // ligne partie de l'écran : elle ne doit plus être refermée par la suivante, ni bloquer les clics si elle disparaît en plein glissé
+  useEffect(
+    () => () => {
+      release(me);
+      ignoreClicks(false);
+    },
+    [me],
+  );
 
   const run = async () => {
     setBusy(true);

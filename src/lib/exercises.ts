@@ -41,32 +41,40 @@ type LibraryState = {
   load: (force?: boolean) => Promise<void>;
 };
 
+/** chargement en cours : ceux qui en ont besoin attendent le même */
+let loading: Promise<void> | null = null;
+
 export const useExerciseLibrary = create<LibraryState>()(
   persist(
     (set, get) => ({
       exercises: [],
       loadedAt: null,
       status: 'idle',
-      load: async (force = false) => {
-        const { loadedAt, status, exercises } = get();
-        if (status === 'loading') return;
-        if (!force && exercises.length && loadedAt && Date.now() - loadedAt < MAX_AGE_MS) return;
-        set({ status: 'loading' });
-        const all: LibraryExercise[] = [];
-        for (let from = 0; ; from += PAGE) {
-          const { data, error } = await supabase
-            .from('exercises')
-            .select('id, slug, name_fr, name_en, primary_muscle, secondary_muscles, equipment, tracking, owner_id, media_paths')
-            .order('id')
-            .range(from, from + PAGE - 1);
-          if (error) {
-            set({ status: 'error' });
-            return;
+      load: (force = false) => {
+        const { loadedAt, exercises } = get();
+        if (loading) return loading;
+        if (!force && exercises.length && loadedAt && Date.now() - loadedAt < MAX_AGE_MS) return Promise.resolve();
+        loading = (async () => {
+          set({ status: 'loading' });
+          const all: LibraryExercise[] = [];
+          for (let from = 0; ; from += PAGE) {
+            const { data, error } = await supabase
+              .from('exercises')
+              .select('id, slug, name_fr, name_en, primary_muscle, secondary_muscles, equipment, tracking, owner_id, media_paths')
+              .order('id')
+              .range(from, from + PAGE - 1);
+            if (error) {
+              set({ status: 'error' });
+              return;
+            }
+            all.push(...(data as LibraryExercise[]));
+            if (data.length < PAGE) break;
           }
-          all.push(...(data as LibraryExercise[]));
-          if (data.length < PAGE) break;
-        }
-        set({ exercises: all, loadedAt: Date.now(), status: 'idle' });
+          set({ exercises: all, loadedAt: Date.now(), status: 'idle' });
+        })().finally(() => {
+          loading = null;
+        });
+        return loading;
       },
     }),
     {
@@ -78,6 +86,25 @@ export const useExerciseLibrary = create<LibraryState>()(
     },
   ),
 );
+
+/** exercices introuvables même après un rechargement : on ne les redemande pas à chaque écran */
+const notFound = new Set<string>();
+
+/**
+ * S'assure de connaître ces exercices. La bibliothèque est gardée 7 jours : un exercice perso créé sur un autre
+ * appareil n'y est pas encore, et sans lui une routine perdrait une ligne. Recharge seulement s'il en manque.
+ */
+export async function ensureExercises(ids: Iterable<string>): Promise<void> {
+  const wanted = [...new Set(ids)];
+  const missing = () => {
+    const known = new Set(useExerciseLibrary.getState().exercises.map((e) => e.id));
+    return wanted.filter((id) => !known.has(id) && !notFound.has(id));
+  };
+  if (loading) await loading;
+  if (!missing().length) return;
+  await useExerciseLibrary.getState().load(true);
+  if (useExerciseLibrary.getState().status === 'idle') for (const id of missing()) notFound.add(id);
+}
 
 export function exerciseName(ex: { name_fr: string; name_en: string }, lang: string): string {
   return lang.startsWith('fr') ? ex.name_fr : ex.name_en;

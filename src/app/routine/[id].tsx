@@ -16,8 +16,8 @@ import { PagePadding, Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
-import { useExerciseLibrary, type LibraryExercise } from '@/lib/exercises';
-import { MAX_ROUTINE_EXERCISES, MAX_ROUTINES, routineSetValues, useRoutines, valuesToRoutineSet, type Routine } from '@/lib/routines';
+import { ensureExercises, useExerciseLibrary, type LibraryExercise } from '@/lib/exercises';
+import { guessTracking, MAX_ROUTINE_EXERCISES, MAX_ROUTINES, routineSetValues, useRoutines, valuesToRoutineSet, type Routine } from '@/lib/routines';
 import { linkWithNext, normalizeSupersets, supersetInfo, unlinkSuperset } from '@/lib/superset';
 import type { Partner } from '@/lib/techniques';
 import { useWorkout } from '@/lib/workout-store';
@@ -52,15 +52,26 @@ export default function RoutineEditorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === 'new';
   const routine = useRoutines((s) => (isNew ? undefined : s.routines.find((r) => r.id === id)));
-  const library = useExerciseLibrary((s) => s.exercises);
+  const known = useExerciseLibrary((s) => !!routine?.exercises.every((ex) => s.exercises.some((e) => e.id === ex.exerciseId)));
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     void useExerciseLibrary.getState().load();
   }, []);
 
+  // un exercice perso créé sur un autre appareil manque peut-être à la bibliothèque gardée ici
+  useEffect(() => {
+    if (!routine || known) return;
+    let alive = true;
+    void ensureExercises(routine.exercises.map((ex) => ex.exerciseId)).then(() => alive && setChecked(true));
+    return () => {
+      alive = false;
+    };
+  }, [routine, known]);
+
   if (!isNew && !routine) return <NotFound />;
   // la bibliothèque donne le type de suivi de chaque exercice : on l'attend pour une routine existante
-  if (!isNew && !library.length) return <Loading />;
+  if (!isNew && !known && !checked) return <Loading />;
   return <Editor key={id} routine={routine} />;
 }
 
@@ -70,7 +81,9 @@ function Editor({ routine }: { routine?: Routine }) {
   const userId = useAuth().session?.user.id;
   const library = useExerciseLibrary((s) => s.exercises);
   const byId = useMemo(() => new Map(library.map((e) => [e.id, e])), [library]);
-  const trackingOf = (exerciseId: string) => byId.get(exerciseId)?.tracking ?? 'weight_reps';
+  const trackingOf = (exerciseId: string) =>
+    byId.get(exerciseId)?.tracking ??
+    guessTracking(routine?.exercises.filter((ex) => ex.exerciseId === exerciseId).flatMap((ex) => ex.sets) ?? []);
 
   const [initial] = useState<Draft>(() =>
     routine ? toDraft(routine, trackingOf) : { id: randomUUID(), name: '', notes: '', exercises: [] },

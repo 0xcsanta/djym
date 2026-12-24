@@ -41,10 +41,13 @@
   },
   "devDependencies": {
     "@mediapipe/tasks-vision": "0.10.21",
+    "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "@types/three": "^0.188.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.18",
     "typescript": "~6.0.3",
     "workbox-cli": "^7.4.1",
     "zxing-wasm": "3.1.9"
@@ -56,11 +59,23 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
+    "test": "TZ=Europe/Paris jest",
     "pose": "node tools/pose-assets.mjs",
     "barcode": "node tools/barcode-assets.mjs",
+    "prebuild:web": "npm test",
     "build:web": "npm run pose && npm run barcode && expo export -p web && workbox generateSW workbox-config.js && node tools/share/invites.mjs && cp dist/index.html dist/404.html && touch dist/.nojekyll"
   },
   "private": true,
   "description": "Open source workout tracker — log sets, routines, progress charts and weekly reports.",
-  "license": "MIT"
+  "license": "MIT",
+  "jest": {
+    "preset": "jest-expo/web",
+    "testMatch": [
+      "<rootDir>/tests/**/*.test.ts"
+    ],
+    "moduleNameMapper": {
+      "^@/assets/(.*)$": "<rootDir>/assets/$1",
+      "^@/(.*)$": "<rootDir>/src/$1"
+    }
+  }
 }

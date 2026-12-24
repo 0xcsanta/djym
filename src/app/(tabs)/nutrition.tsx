@@ -20,14 +20,15 @@ import { TextField } from '@/components/ui/text-field';
 import { Tile, Tiles } from '@/components/ui/tiles';
 import { Fonts, MacroColors, PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useToday } from '@/hooks/use-today';
 import { ageFrom, useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
+import { shiftDay } from '@/lib/day';
 import { dayName } from '@/lib/meal-plan';
 import {
   fetchAiRemaining,
   kcalStatus,
-  localDay,
   MEALS,
   sum,
   targets,
@@ -41,11 +42,8 @@ import {
 import { parseNum } from '@/lib/parse-num';
 import { formatNumber } from '@/lib/workout-math';
 
-const DAY_MS = 24 * 3600 * 1000;
 /** On peut remonter 7 jours en arrière (comme la base l'accepte pour les compléments). */
 const MAX_BACK = 7;
-
-const dayFromOffset = (offset: number) => localDay(new Date(Date.now() - offset * DAY_MS));
 
 /** Journal alimentaire du jour : objectif, macros, repas, ajout par recherche, code-barres ou photo (IA). */
 export default function NutritionScreen() {
@@ -58,7 +56,7 @@ export default function NutritionScreen() {
   const goal = useNutrition((s) => s.goal);
   const own = useOwnTargets();
   const [offset, setOffset] = useState(0);
-  const [day, setDay] = useState(() => localDay());
+  const day = shiftDay(useToday(), -offset);
   const entries = useDayEntries(userId, day);
   const [weight, setWeight] = useState<number | null>(null);
   const [aiRemaining, setAiRemaining] = useState<number | null>(null);
@@ -81,10 +79,8 @@ export default function NutritionScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      // le jour change à minuit : on recalcule la date en revenant sur l'onglet
-      setDay(dayFromOffset(offset));
       void load();
-    }, [load, offset]),
+    }, [load]),
   );
 
   useEffect(() => {
@@ -99,11 +95,7 @@ export default function NutritionScreen() {
     setRefreshing(false);
   };
 
-  const goTo = (next: number) => {
-    const o = Math.min(MAX_BACK, Math.max(0, next));
-    setOffset(o);
-    setDay(dayFromOffset(o));
-  };
+  const goTo = (next: number) => setOffset(Math.min(MAX_BACK, Math.max(0, next)));
 
   const age = ageFrom(account?.birthYear ?? null);
   const input = {

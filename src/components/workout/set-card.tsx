@@ -101,7 +101,9 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
       <View style={styles.fields}>
         {fields.map((f: Field) => {
           const whole = f === 'reps' || f === 'seconds';
-          const empty = missing && !parseNumber(set.values[f]) && !previous[f];
+          // 0 kg est une vraie charge (poids du corps), 0 répétition n'en est pas une
+          const value = parseNumber(set.values[f]);
+          const empty = missing && (f === 'weight' ? value === null : !value) && !previous[f];
           return (
             <View key={f} style={[styles.field, { backgroundColor: theme.bg, borderColor: empty ? theme.danger : focused === f ? theme.primary : 'transparent' }]}>
               <NumberInput

@@ -498,8 +498,9 @@ export const useNutrition = create<State>()(
       setGrams: async (entry, grams) => {
         const p = per100Of(entry);
         if (!p || grams <= 0) return false;
-        const v = portion(p, Math.min(5000, grams));
-        const patch = { grams: r1(grams), kcal: clampNum(v.kcal, 10000), protein: clampNum(v.protein, 1000), carbs: clampNum(v.carbs, 1000), fat: clampNum(v.fat, 1000) };
+        const g = Math.min(5000, grams);
+        const v = portion(p, g);
+        const patch = { grams: r1(g), kcal: clampNum(v.kcal, 10000), protein: clampNum(v.protein, 1000), carbs: clampNum(v.carbs, 1000), fat: clampNum(v.fat, 1000) };
         const { error } = await supabase.from('meal_entries').update(patch).eq('id', entry.id);
         if (error) return false;
         set((st) => ({

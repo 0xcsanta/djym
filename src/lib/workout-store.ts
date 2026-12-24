@@ -72,6 +72,8 @@ export type ActiveWorkout = {
   routineId?: string;
   /** séries déplacées vers le point faible au lancement */
   weakChange?: WeakChange;
+  /** « Continuer » répondu quand la séance semblait oubliée */
+  keptAt?: string;
 };
 
 export type HistorySet = {
@@ -162,7 +164,10 @@ type WorkoutState = {
   adjustRest: (deltaSeconds: number) => void;
   skipRest: () => void;
   loadHistory: (exerciseIds: string[]) => Promise<void>;
-  finish: (name: string) => FinishResult;
+  /** `endedAt` : heure de fin réelle d'une séance oubliée ; maintenant si absent. */
+  finish: (name: string, endedAt?: string) => FinishResult;
+  /** La séance restée ouverte n'est pas finie. */
+  keepGoing: () => void;
   sync: (userId: string) => Promise<void>;
   clearFlash: () => void;
 };
@@ -286,7 +291,15 @@ function round(n: number, decimals: number) {
   return Math.round(n * f) / f;
 }
 
-function toPayload(w: ActiveWorkout, name: string, endedAt: string) {
+/**
+ * Limites de la base. Une valeur absurde (faute de frappe) ferait refuser toute la séance : on la ramène à la limite,
+ * elle reste corrigeable et le reste de la séance est enregistré.
+ */
+const LIMITS = { weightKg: 9999.99, reps: 1000, seconds: 86400, meters: 9999999.9, sets: 60, exercises: 60 };
+
+function toPayload(w: ActiveWorkout, name: string, now: string) {
+  // l'heure du téléphone a pu changer pendant la séance : la fin ne peut pas être avant le début
+  const endedAt = Date.parse(now) < Date.parse(w.startedAt) ? w.startedAt : now;
   const exercises = w.exercises
     .map((ex, i) => ({
       id: ex.id,
@@ -297,6 +310,7 @@ function toPayload(w: ActiveWorkout, name: string, endedAt: string) {
       notes: ex.notes.trim() || null,
       sets: ex.sets
         .filter((s) => s.done && isComplete(s.values, ex.tracking))
+        .slice(0, LIMITS.sets)
         .map((s) => {
           const n = (f: Field) => parseNumber(s.values[f]);
           const km = n('km');
@@ -304,20 +318,24 @@ function toPayload(w: ActiveWorkout, name: string, endedAt: string) {
           return {
             id: s.id,
             set_type: s.type,
-            weight_kg: ex.tracking === 'weight_reps' ? round(n('weight') ?? 0, 2) : null,
-            reps: ex.tracking === 'weight_reps' || ex.tracking === 'reps' ? Math.round(n('reps') ?? 0) : null,
+            weight_kg: ex.tracking === 'weight_reps' ? Math.min(LIMITS.weightKg, round(n('weight') ?? 0, 2)) : null,
+            reps:
+              ex.tracking === 'weight_reps' || ex.tracking === 'reps'
+                ? Math.min(LIMITS.reps, Math.max(1, Math.round(n('reps') ?? 0)))
+                : null,
             duration_seconds:
               ex.tracking === 'duration'
-                ? Math.round(n('seconds') ?? 0)
+                ? Math.min(LIMITS.seconds, Math.round(n('seconds') ?? 0))
                 : ex.tracking === 'distance_duration' && minutes !== null
-                  ? Math.round(minutes * 60)
+                  ? Math.min(LIMITS.seconds, Math.round(minutes * 60))
                   : null,
-            distance_m: ex.tracking === 'distance_duration' && km !== null ? round(km * 1000, 1) : null,
+            distance_m: ex.tracking === 'distance_duration' && km !== null ? Math.min(LIMITS.meters, round(km * 1000, 1)) : null,
             completed_at: s.completedAt ?? endedAt,
           };
         }),
     }))
-    .filter((ex) => ex.sets.length > 0);
+    .filter((ex) => ex.sets.length > 0)
+    .slice(0, LIMITS.exercises);
   return {
     id: w.id,
     routine_id: w.routineId ?? null,
@@ -339,10 +357,11 @@ function summarize(w: ActiveWorkout, name: string, endedAt: string): FinishedSum
     if (!done.length) continue;
     exercises += 1;
     exerciseIds.push(ex.exerciseId);
-    sets += done.length;
+    // l'échauffement ne compte pas, comme dans l'historique et les rapports
+    sets += done.filter((s) => s.type !== 'warmup').length;
     let best: number | null = null;
     for (const s of done) {
-      if (ex.tracking === 'weight_reps') volume += (parseNumber(s.values.weight) ?? 0) * (parseNumber(s.values.reps) ?? 0);
+      if (ex.tracking === 'weight_reps' && s.type !== 'warmup') volume += (parseNumber(s.values.weight) ?? 0) * (parseNumber(s.values.reps) ?? 0);
       const e = s.record ? setE1rm(s) : null;
       if (e !== null && (best === null || e > best)) best = e;
     }
@@ -366,7 +385,15 @@ function newExercise(ex: LibraryExercise, restSeconds: number, sets: WorkoutSet[
   };
 }
 
-let syncing = false;
+/** envoi en cours ; `again` : une séance a été terminée entre-temps, il faut refaire un tour */
+let syncing: Promise<void> | null = null;
+let again = false;
+
+/** Le serveur a lu la séance et la refuse. Tout le reste (réseau, connexion expirée, panne) se règle en réessayant. */
+const isRefusal = (status: number) => status >= 400 && status < 500 && ![401, 408, 429].includes(status);
+
+/** Taille maximale d'une demande à `exercise_history`. */
+const HISTORY_CHUNK = 100;
 
 // ---------------------------------------------------------------------------
 // Store
@@ -582,7 +609,13 @@ export const useWorkout = create<WorkoutState>()(
               i > at && !s.done && kindOf(s.type) === 'work' && kindOf(ex.sets[at].type) === 'work' && (s.values[field] || before) === before;
             return {
               ...ex,
-              sets: ex.sets.map((s, i) => (i === at || follows(s, i) ? { ...s, values: { ...s.values, [field]: next } } : s)),
+              sets: ex.sets.map((s, i) => {
+                if (i !== at && !follows(s, i)) return s;
+                const values = { ...s.values, [field]: next };
+                if (i !== at) return { ...s, values };
+                // série déjà faite qu'on corrige : plus validée tant qu'il manque un chiffre, de nouveau dès qu'il est là
+                return { ...s, values, done: !!s.completedAt && isComplete(values, ex.tracking) };
+              }),
             };
           }),
 
@@ -658,12 +691,15 @@ export const useWorkout = create<WorkoutState>()(
         skipRest: () => set({ rest: null }),
 
         loadHistory: async (exerciseIds) => {
-          const ids = [...new Set(exerciseIds)].slice(0, 100);
+          const ids = [...new Set(exerciseIds)];
           if (!ids.length) return;
-          const { data, error } = await supabase.rpc('exercise_history', { p_exercise_ids: ids });
-          if (error || !data) return; // hors ligne : on garde ce qu'on avait
+          const chunks = Array.from({ length: Math.ceil(ids.length / HISTORY_CHUNK) }, (_, i) =>
+            ids.slice(i * HISTORY_CHUNK, (i + 1) * HISTORY_CHUNK),
+          );
+          const results = await Promise.all(chunks.map((c) => supabase.rpc('exercise_history', { p_exercise_ids: c })));
+          if (results.some((r) => r.error || !r.data)) return; // hors ligne : on garde ce qu'on avait
           let next = { ...get().history };
-          for (const row of data as {
+          for (const row of results.flatMap((r) => r.data) as {
             exercise_id: string;
             last_sets: HistorySet[] | null;
             best_e1rm: number | null;
@@ -678,23 +714,29 @@ export const useWorkout = create<WorkoutState>()(
           // une séance pas encore envoyée est plus récente que ce que le serveur connaît
           for (const p of get().pending) next = afterWorkout(next, p.payload);
           const known = next;
+          const asked = new Set(ids);
           set((s) => ({
             history: known,
             active: s.active
               ? {
                   ...s.active,
+                  // un exercice ajouté pendant le chargement attend sa propre réponse
                   exercises: s.active.exercises.map((ex) =>
-                    withRecords({ ...withLastTime(ex, known[ex.exerciseId]), fresh: false }, known[ex.exerciseId]),
+                    asked.has(ex.exerciseId)
+                      ? withRecords({ ...withLastTime(ex, known[ex.exerciseId]), fresh: false }, known[ex.exerciseId])
+                      : ex,
                   ),
                 }
               : null,
           }));
         },
 
-        finish: (name) => {
+        keepGoing: () => set((s) => (s.active ? { active: { ...s.active, keptAt: new Date().toISOString() } } : {})),
+
+        finish: (name, endedAt) => {
           const { active } = get();
           if (!active) return { ok: false, reason: 'nothing' };
-          const payload = toPayload(active, name, new Date().toISOString());
+          const payload = toPayload(active, name, endedAt ?? new Date().toISOString());
           if (!payload.exercises.length) return { ok: false, reason: 'nothing' };
           // cycle : garde les séries d'avant la décharge pour reprendre ensuite au bon niveau
           const history = get().history;
@@ -721,28 +763,40 @@ export const useWorkout = create<WorkoutState>()(
           return { ok: true };
         },
 
-        sync: async (userId) => {
-          if (syncing) return;
-          syncing = true;
-          try {
+        sync: (userId) => {
+          if (syncing) {
+            again = true;
+            return syncing;
+          }
+          /** Un tour de file. Renvoie false s'il vaut mieux attendre (hors ligne, panne). */
+          const pass = async () => {
             for (const item of get().pending.filter((p) => p.userId === userId)) {
-              const { error } = await supabase.rpc('save_workout', { p: item.payload });
+              const { error, status } = await supabase.rpc('save_workout', { p: item.payload });
               if (error) {
                 set((s) => ({
-                  pending: s.pending.map((p) =>
-                    p.payload.id === item.payload.id ? { ...p, lastError: error.message } : p,
-                  ),
+                  pending: s.pending.map((p) => (p.payload.id === item.payload.id ? { ...p, lastError: error.message } : p)),
                 }));
-                break; // sans doute hors ligne : on réessaiera plus tard
+                // une séance refusée ne doit pas bloquer les suivantes
+                if (isRefusal(status)) continue;
+                return false;
               }
               set((s) => ({ pending: s.pending.filter((p) => p.payload.id !== item.payload.id) }));
             }
-          } finally {
-            syncing = false;
-          }
-          // nouvelles séries de référence et records pour la prochaine séance
-          const ids = Object.keys(get().history);
-          if (ids.length) void get().loadHistory(ids);
+            return true;
+          };
+          syncing = (async () => {
+            try {
+              do {
+                again = false;
+              } while ((await pass()) && again);
+            } finally {
+              syncing = null;
+            }
+            // nouvelles séries de référence et records pour la prochaine séance
+            const ids = Object.keys(get().history);
+            if (ids.length) void get().loadHistory(ids);
+          })();
+          return syncing;
         },
 
         clearFlash: () => set({ flash: null }),

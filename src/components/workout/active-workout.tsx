@@ -42,7 +42,8 @@ function summary(w: Workout) {
       total += 1;
       if (!s.done) continue;
       done += 1;
-      if (ex.tracking === 'weight_reps') volume += (parseNumber(s.values.weight) ?? 0) * (parseNumber(s.values.reps) ?? 0);
+      // l'échauffement ne compte pas dans le volume, comme dans l'historique et les rapports
+      if (ex.tracking === 'weight_reps' && s.type !== 'warmup') volume += (parseNumber(s.values.weight) ?? 0) * (parseNumber(s.values.reps) ?? 0);
     }
   }
   return { volume, done, total };

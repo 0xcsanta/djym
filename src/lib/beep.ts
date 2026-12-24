@@ -13,16 +13,34 @@ export function primeBeep() {
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return;
   if (!ctx) ctx = new Ctor();
-  if (ctx.state === 'suspended') void ctx.resume();
+  // iOS met aussi le son en « interrupted » après un appel ou un verrouillage : il faut le relancer dans tous les cas
+  if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+}
+
+/** Un son qui n'a pas pu partir tout de suite : au-delà, il arriverait trop tard. */
+const PATIENCE_MS = 1500;
+
+/** Joue si le son est actif ; sinon tente de le réactiver d'abord (retour d'un verrouillage, d'un appel). */
+function whenRunning(play: (c: AudioCtx) => void) {
+  const c = ctx;
+  if (!c) return;
+  if (c.state === 'running') return play(c);
+  const asked = Date.now();
+  c.resume()
+    .then(() => {
+      if (c.state === 'running' && Date.now() - asked < PATIENCE_MS) play(c);
+    })
+    .catch(() => {});
 }
 
 /** Trois bips courts (changement d'étape d'une séance guidée). */
 export function playBeep() {
-  if (!ctx || ctx.state !== 'running') return;
-  for (let i = 0; i < 3; i++) {
-    const start = ctx.currentTime + i * 0.22;
-    tone(ctx, { type: 'sine', frequency: i === 2 ? 1320 : 880, volume: 0.35, start, hold: 0, end: 0.16 });
-  }
+  whenRunning((c) => {
+    for (let i = 0; i < 3; i++) {
+      const start = c.currentTime + i * 0.22;
+      tone(c, { type: 'sine', frequency: i === 2 ? 1320 : 880, volume: 0.35, start, hold: 0, end: 0.16 });
+    }
+  });
 }
 
 /**
@@ -49,8 +67,10 @@ const STRIKES = [0, 0.32, 0.64];
  * poussé puis arrondi (tanh), ce qui le garde presque au volume maximum sans grésiller.
  */
 export function playRestEnd() {
-  if (!ctx || ctx.state !== 'running') return;
-  const c = ctx;
+  whenRunning(bell);
+}
+
+function bell(c: AudioCtx) {
   const drive = c.createGain();
   drive.gain.value = 0.9;
   const soft = c.createWaveShaper();

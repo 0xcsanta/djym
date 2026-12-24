@@ -11,6 +11,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WebSafeAreaFix } from '@/components/ui/web-safe-area';
+import { RestAlarm } from '@/components/workout/rest-alarm';
+import { WorkoutWatch } from '@/components/workout/workout-watch';
 import { FontFiles } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
@@ -113,6 +115,8 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="admin" />
       </Stack>
       <StatusBarShield color={theme.bg} />
+      {signedIn ? <RestAlarm /> : null}
+      {signedIn ? <WorkoutWatch /> : null}
     </ThemeProvider>
   );
 }

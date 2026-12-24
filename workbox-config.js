@@ -44,7 +44,8 @@ module.exports = {
     },
     {
       urlPattern: ({ url }) => url.pathname.startsWith('/exercise-media/'),
-      handler: 'CacheFirst',
+      // affichée tout de suite depuis le cache, puis mise à jour en arrière-plan : une image refaite garde le même nom
+      handler: 'StaleWhileRevalidate',
       options: {
         cacheName: 'exercise-media',
         expiration: { maxEntries: 600, maxAgeSeconds: 365 * 24 * 3600 },

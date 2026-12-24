@@ -167,7 +167,7 @@ export default function BodyScreen() {
           userId={userId}
           onClose={() => setAddOpen(false)}
           onAdded={(m) => {
-            setItems((list) => [...(list ?? []), m].sort((a, b) => b.measured_on.localeCompare(a.measured_on)));
+            setItems((list) => [m, ...(list ?? [])].sort((a, b) => b.measured_on.localeCompare(a.measured_on)));
             setAddOpen(false);
           }}
         />

@@ -22,8 +22,10 @@ export function countInviteOpen() {
   const code = w.djymInvite;
   if (!code) return;
   delete w.djymInvite;
+  let counted = false;
   const count = () => {
-    if (document.visibilityState !== 'visible') return;
+    if (counted || document.visibilityState !== 'visible') return;
+    counted = true;
     document.removeEventListener('visibilitychange', count);
     void supabase.rpc('count_invite', { p_code: code }).then(() => undefined);
   };

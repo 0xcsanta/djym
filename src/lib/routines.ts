@@ -8,7 +8,7 @@ import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Tracking } from '@/lib/exercises';
+import { ensureExercises, type Tracking } from '@/lib/exercises';
 import { supabase } from '@/lib/supabase';
 import { parseNumber } from '@/lib/workout-math';
 import type { Field, SetType, Values } from '@/lib/workout-store';
@@ -95,6 +95,13 @@ function clamp(v: number | null, min: number, max: number, decimals: number): nu
   if (v === null) return null;
   const f = 10 ** decimals;
   return Math.round(Math.min(max, Math.max(min, v)) * f) / f;
+}
+
+/** Type de suivi deviné d'après les séries, quand l'exercice est introuvable : ses valeurs cibles ne sont pas perdues. */
+export function guessTracking(sets: RoutineSet[]): Tracking {
+  if (sets.some((s) => s.weight !== null)) return 'weight_reps';
+  if (sets.some((s) => s.seconds !== null)) return 'duration';
+  return sets.some((s) => s.reps !== null) ? 'reps' : 'weight_reps';
 }
 
 /** Copie avec de nouveaux id (dupliquer une routine). */
@@ -209,6 +216,16 @@ const SELECT =
   'id, name, notes, folder_id, routine_exercises (id, exercise_id, position, rest_seconds, notes, superset_group, ' +
   'routine_sets (position, set_type, target_weight_kg, target_reps, target_duration_seconds, rest_seconds))';
 
+/** Routines et dossiers du compte, lus sur le serveur (export). Null si une lecture échoue. */
+export async function fetchRoutines(): Promise<{ routines: Routine[]; folders: Folder[] } | null> {
+  const [routines, folders] = await Promise.all([
+    supabase.from('routines').select(SELECT).order('position').order('created_at'),
+    supabase.from('routine_folders').select('id, name').order('position').order('created_at'),
+  ]);
+  if (routines.error || !routines.data || folders.error || !folders.data) return null;
+  return { routines: (routines.data as unknown as Row[]).map(fromRow), folders: folders.data };
+}
+
 export const useRoutines = create<State>()(
   persist(
     (set, get) => ({
@@ -229,7 +246,9 @@ export const useRoutines = create<State>()(
           set({ status: get().routines.length ? 'ready' : 'error' });
           return;
         }
-        set((s) => ({ routines: (data as unknown as Row[]).map(fromRow), folders: folders.data ?? s.folders, status: 'ready' }));
+        const routines = (data as unknown as Row[]).map(fromRow);
+        set((s) => ({ routines, folders: folders.data ?? s.folders, status: 'ready' }));
+        void ensureExercises(routines.flatMap((r) => r.exercises.map((ex) => ex.exerciseId)));
       },
 
       save: async (userId, routine) => {

@@ -92,7 +92,7 @@ export function RoutineExerciseEditor({
   const theme = useTheme();
   const { unit } = useWeight();
   const lib = useLibraryExercise(exercise.exerciseId);
-  const tracking: Tracking = lib?.tracking ?? 'weight_reps';
+  const tracking: Tracking = lib?.tracking ?? (exercise.sets.some((s) => s.values.seconds) ? 'duration' : 'weight_reps');
   const fields = ROUTINE_FIELDS[tracking];
   const fieldName = (f: Field) => (f === 'weight' ? unit : t(`workout.fields.${f}`));
   const name = lib ? exerciseName(lib, i18n.language) : t('routines.unknownExercise');

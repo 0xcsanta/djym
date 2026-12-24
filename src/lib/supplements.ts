@@ -10,7 +10,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { useToday } from '@/hooks/use-today';
 import type { Sex } from '@/lib/account';
+import { localDay, shiftDay } from '@/lib/day';
 import { supabase } from '@/lib/supabase';
 
 export const MAX_SUPPLEMENTS = 20;
@@ -102,11 +104,7 @@ export type Supplement = {
   position: number;
 };
 
-/** Date du jour au format AAAA-MM-JJ, à l'heure du téléphone. */
-export function localDay(d = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
+export { localDay };
 
 type Row = { id: string; kind: SupplementKind; name: string | null; dose: string | null; time_of_day: TimeOfDay; position: number };
 const fromRow = (r: Row): Supplement => ({
@@ -149,7 +147,7 @@ export const useSupplements = create<State>()(
 
       load: async (userId) => {
         if (get().userId !== userId) set({ userId, list: [], taken: {} });
-        const since = localDay(new Date(Date.now() - 6 * 24 * 3600 * 1000));
+        const since = shiftDay(localDay(), -6);
         const [list, logs] = await Promise.all([
           supabase.from('supplements').select('id, kind, name, dose, time_of_day, position').order('position').order('created_at'),
           supabase.from('supplement_logs').select('supplement_id, taken_on').gte('taken_on', since),
@@ -227,7 +225,8 @@ export const useSupplements = create<State>()(
 /** Compléments du compte connecté uniquement. */
 export function useUserSupplements(userId: string | undefined) {
   const list = useSupplements((s) => (userId && s.userId === userId ? s.list : NONE));
-  const today = useSupplements((s) => (userId && s.userId === userId ? (s.taken[localDay()] ?? NO_IDS) : NO_IDS));
+  const day = useToday();
+  const today = useSupplements((s) => (userId && s.userId === userId ? (s.taken[day] ?? NO_IDS) : NO_IDS));
   return { list, today };
 }
 const NONE: Supplement[] = [];

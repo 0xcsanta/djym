@@ -202,6 +202,7 @@ export async function fetchAllWorkouts(): Promise<LoggedWorkout[] | null> {
       .from('workouts')
       .select(SELECT)
       .order('started_at', { ascending: false })
+      .order('id') // deux séances à la même heure : même ordre d'une page à l'autre
       .range(from, from + 199);
     if (error || !data) return null;
     all.push(...(data as unknown as LoggedWorkout[]).map(normalizeWorkout));

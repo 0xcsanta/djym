@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
-import { useExerciseLibrary } from '@/lib/exercises';
+import { ensureExercises, useExerciseLibrary } from '@/lib/exercises';
 import { addDays, fetchWorkouts, weekStart, type LoggedWorkout } from '@/lib/feed';
 import { useHomeCache } from '@/lib/home-cache';
 
@@ -23,7 +23,9 @@ export function useWorkoutFeed(userId: string | undefined) {
     const since = addDays(weekStart(new Date()), -7 * (FEED_WEEKS - 1));
     const [p, r]: (LoggedWorkout[] | null)[] = await Promise.all([fetchWorkouts({ since, limit: 300 }), fetchWorkouts({ limit: RECENT })]);
     setFailed(!p || !r);
-    if (p && r) useHomeCache.getState().save(userId, p, r);
+    if (!p || !r) return;
+    useHomeCache.getState().save(userId, p, r);
+    void ensureExercises([...p, ...r].flatMap((w) => w.workout_exercises.map((ex) => ex.exercise_id)));
   }, [userId]);
 
   useFocusEffect(

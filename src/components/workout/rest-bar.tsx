@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, Vibration, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -8,11 +7,10 @@ import { Text } from '@/components/ui/text';
 import { PagePadding, Plates, TouchTarget } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
-import { playRestEnd } from '@/lib/beep';
 import { formatClock } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
-/** Minuteur de repos en bas de l'écran. Il se base sur l'heure de fin : il reste juste si l'app passe en arrière-plan. */
+/** Minuteur de repos en bas de l'écran. Il se base sur l'heure de fin : il reste juste si l'app passe en arrière-plan. La cloche : voir RestAlarm. */
 export function RestBar() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -21,14 +19,6 @@ export function RestBar() {
   const { adjustRest, skipRest } = useWorkout.getState();
   const now = useNow(250, !!rest);
   const remaining = rest ? Math.min(rest.total, (rest.endsAt - now) / 1000) : 0;
-
-  useEffect(() => {
-    if (rest && remaining <= 0) {
-      Vibration.vibrate(600);
-      playRestEnd();
-      skipRest();
-    }
-  }, [rest, remaining, skipRest]);
 
   if (!rest || remaining <= 0) return null;
   const progress = Math.min(1, Math.max(0, remaining / rest.total));

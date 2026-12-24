@@ -154,7 +154,7 @@ export default function OnboardingScreen() {
     setSaving(true);
     setSaveError(null);
     const now = new Date().toISOString();
-    const ok = await useAccount.getState().update(userId, {
+    let ok = await useAccount.getState().update(userId, {
       termsAcceptedAt: account.termsAcceptedAt ?? now,
       onboardedAt: account.onboardedAt ?? now,
       trainingGoal: goal,
@@ -167,7 +167,7 @@ export default function OnboardingScreen() {
         : {}),
     });
     if (ok && consent && withBody && w !== null) {
-      await addMeasurement(userId, {
+      const saved = await addMeasurement(userId, {
         measured_on: localDay(),
         weight_kg: unit === 'lb' ? fromUnit(w, unit) : Math.round(w * 10) / 10,
         body_fat_pct: null,
@@ -177,6 +177,7 @@ export default function OnboardingScreen() {
         thigh_cm: null,
         notes: null,
       });
+      ok = !!saved;
     }
     setSaving(false);
     if (!ok) return setSaveError(t('onboarding.errors.save'));
