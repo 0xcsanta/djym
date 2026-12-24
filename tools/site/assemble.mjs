@@ -25,4 +25,6 @@ writeFileSync(DIST + '404.html', html);
 cpSync(ROOT + 'site', DIST, { recursive: true, filter: (path) => !path.endsWith('.DS_Store') });
 // adresses utilisées ailleurs : emails Supabase et aperçus de liens déjà partagés
 for (const name of ['icon-192.png', 'og.jpg']) cpSync(ROOT + 'public/' + name, DIST + name);
+// les navigateurs demandent toujours /favicon.ico : sans lui, Safari garde l'ancienne icône en mémoire
+cpSync(DIST + 'app/favicon.ico', DIST + 'favicon.ico');
 writeFileSync(DIST + '.nojekyll', '');
