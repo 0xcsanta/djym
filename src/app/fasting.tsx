@@ -56,7 +56,7 @@ export default function FastingScreen() {
           </Text>
         </View>
         <View style={[styles.bar, { backgroundColor: theme.surface2 }]}>
-          <View style={[styles.fill, { width: `${st.pct * 100}%`, backgroundColor: st.done ? theme.ok : theme.accent }]} />
+          <View style={[styles.fill, { width: `${st.pct * 100}%`, backgroundColor: st.done ? theme.ok : theme.active }]} />
         </View>
         {st.done ? null : <Text tone="ink2">{t('nutrition.fasting.feelBad')}</Text>}
       </Page>

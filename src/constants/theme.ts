@@ -28,8 +28,10 @@ export const Colors = {
   input: '#181B14',
   /** boutons et ronds jaunes, toujours avec onPrimary dessus */
   primary: '#D4FF3A',
-  /** ce qui se dessine en jaune sans texte dessus : contours, barres, courbes, muscles */
+  /** données dessinées : muscles, barres, courbes, régularité */
   accent: '#D4FF3A',
+  /** avancement et choix en cours : barres de progression, contour de ce qui est sélectionné */
+  active: '#D4FF3A',
   /** texte noir sur les boutons jaunes */
   onPrimary: '#0A0B07',
   accentText: '#D4FF3A',
@@ -56,32 +58,36 @@ export const Colors = {
 export type ThemeColor = keyof typeof Colors;
 export type Palette = Record<ThemeColor, string>;
 
-/** Thème clair : blanc, et le même jaune sur les boutons. Ailleurs le jaune fonce, sinon il disparaît sur le blanc. */
+/**
+ * Thème clair : blanc, gris neutres, boutons du même jaune. Le jaune ne se voit pas sur le blanc sans fond noir :
+ * les données passent en rouge (comme le mannequin et les disques), les choix et les liens en noir.
+ */
 export const LightColors: Palette = {
   bg: '#FFFFFF',
-  surface: '#F4F5F0',
-  surface2: '#E7E9E0',
+  surface: '#F5F5F3',
+  surface2: '#EAEAE6',
   ink: '#12140E',
-  ink2: '#5D6353',
-  line: '#E0E3D8',
-  input: '#F0F2EB',
+  ink2: '#62635E',
+  line: '#E4E4E0',
+  input: '#F2F2EF',
   primary: '#D4FF3A',
-  accent: '#88B000',
+  accent: '#F0433F',
+  active: '#12140E',
   onPrimary: '#0A0B07',
-  accentText: '#4F6700',
+  accentText: '#12140E',
   ok: '#3DBD7A',
   okText: '#14783F',
   danger: '#C4213A',
   dangerSurface: 'rgba(196, 33, 58, 0.1)',
-  warmup: '#8F6200',
+  warmup: '#9A5B00',
   doneRow: 'rgba(46, 170, 106, 0.14)',
   record: '#14783F',
   recordSurface: 'rgba(214, 40, 57, 0.12)',
-  restBg: '#E7E9E0',
+  restBg: '#EAEAE6',
   restInk: '#12140E',
-  accentSoft: 'rgba(180, 226, 20, 0.22)',
-  ghost: '#C6CBBB',
-  bar: '#CDD2C2',
+  accentSoft: 'rgba(212, 255, 58, 0.38)',
+  ghost: '#CBCBC5',
+  bar: '#D3D3CE',
 };
 
 /** Aliments dessinés de l'onglet Nutrition. */

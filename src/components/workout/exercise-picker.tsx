@@ -10,7 +10,6 @@ import { ExerciseRow } from '@/components/exercise/exercise-row';
 import { useMorphoMarks } from '@/components/morphology/recommended';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/page';
-import { DarkStatusBar } from '@/components/ui/dark-status-bar';
 import { Text } from '@/components/ui/text';
 import { MaxContentWidth, PagePadding, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -59,7 +58,6 @@ export function ExercisePicker({ visible, onClose, onAdd, single }: Props) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <View style={[styles.root, { backgroundColor: theme.bg, paddingTop: insets.top || Spacing.three }]}>
-        <DarkStatusBar />
         <View style={styles.inner}>
           <View style={styles.header}>
             <Pressable onPress={close} hitSlop={8} accessibilityRole="button" style={styles.headerBtn}>
@@ -126,7 +124,7 @@ export function ExercisePicker({ visible, onClose, onAdd, single }: Props) {
                             <View
                               style={[
                                 styles.mark,
-                                on ? { backgroundColor: theme.primary, borderColor: theme.accent } : { borderColor: theme.ghost },
+                                on ? { backgroundColor: theme.primary, borderColor: theme.active } : { borderColor: theme.ghost },
                               ]}>
                               {on ? <Ionicons name="checkmark" size={16} color={theme.onPrimary} /> : null}
                             </View>

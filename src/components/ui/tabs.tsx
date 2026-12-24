@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import { Fonts, Spacing, TouchTarget } from '@/constants/theme';
+import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
-/** Choix de ce qu'on regarde, en texte simple : l'actif en clair, les autres en gris. */
+/** Choix de ce qu'on regarde : des pastilles, l'active pleine. */
 export function TextTabs<T extends string>({
   items,
   value,
@@ -13,6 +14,7 @@ export function TextTabs<T extends string>({
   value: T;
   onChange: (key: T) => void;
 }) {
+  const theme = useTheme();
   return (
     <View style={styles.row} accessibilityRole="tablist">
       {items.map((it) => (
@@ -22,9 +24,11 @@ export function TextTabs<T extends string>({
           accessibilityRole="tab"
           aria-selected={it.key === value}
           style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}>
-          <Text variant="label" tone={it.key === value ? 'ink' : 'ink2'} style={styles.label}>
-            {it.label}
-          </Text>
+          <View style={[styles.pill, { backgroundColor: it.key === value ? theme.ink : theme.surface2 }]}>
+            <Text variant="label" tone={it.key === value ? 'bg' : 'ink'} style={styles.label}>
+              {it.label}
+            </Text>
+          </View>
         </Pressable>
       ))}
     </View>
@@ -32,7 +36,8 @@ export function TextTabs<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.four },
+  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.two },
   item: { minHeight: TouchTarget, justifyContent: 'center' },
-  label: { fontFamily: Fonts.semibold, fontSize: 15 },
+  pill: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 7 },
+  label: { fontFamily: Fonts.semibold },
 });

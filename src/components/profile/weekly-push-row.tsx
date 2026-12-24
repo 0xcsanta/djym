@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { SettingsArt } from '@/components/profile/settings-art';
 import { Row, Rows, Switch } from '@/components/ui/list';
 import { pushSupport } from '@/lib/push';
 import { fetchWeeklyPush, setWeeklyPush } from '@/lib/weekly-push';
@@ -25,8 +26,8 @@ export function WeeklyPushRow({ userId }: { userId: string | undefined }) {
   // iPhone hors de l'écran d'accueil, ou notifications bloquées : on dit quoi faire
   if (support === 'install' || support === 'denied') 
     return (
-      <Rows>
-        <Row label={t('reminders.weekly')} hint={t(`reminders.support.${support}`)} />
+      <Rows card>
+        <Row leading={<SettingsArt name="bell" size={34} />} label={t('reminders.weekly')} hint={t(`reminders.support.${support}`)} />
       </Rows>
     );
   if (!userId || support !== 'ok' || on === null) return null;
@@ -40,8 +41,9 @@ export function WeeklyPushRow({ userId }: { userId: string | undefined }) {
     else setError(t(res === 'denied' ? 'reminders.denied' : 'reminders.error'));
   };
   return (
-    <Rows>
+    <Rows card>
       <Row
+        leading={<SettingsArt name="bell" size={34} />}
         label={t('reminders.weekly')}
         hint={error ?? t('reminders.weeklyHint')}
         role="switch"

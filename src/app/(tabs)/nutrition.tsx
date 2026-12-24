@@ -317,7 +317,7 @@ function RangeBar({ kcal, target }: { kcal: number; target: Targets }) {
   return (
     <View style={[styles.bar, { backgroundColor: theme.surface2 }]}>
       <View style={[styles.zone, { left: at(target.low), width: at(target.high - target.low), backgroundColor: theme.ok }]} />
-      <View style={[styles.barFill, { width: at(kcal), backgroundColor: kcalStatus(kcal, target) === 'over' ? theme.danger : theme.accent }]} />
+      <View style={[styles.barFill, { width: at(kcal), backgroundColor: kcalStatus(kcal, target) === 'over' ? theme.danger : theme.active }]} />
     </View>
   );
 }

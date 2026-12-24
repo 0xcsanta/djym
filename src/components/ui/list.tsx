@@ -89,7 +89,19 @@ export function Row({
 }
 
 /** Groupe de lignes, avec un titre si le groupe en a besoin. */
-export function Rows({ title, last, children }: { title?: string; /** suivi d'un autre trait : pas de trait en bas */ last?: boolean; children: ReactNode }) {
+export function Rows({
+  title,
+  last,
+  card,
+  children,
+}: {
+  title?: string;
+  /** suivi d'un autre trait : pas de trait en bas */
+  last?: boolean;
+  /** posées sur un bloc : des lignes à toucher, pas à lire */
+  card?: boolean;
+  children: ReactNode;
+}) {
   const theme = useTheme();
   return (
     <View style={styles.group}>
@@ -98,7 +110,13 @@ export function Rows({ title, last, children }: { title?: string; /** suivi d'un
           {title}
         </Text>
       ) : null}
-      <View style={[styles.rows, { borderBottomColor: theme.line }, last && styles.last]}>{children}</View>
+      {card ? (
+        <View style={[styles.card, { backgroundColor: theme.surface }]}>
+          <View style={styles.cardRows}>{children}</View>
+        </View>
+      ) : (
+        <View style={[styles.rows, { borderBottomColor: theme.line }, last && styles.last]}>{children}</View>
+      )}
     </View>
   );
 }
@@ -128,6 +146,9 @@ const styles = StyleSheet.create({
   title: { paddingBottom: Spacing.two },
   rows: { borderBottomWidth: 1 },
   last: { borderBottomWidth: 0 },
+  card: { borderRadius: Radius.lg, overflow: 'hidden', paddingHorizontal: 14 },
+  // le trait au-dessus de la première ligne sort du bloc
+  cardRows: { marginTop: -1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingVertical: 8, borderTopWidth: 1 },
   icon: { width: 34, height: 34, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center', marginRight: 4 },
   main: { flex: 1, gap: 1 },

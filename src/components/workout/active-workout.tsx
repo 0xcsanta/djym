@@ -168,7 +168,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
           style={[styles.progress, { backgroundColor: theme.surface2 }]}
           accessibilityRole="progressbar"
           accessibilityLabel={t('workout.setsDone', { done: stats.done, total: stats.total })}>
-          <Grow axis="width" value={stats.total ? stats.done / stats.total : 0} style={[styles.fill, { backgroundColor: theme.accent }]} />
+          <Grow axis="width" value={stats.total ? stats.done / stats.total : 0} style={[styles.fill, { backgroundColor: theme.active }]} />
         </View>
 
         <ScrollView ref={scroll} style={styles.flex} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
@@ -205,7 +205,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
                       radius={Radius.lg}
                       style={styles.block}
                       onDelete={() => useWorkout.getState().removeExercise(ex.id)}>
-                      <View style={[styles.exercise, { backgroundColor: theme.surface, borderColor: ex.id === openId ? theme.accent : theme.ghost }]}>
+                      <View style={[styles.exercise, { backgroundColor: theme.surface, borderColor: ex.id === openId ? theme.active : theme.ghost }]}>
                         <ExerciseFocus
                           exercise={ex}
                           active={ex.id === openId}

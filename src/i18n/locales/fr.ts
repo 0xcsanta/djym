@@ -1326,7 +1326,7 @@ export const fr = {
   settings: {
     theme: 'Thème',
     themes: { auto: 'Automatique', light: 'Clair', dark: 'Sombre' },
-    themeHint: 'Comme ton téléphone',
+    themeHint: 'Automatique : comme ton téléphone.',
     title: 'Réglages',
     workouts: 'Pendant les séances',
     unit: 'Unités',

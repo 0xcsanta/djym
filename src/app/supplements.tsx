@@ -233,8 +233,9 @@ export default function SupplementsScreen() {
             />
 
             {support === 'ok' && list.length ? (
-              <Rows>
+              <Rows card>
                 <Row
+                  icon="notifications-outline"
                   label={t('reminders.daily')}
                   hint={t('reminders.dailyHint')}
                   role="switch"
@@ -245,8 +246,8 @@ export default function SupplementsScreen() {
                 />
                 {remindersActive ? (
                   <>
-                    <Row label={t('reminders.time')} value={account.reminderTime ?? '09:00'} onPress={() => setTimeOpen(true)} />
-                    <Row label={t('reminders.test')} onPress={sendTest} trailing={null} />
+                    <Row icon="time-outline" label={t('reminders.time')} value={account.reminderTime ?? '09:00'} onPress={() => setTimeOpen(true)} />
+                    <Row icon="paper-plane-outline" label={t('reminders.test')} onPress={sendTest} trailing={null} />
                   </>
                 ) : null}
               </Rows>

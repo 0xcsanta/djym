@@ -54,9 +54,9 @@ export default function PlanScreen() {
           ) : (
             <Text tone="ink2">{t('cycle.hint')}</Text>
           )}
-          <Rows>
-            <Row label={t(!cycle ? 'cycle.start' : cycle.done ? 'cycle.restart' : 'cycle.change')} onPress={() => setSheet('cycle')} />
-            {cycle ? <Row label={t('cycle.stop')} trailing={null} onPress={() => useCycle.getState().stop()} /> : null}
+          <Rows card>
+            <Row icon="calendar-outline" label={t(!cycle ? 'cycle.start' : cycle.done ? 'cycle.restart' : 'cycle.change')} onPress={() => setSheet('cycle')} />
+            {cycle ? <Row icon="stop-circle-outline" label={t('cycle.stop')} trailing={null} onPress={() => useCycle.getState().stop()} /> : null}
           </Rows>
         </View>
 
@@ -80,10 +80,10 @@ export default function PlanScreen() {
           ) : (
             <Text tone="ink2">{t('coach.weak.startHint')}</Text>
           )}
-          <Rows>
-            <Row label={t(weak && !weak.done ? 'coach.weak.change' : 'coach.weak.start')} onPress={() => setSheet('weak')} />
+          <Rows card>
+            <Row icon="locate-outline" label={t(weak && !weak.done ? 'coach.weak.change' : 'coach.weak.start')} onPress={() => setSheet('weak')} />
             {weak ? (
-              <Row label={t(weak.done ? 'coach.weak.close' : 'coach.weak.stop')} trailing={null} onPress={() => useWeakPoint.getState().stop()} />
+              <Row icon="stop-circle-outline" label={t(weak.done ? 'coach.weak.close' : 'coach.weak.stop')} trailing={null} onPress={() => useWeakPoint.getState().stop()} />
             ) : null}
           </Rows>
         </View>
@@ -123,7 +123,7 @@ function Weeks({ count, current, deload }: { count: number; current: number; del
             style={[
               styles.week,
               {
-                backgroundColor: !reached ? theme.surface2 : deload && i === count - 1 ? theme.warmup : theme.accent,
+                backgroundColor: !reached ? theme.surface2 : deload && i === count - 1 ? theme.warmup : theme.active,
                 opacity: i + 1 < current ? 0.5 : 1,
               },
             ]}

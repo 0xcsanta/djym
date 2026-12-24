@@ -35,7 +35,7 @@ export function OtpInput({ length = 6, value, onChange, onComplete, error, acces
       <View style={styles.row}>
         {Array.from({ length }, (_, i) => {
           const active = focused && i === Math.min(value.length, length - 1);
-          const borderColor = error ? theme.danger : active ? theme.accent : theme.line;
+          const borderColor = error ? theme.danger : active ? theme.active : theme.line;
           return (
             <View key={i} style={[styles.cell, { backgroundColor: theme.input, borderColor }]}>
               <Text variant="number" style={styles.digit}>

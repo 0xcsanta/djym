@@ -96,7 +96,7 @@ export function PhotoResult({ readings, profile, figure, picture, heightCm, sex 
                 aria-pressed={on}
                 style={({ pressed }) => [
                   styles.measure,
-                  { borderColor: on ? theme.accent : 'transparent', backgroundColor: theme.surface, opacity: pressed ? 0.6 : 1 },
+                  { borderColor: on ? theme.active : 'transparent', backgroundColor: theme.surface, opacity: pressed ? 0.6 : 1 },
                 ]}>
                 <Text variant="caption" tone={on ? 'ink' : 'ink2'}>
                   {found === 'mid' ? name(trait) : item(trait)}

@@ -104,15 +104,17 @@ export default function CustomSessionScreen() {
           {ready && !saved ? <Button variant="ghost" label={t('coach.custom.save')} loading={saving} onPress={save} /> : null}
         </>
       }>
-      <Rows>
+      <Rows card>
         <Row
+          icon="body-outline"
           label={t('coach.custom.muscles')}
           value={zones.map((z) => t(`coach.zones.${z}`)).join(', ') || t('coach.custom.pick')}
           valueTone={zones.length ? 'ink2' : 'accentText'}
           onPress={() => setAsk('zones')}
         />
-        <Row label={t('coach.custom.equipment')} value={t(`coach.custom.gear.${equipment}`)} onPress={() => setAsk('gear')} />
+        <Row icon="barbell-outline" label={t('coach.custom.equipment')} value={t(`coach.custom.gear.${equipment}`)} onPress={() => setAsk('gear')} />
         <Row
+          icon="flash-outline"
           label={t('coach.custom.technique')}
           value={technique ? pick(techniqueById(technique).name, lang) : t('coach.custom.none')}
           onPress={() => setAsk('technique')}

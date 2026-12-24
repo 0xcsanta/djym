@@ -126,7 +126,7 @@ export default function ProfileScreen() {
           </Text>
         ) : null}
 
-        <Rows>
+        <Rows card>
           <Row icon="person-outline" label={t('profile.myProfile')} onPress={() => router.push({ pathname: '/onboarding', params: { edit: '1' } })} />
           <Row icon="trophy-outline" label={t('profile.trainingGoal')} value={t(`profile.trainingGoalShort.${trainingGoal}`)} onPress={() => setSheet('training')} />
           <Row icon="calendar-outline" label={t('home.goalSheet')} value={String(goal)} onPress={() => setSheet('goal')} />
@@ -135,7 +135,7 @@ export default function ProfileScreen() {
           <Row icon="flask-outline" label={t('supplements.title')} onPress={() => router.push('/supplements')} />
         </Rows>
 
-        <Rows>
+        <Rows card>
           <Row
             icon="share-outline"
             label={t('profile.invite.send')}

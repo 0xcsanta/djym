@@ -74,13 +74,14 @@ export default function AccountScreen() {
             {notice.text}
           </Text>
         ) : null}
-        <Rows>
+        <Rows card>
           {/* lecture de fichier : web seulement pour l'instant (l'app mobile demandera expo-document-picker) */}
-          {Platform.OS === 'web' ? <Row label={t('imports.entry')} onPress={() => router.push('/import-history')} /> : null}
-          <Row label={t('profile.export')} hint={t('profile.exportHint')} trailing={null} busy={exporting} onPress={runExport} />
+          {Platform.OS === 'web' ? <Row icon="download-outline" label={t('imports.entry')} onPress={() => router.push('/import-history')} /> : null}
+          <Row icon="document-text-outline" label={t('profile.export')} hint={t('profile.exportHint')} trailing={null} busy={exporting} onPress={runExport} />
         </Rows>
-        <Rows>
+        <Rows card>
           <Row
+            icon="heart-outline"
             label={t('consent.title')}
             value={t(consentAt ? 'consent.given' : 'consent.notGiven')}
             onPress={() => {
@@ -88,8 +89,8 @@ export default function AccountScreen() {
               setSheet('health');
             }}
           />
-          <Row label={t('profile.privacy')} onPress={() => router.push('/privacy')} />
-          <Row label={t('profile.deleteAccount')} tone="danger" trailing={null} onPress={() => setSheet('delete')} />
+          <Row icon="lock-closed-outline" label={t('profile.privacy')} onPress={() => router.push('/privacy')} />
+          <Row icon="trash-outline" label={t('profile.deleteAccount')} tone="danger" trailing={null} onPress={() => setSheet('delete')} />
         </Rows>
       </Page>
 

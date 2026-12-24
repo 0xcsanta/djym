@@ -1327,7 +1327,7 @@ export const en: Translations = {
   settings: {
     theme: 'Theme',
     themes: { auto: 'Automatic', light: 'Light', dark: 'Dark' },
-    themeHint: 'Same as your phone',
+    themeHint: 'Automatic: same as your phone.',
     title: 'Settings',
     workouts: 'During workouts',
     unit: 'Units',

@@ -132,7 +132,7 @@ function RestPad({ rows, start, onChange, onDone }: Omit<SheetProps, 'visible' |
             accessibilityRole="radio"
             aria-checked={p === part}
             accessibilityLabel={`${t(`workout.fields.${p}`)}, ${shown[p]}`}
-            style={[styles.part, { backgroundColor: theme.bg, borderColor: p === part ? theme.accent : theme.bg }]}>
+            style={[styles.part, { backgroundColor: theme.bg, borderColor: p === part ? theme.active : theme.bg }]}>
             <Text variant="display" style={styles.digits}>
               {shown[p]}
             </Text>

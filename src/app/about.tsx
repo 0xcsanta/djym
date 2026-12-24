@@ -31,10 +31,10 @@ export default function AboutScreen() {
   const back = useBack('/profile');
   return (
     <Page title={t('about.title')} onBack={back}>
-      <Rows>
-        <Row label={t('legal.termsTitle')} onPress={() => router.push('/terms')} />
-        <Row label={t('profile.privacy')} onPress={() => router.push('/privacy')} />
-        <Row label={t('legal.mentions')} onPress={() => router.push('/legal')} />
+      <Rows card>
+        <Row icon="document-text-outline" label={t('legal.termsTitle')} onPress={() => router.push('/terms')} />
+        <Row icon="lock-closed-outline" label={t('profile.privacy')} onPress={() => router.push('/privacy')} />
+        <Row icon="business-outline" label={t('legal.mentions')} onPress={() => router.push('/legal')} />
       </Rows>
       <View style={styles.credits}>
         <Text variant="heading" accessibilityRole="header">

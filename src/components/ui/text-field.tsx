@@ -19,7 +19,7 @@ export function TextField({ label, error, hint, password, style, ...rest }: Prop
   const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
-  const borderColor = error ? theme.danger : focused ? theme.accent : 'transparent';
+  const borderColor = error ? theme.danger : focused ? theme.active : 'transparent';
 
   return (
     <View style={styles.wrap}>
