@@ -27,7 +27,7 @@ export function MuscleBars({ muscles, limit = 8 }: Props) {
           {m.label ?? t(`muscles.${m.muscle}`)}
         </Text>
         <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
-          <Grow axis="width" value={m.sets / muscles[0].sets} style={[styles.bar, { backgroundColor: theme.primary }]} />
+          <Grow axis="width" value={m.sets / muscles[0].sets} style={[styles.bar, { backgroundColor: theme.accent }]} />
         </View>
         <Text variant="label" style={styles.count}>
           {fmt(m.sets)}

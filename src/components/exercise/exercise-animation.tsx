@@ -4,7 +4,7 @@ import { Platform, StyleSheet, View, type ImageStyle, type StyleProp, type ViewS
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { Radius } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useIsLight, useTheme } from '@/hooks/use-theme';
 import { isLineDrawing } from '@/lib/exercises';
 
 type Props = {
@@ -16,9 +16,10 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Dessin au trait. Web : noir sur blanc affiché en clair sur le fond de la page. Ailleurs, la carte reste blanche. */
+/** Dessin au trait, noir sur blanc. Web : posé sur le fond de la page, en clair si l'app est sombre. Ailleurs, la carte reste blanche. */
 const INVERT = Platform.OS === 'web';
 const inverted = { filter: 'invert(1)', mixBlendMode: 'screen' } as unknown as ImageStyle;
+const blended = { mixBlendMode: 'multiply' } as unknown as ImageStyle;
 
 /**
  * Mini-animation d'un exercice : les deux positions (départ, effort) en alternance.
@@ -26,6 +27,7 @@ const inverted = { filter: 'invert(1)', mixBlendMode: 'screen' } as unknown as I
  */
 export function ExerciseAnimation({ urls, label, animate = true, style }: Props) {
   const theme = useTheme();
+  const light = useIsLight();
   const reduceMotion = useReducedMotion();
   const moving = animate && !reduceMotion && urls.length > 1;
   const [frame, setFrame] = useState(0);
@@ -55,7 +57,7 @@ export function ExerciseAnimation({ urls, label, animate = true, style }: Props)
           contentFit="contain"
           cachePolicy="memory-disk"
           transition={0}
-          style={[StyleSheet.absoluteFill, drawing && (INVERT ? inverted : styles.image), { opacity: i === shown ? 1 : 0 }]}
+          style={[StyleSheet.absoluteFill, drawing && (INVERT ? (light ? blended : inverted) : styles.image), { opacity: i === shown ? 1 : 0 }]}
         />
       ))}
     </View>

@@ -54,7 +54,7 @@ export function TraitRow({
             <View
               style={[
                 styles.dot,
-                { left: `${spot(level, reading) * 100}%`, backgroundColor: marked ? theme.primary : theme.ink, borderColor: theme.bg },
+                { left: `${spot(level, reading) * 100}%`, backgroundColor: marked ? theme.accent : theme.ink, borderColor: theme.bg },
               ]}
             />
           </View>

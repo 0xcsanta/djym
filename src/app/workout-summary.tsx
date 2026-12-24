@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Row, Rows } from '@/components/ui/list';
 import { Page } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
 import { useAuth } from '@/lib/auth-context';
@@ -109,7 +109,7 @@ export default function WorkoutSummaryScreen() {
         records: summary.records.map((r) => `${name(r)}, ${t('summary.e1rm', { value: weightText.text(r.e1rm, 1) })}`),
         recordsTitle: t('summary.records'),
         footer: t('summary.footer'),
-        colors: { bg: theme.bg, primary: theme.primary, ink: theme.ink, ink2: theme.ink2, tile: theme.surface },
+        colors: { bg: Colors.bg, primary: Colors.primary, ink: Colors.ink, ink2: Colors.ink2, tile: Colors.surface },
       },
       t('summary.shareText', { name: summary.name, volume, duration }),
     );

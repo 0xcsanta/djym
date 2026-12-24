@@ -3,6 +3,7 @@ import { createElement, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { AlwaysDark } from '@/components/ui/always-dark';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -22,7 +23,17 @@ const MAX_WIDTH = 1000;
  * Caméra en direct qui cherche un code-barres (web). Rien n'est enregistré ni envoyé :
  * chaque image est lue en mémoire, puis remplacée par la suivante.
  */
-export function BarcodeCamera({ onFound, onError }: { onFound: (code: string) => void; onError: (e: CameraError) => void }) {
+type Props = { onFound: (code: string) => void; onError: (e: CameraError) => void };
+
+export function BarcodeCamera(props: Props) {
+  return (
+    <AlwaysDark>
+      <Camera {...props} />
+    </AlwaysDark>
+  );
+}
+
+function Camera({ onFound, onError }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const video = useRef<HTMLVideoElement | null>(null);

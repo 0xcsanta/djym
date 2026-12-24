@@ -55,7 +55,7 @@ function segments(p: MorphoProfile): Segment[] {
  */
 export function BodyFigure({ profile = {}, label }: { profile?: MorphoProfile; label: string }) {
   const theme = useTheme();
-  const color = (trait: PhotoTrait | null) => (trait && profile[trait] && profile[trait] !== 'mid' ? theme.primary : theme.ink2);
+  const color = (trait: PhotoTrait | null) => (trait && profile[trait] && profile[trait] !== 'mid' ? theme.accent : theme.ink2);
   return (
     <Svg width={WIDTH} height={HEIGHT} accessibilityRole="image" accessibilityLabel={label}>
       <Circle cx={WIDTH / 2} cy={20} r={13} fill="none" stroke={theme.ink2} strokeWidth={5} />

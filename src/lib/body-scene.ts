@@ -26,6 +26,8 @@ type Options = {
   canvas: HTMLCanvasElement;
   female: boolean;
   mode?: BodyMode;
+  /** page blanche : mannequin un peu plus gris, pour qu'il s'en détache */
+  light?: boolean;
   /** muscle touché, ou null à côté */
   onPick: (zone: Zone | null) => void;
   /** la face montrée a changé pendant qu'on tourne */
@@ -101,7 +103,7 @@ totalEmissiveRadiance += lin(vec3(0.35, 1.0, 0.50)) * shown * flow * 1.5 + vec3(
 const REVEAL = 1500;
 const MIX = 500;
 
-export async function createBodyScene({ canvas, female, mode = 'heat', onPick, onSide }: Options): Promise<BodyScene> {
+export async function createBodyScene({ canvas, female, mode = 'heat', light = false, onPick, onSide }: Options): Promise<BodyScene> {
   const [T, mesh] = await Promise.all([import('three'), meshFor(female)]);
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -141,7 +143,7 @@ export async function createBodyScene({ canvas, female, mode = 'heat', onPick, o
     shader.fragmentShader =
       FRAGMENT_HEAD +
       shader.fragmentShader
-        .replace('#include <color_fragment>', charging ? CHARGE_COLOR : FRAGMENT_COLOR)
+        .replace('#include <color_fragment>', charging ? CHARGE_COLOR : light ? FRAGMENT_COLOR.replace('0.87, 0.87, 0.85', '0.74, 0.75, 0.72') : FRAGMENT_COLOR)
         .replace('#include <emissivemap_fragment>', charging ? CHARGE_GLOW : FRAGMENT_GLOW);
   };
   const body = new T.Mesh(geometry, material);
@@ -155,9 +157,9 @@ export async function createBodyScene({ canvas, female, mode = 'heat', onPick, o
   ground.width = ground.height = 128;
   const g = ground.getContext('2d')!;
   const fade = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  const light = mode === 'charge' ? '74, 222, 128' : '212, 255, 58';
-  fade.addColorStop(0, `rgba(${light}, ${mode === 'charge' ? 0.5 : 0.2})`);
-  fade.addColorStop(1, `rgba(${light}, 0)`);
+  const tint = light ? '40, 46, 30' : charging ? '74, 222, 128' : '212, 255, 58';
+  fade.addColorStop(0, `rgba(${tint}, ${light ? 0.28 : charging ? 0.5 : 0.2})`);
+  fade.addColorStop(1, `rgba(${tint}, 0)`);
   g.fillStyle = fade;
   g.fillRect(0, 0, 128, 128);
   const glow = new T.CanvasTexture(ground);

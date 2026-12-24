@@ -103,7 +103,7 @@ export function BalanceScale({ loads, library, lang }: { loads: Load[]; library:
             </Animated.View>
             <Svg width={36} height={36} style={[styles.abs, { left: middle - 18, top: TOP - 18 }]}>
               <Circle cx={18} cy={18} r={16} fill={C.iron} />
-              <Circle cx={18} cy={18} r={8} fill={theme.primary} />
+              <Circle cx={18} cy={18} r={8} fill={theme.accent} />
             </Svg>
           </>
         ) : null}

@@ -123,7 +123,7 @@ function Weeks({ count, current, deload }: { count: number; current: number; del
             style={[
               styles.week,
               {
-                backgroundColor: !reached ? theme.surface2 : deload && i === count - 1 ? theme.warmup : theme.primary,
+                backgroundColor: !reached ? theme.surface2 : deload && i === count - 1 ? theme.warmup : theme.accent,
                 opacity: i + 1 < current ? 0.5 : 1,
               },
             ]}

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
-import { Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Colors, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Sex } from '@/lib/account';
 import { JOINTS, toCentimeters, type Figure, type Ratios, type Reading, type Spot } from '@/lib/morpho-measure';
@@ -96,7 +96,7 @@ export function PhotoResult({ readings, profile, figure, picture, heightCm, sex 
                 aria-pressed={on}
                 style={({ pressed }) => [
                   styles.measure,
-                  { borderColor: on ? theme.primary : 'transparent', backgroundColor: theme.surface, opacity: pressed ? 0.6 : 1 },
+                  { borderColor: on ? theme.accent : 'transparent', backgroundColor: theme.surface, opacity: pressed ? 0.6 : 1 },
                 ]}>
                 <Text variant="caption" tone={on ? 'ink' : 'ink2'}>
                   {found === 'mid' ? name(trait) : item(trait)}
@@ -181,10 +181,10 @@ function Points({ figure, picture, selected, label }: { figure: Figure; picture:
       ) : null}
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={`0 0 ${width} ${height}`}>
         {picture ? null : <Circle cx={nose[0]} cy={nose[1]} r={neck * 0.55} fill="none" stroke={theme.ink2} strokeWidth={6} />}
-        {rest.map((bone, i) => draw(bone, i, picture ? theme.ink : theme.ink2, 5))}
-        {bones[selected].map((bone, i) => draw(bone, i, theme.primary, 14))}
+        {rest.map((bone, i) => draw(bone, i, picture ? Colors.ink : theme.ink2, 5))}
+        {bones[selected].map((bone, i) => draw(bone, i, picture ? Colors.primary : theme.accent, 14))}
         {[left, right].flatMap((s, k) =>
-          JOINTS.map((j) => <Circle key={`${k}${j}`} cx={s[j][0]} cy={s[j][1]} r={11} fill={theme.ink} stroke={theme.bg} strokeWidth={4} />),
+          JOINTS.map((j) => <Circle key={`${k}${j}`} cx={s[j][0]} cy={s[j][1]} r={11} fill={picture ? Colors.ink : theme.ink} stroke={picture ? Colors.bg : theme.bg} strokeWidth={4} />),
         )}
       </Svg>
     </View>

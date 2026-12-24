@@ -8,7 +8,7 @@ import { useContext, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-function isIosStandalone(): boolean {
+export function isIosStandalone(): boolean {
   return (
     Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as Navigator & { standalone?: boolean }).standalone === true
   );

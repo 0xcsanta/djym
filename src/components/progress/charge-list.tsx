@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { MuscleFigure } from '@/components/exercise/muscle-figure';
 import { Grow } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { charge, type Recovery } from '@/lib/muscle-load';
 
@@ -28,7 +28,7 @@ export function ChargeList({ items, now, wait }: { items: Recovery[]; now: numbe
           {t('coach.recovery.title')}
         </Text>
         <View style={[styles.socket, { backgroundColor: theme.ok }]}>
-          <Ionicons name="flash" size={17} color={theme.ink} />
+          <Ionicons name="flash" size={17} color={Colors.ink} />
         </View>
       </View>
       <View>

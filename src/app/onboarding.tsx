@@ -513,7 +513,7 @@ export default function OnboardingScreen() {
       <View style={[styles.top, { paddingTop: insets.top + Spacing.two }]}>
         {canBack ? <IconButton icon="chevron-back" label={t('common.back')} onPress={back} /> : <View style={styles.side} />}
         <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
-          <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: theme.primary }]} />
+          <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: theme.accent }]} />
         </View>
         <View style={styles.side} />
       </View>

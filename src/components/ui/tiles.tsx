@@ -34,7 +34,7 @@ export function Tile({ label, hint, hintTone = 'ink2', figure, onPress, selected
         styles.tile,
         {
           backgroundColor: selected ? theme.accentSoft : theme.surface2,
-          borderColor: selected ? theme.primary : 'transparent',
+          borderColor: selected ? theme.accent : 'transparent',
           opacity: disabled ? 0.4 : 1,
         },
       ]}>

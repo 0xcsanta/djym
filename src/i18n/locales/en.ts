@@ -328,6 +328,12 @@ export const en: Translations = {
     },
     edit: 'Edit {{name}}',
   },
+  crash: {
+    title: 'This page crashed',
+    body: 'Reload the app to continue. Your current workout is saved on your phone.',
+    offline: 'This page couldn’t be downloaded. Check your connection, then reload. Your current workout is saved on your phone.',
+    reload: 'Reload',
+  },
   install: {
     title: 'Install djym from Safari',
     body: 'With another browser, the installed app can look shifted. If Safari doesn’t open, open it and paste the link: it’s already copied.',

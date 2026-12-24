@@ -55,7 +55,7 @@ export function RoutineFigure({ zones, height }: { zones: Zone[]; height: number
   return paths([...new Set(zones)]).map(({ on, off }, i) => (
     <Svg key={i} width={(height * 540) / 1400} height={height} viewBox={`${SIDES[i].x + 40} 100 540 1400`}>
       <Path d={off} fill={theme.ghost} />
-      {on ? <Path d={on} fill={theme.primary} /> : null}
+      {on ? <Path d={on} fill={theme.accent} /> : null}
     </Svg>
   ));
 }

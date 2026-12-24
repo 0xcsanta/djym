@@ -60,7 +60,7 @@ export function ProgressChart({ points, lang, label }: Props) {
             <Polyline
               points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')}
               fill="none"
-              stroke={theme.primary}
+              stroke={theme.accent}
               strokeWidth={2.5}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -71,8 +71,8 @@ export function ProgressChart({ points, lang, label }: Props) {
                 cx={x(i)}
                 cy={y(p.value)}
                 r={i === points.length - 1 ? 5 : 3}
-                fill={i === points.length - 1 ? theme.primary : theme.surface}
-                stroke={theme.primary}
+                fill={i === points.length - 1 ? theme.accent : theme.surface}
+                stroke={theme.accent}
                 strokeWidth={2}
               />
             ))}

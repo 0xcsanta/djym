@@ -130,7 +130,7 @@ function Player({ steps, warmup, inWorkout, onAgain }: { steps: GuidedStep[]; wa
         </Text>
       </View>
       <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
-        <View style={[styles.fill, { backgroundColor: theme.primary, width: `${(index / steps.length) * 100}%` }]} />
+        <View style={[styles.fill, { backgroundColor: theme.accent, width: `${(index / steps.length) * 100}%` }]} />
       </View>
 
       {step ? (

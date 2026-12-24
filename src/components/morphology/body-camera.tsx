@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
+import { AlwaysDark } from '@/components/ui/always-dark';
 import { Text } from '@/components/ui/text';
 import { PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -40,7 +41,15 @@ type Props = { initialFacing: Facing; onDone: (measure: PoseMeasure, picture: st
  * Caméra qui guide jusqu'à la bonne photo : téléphone droit, bonne distance, bonne pose, puis déclenchement tout seul.
  * Chaque image est lue en mémoire puis remplacée par la suivante, rien n'est enregistré ni envoyé.
  */
-export function BodyCamera({ initialFacing, onDone, onClose, onError }: Props) {
+export function BodyCamera(props: Props) {
+  return (
+    <AlwaysDark>
+      <Camera {...props} />
+    </AlwaysDark>
+  );
+}
+
+function Camera({ initialFacing, onDone, onClose, onError }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();

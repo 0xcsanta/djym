@@ -26,7 +26,7 @@ export function PictureChoice({ figure, label, hint, onPress, selected }: Props)
       aria-checked={selected}
       style={[
         styles.card,
-        { backgroundColor: selected ? theme.accentSoft : theme.surface2, borderColor: selected ? theme.primary : 'transparent' },
+        { backgroundColor: selected ? theme.accentSoft : theme.surface2, borderColor: selected ? theme.accent : 'transparent' },
       ]}>
       <View style={styles.figure}>{figure}</View>
       <View style={styles.text}>

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { BodyMap2D } from '@/components/body3d/body-map-2d';
 import type { BodyModelProps } from '@/components/body3d/body-model';
 import { Segmented } from '@/components/ui/segmented';
-import { useTheme } from '@/hooks/use-theme';
+import { useIsLight, useTheme } from '@/hooks/use-theme';
 import type { BodyScene } from '@/lib/body-scene';
 
 const SIDES = ['front', 'back'] as const;
@@ -14,6 +14,7 @@ const SIDES = ['front', 'back'] as const;
 export function BodyModel({ heat, mode = 'heat', female, selected, onSelect, height, label, onScene }: BodyModelProps) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const light = useIsLight();
   const canvas = useRef<HTMLCanvasElement>(null);
   const pick = useRef(onSelect);
   const [scene, setScene] = useState<BodyScene | null>(null);
@@ -30,7 +31,7 @@ export function BodyModel({ heat, mode = 'heat', female, selected, onSelect, hei
     void import('@/lib/body-scene')
       .then((m) =>
         canvas.current && alive
-          ? m.createBodyScene({ canvas: canvas.current, female, mode, onPick: (z) => pick.current(z), onSide: setSide })
+          ? m.createBodyScene({ canvas: canvas.current, female, mode, light, onPick: (z) => pick.current(z), onSide: setSide })
           : null,
       )
       .then((s) => {
@@ -45,7 +46,7 @@ export function BodyModel({ heat, mode = 'heat', female, selected, onSelect, hei
       made?.dispose();
       setScene(null);
     };
-  }, [female, mode]);
+  }, [female, mode, light]);
 
   useEffect(() => {
     onScene?.(scene);
@@ -59,7 +60,7 @@ export function BodyModel({ heat, mode = 'heat', female, selected, onSelect, hei
     <View>
       <View style={{ height }}>
         <canvas
-          key={`${mode}${female ? 'f' : 'm'}`}
+          key={`${mode}${female ? 'f' : 'm'}${light ? 'l' : 'd'}`}
           ref={canvas}
           role="img"
           aria-label={label}

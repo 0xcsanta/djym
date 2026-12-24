@@ -327,6 +327,12 @@ export const fr = {
     },
     edit: 'Modifier {{name}}',
   },
+  crash: {
+    title: 'Cette page a planté',
+    body: 'Recharge l’app pour continuer. Ta séance en cours est gardée sur ton téléphone.',
+    offline: 'Cette page n’a pas pu être téléchargée. Vérifie ta connexion, puis recharge. Ta séance en cours est gardée sur ton téléphone.',
+    reload: 'Recharger',
+  },
   install: {
     title: 'Installe djym depuis Safari',
     body: 'Avec un autre navigateur, l’app installée peut être décalée. Si Safari ne s’ouvre pas, ouvre-le et colle le lien : il est déjà copié.',

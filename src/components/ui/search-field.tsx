@@ -14,7 +14,7 @@ export function SearchField({ value, onChangeText, placeholder, ...rest }: Props
   const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[styles.box, { backgroundColor: theme.input, borderColor: focused ? theme.primary : 'transparent' }]}>
+    <View style={[styles.box, { backgroundColor: theme.input, borderColor: focused ? theme.accent : 'transparent' }]}>
       <Ionicons name="search" size={18} color={theme.ink2} />
       <TextInput
         value={value}

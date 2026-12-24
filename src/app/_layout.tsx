@@ -1,7 +1,7 @@
 import i18n from '@/i18n';
 
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
@@ -10,16 +10,21 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { WebSafeAreaFix } from '@/components/ui/web-safe-area';
+import { CrashScreen } from '@/components/ui/crash-screen';
+import { DarkStatusBar } from '@/components/ui/dark-status-bar';
+import { isIosStandalone, WebSafeAreaFix } from '@/components/ui/web-safe-area';
 import { RestAlarm } from '@/components/workout/rest-alarm';
 import { WorkoutWatch } from '@/components/workout/workout-watch';
 import { FontFiles } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useIsLight, useTheme } from '@/hooks/use-theme';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { countInviteOpen } from '@/lib/invite';
 import { usePrefs } from '@/lib/prefs';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Une page qui plante laisse la place à cet écran, au lieu de tout vider. */
+export { CrashScreen as ErrorBoundary };
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(FontFiles);
@@ -36,6 +41,7 @@ export default function RootLayout() {
 
 function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   const theme = useTheme();
+  const light = useIsLight();
   const { session, isLoading, isRecovering } = useAuth();
   const prefsReady = usePrefsHydrated();
   const ready = fontsLoaded && !isLoading && prefsReady;
@@ -57,21 +63,20 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (Platform.OS !== 'web') return;
     document.documentElement.style.backgroundColor = theme.bg;
     document.body.style.backgroundColor = theme.bg;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.bg);
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', theme.bg));
   }, [theme.bg]);
 
   if (!ready) return null;
 
-  // les deux thèmes sont sombres : barre d'état claire, fond de navigation aux couleurs du thème
   const navTheme = {
-    ...DarkTheme,
-    colors: { ...DarkTheme.colors, background: theme.bg, card: theme.surface, text: theme.ink, border: theme.line },
+    ...(light ? DefaultTheme : DarkTheme),
+    colors: { ...(light ? DefaultTheme : DarkTheme).colors, background: theme.bg, card: theme.surface, text: theme.ink, border: theme.line },
   };
   const signedIn = !!session && !isRecovering;
 
   return (
     <ThemeProvider value={navTheme}>
-      <StatusBar style="light" />
+      <StatusBar style={light ? 'dark' : 'light'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={signedIn} redirectTo="(auth)">
           <Stack.Screen name="(tabs)" />
@@ -114,7 +119,8 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="terms" />
         <Stack.Screen name="admin" />
       </Stack>
-      <StatusBarShield color={theme.bg} />
+      {light && isIosStandalone() ? null : <StatusBarShield color={theme.bg} />}
+      <DarkStatusBar />
       {signedIn ? <RestAlarm /> : null}
       {signedIn ? <WorkoutWatch /> : null}
     </ThemeProvider>

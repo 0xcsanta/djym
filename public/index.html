@@ -8,7 +8,9 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#080907" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#080907" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -41,6 +43,12 @@
         /* même couleur que l'app : sur iPhone (PWA installée), iOS laisse parfois une bande
            sous l'app et colore la barre d'état d'après ce fond. Sans ça, elles sont blanches. */
         background-color: #080907;
+      }
+      @media (prefers-color-scheme: light) {
+        html,
+        body {
+          background-color: #ffffff;
+        }
       }
       /* These styles disable body scrolling if you are using <ScrollView> */
       body {

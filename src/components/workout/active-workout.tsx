@@ -18,7 +18,7 @@ import { ExerciseFocus } from '@/components/workout/exercise-focus';
 import { ExercisePicker } from '@/components/workout/exercise-picker';
 import { RestBar } from '@/components/workout/rest-bar';
 import { SupersetFrame } from '@/components/workout/superset-frame';
-import { MaxContentWidth, PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { MaxContentWidth, PagePadding, Plates, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
@@ -168,7 +168,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
           style={[styles.progress, { backgroundColor: theme.surface2 }]}
           accessibilityRole="progressbar"
           accessibilityLabel={t('workout.setsDone', { done: stats.done, total: stats.total })}>
-          <Grow axis="width" value={stats.total ? stats.done / stats.total : 0} style={[styles.fill, { backgroundColor: theme.primary }]} />
+          <Grow axis="width" value={stats.total ? stats.done / stats.total : 0} style={[styles.fill, { backgroundColor: theme.accent }]} />
         </View>
 
         <ScrollView ref={scroll} style={styles.flex} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
@@ -205,7 +205,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
                       radius={Radius.lg}
                       style={styles.block}
                       onDelete={() => useWorkout.getState().removeExercise(ex.id)}>
-                      <View style={[styles.exercise, { backgroundColor: theme.surface, borderColor: ex.id === openId ? theme.primary : theme.ghost }]}>
+                      <View style={[styles.exercise, { backgroundColor: theme.surface, borderColor: ex.id === openId ? theme.accent : theme.ghost }]}>
                         <ExerciseFocus
                           exercise={ex}
                           active={ex.id === openId}
@@ -242,7 +242,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
 
         {recordToast ? (
           <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.toastPlace, { top: insets.top + 60 }]}>
-            <Enter y={-24} scale={0.8} style={[styles.toast, { backgroundColor: theme.warmup }]}>
+            <Enter y={-24} scale={0.8} style={[styles.toast, { backgroundColor: Plates.p15 }]}>
               <Ionicons name="trophy" size={20} color="#1A1400" />
               <View style={styles.shrink}>
                 <Text variant="bodyStrong" style={styles.toastText}>

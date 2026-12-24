@@ -20,7 +20,7 @@ export function KcalChart({ days, target, today, lang }: { days: FoodReport['day
   const at = (day: string) => new Date(`${day}T12:00:00`);
   const fmt = (options: Intl.DateTimeFormatOptions, day: string) => new Intl.DateTimeFormat(lang, options).format(at(day));
   const color = (day: string, kcal: number) => {
-    if (!target) return theme.primary;
+    if (!target) return theme.accent;
     const v = Math.round(kcal);
     if (v >= target.low && v <= target.high) return theme.ok;
     return day === today ? theme.surface2 : theme.ghost;

@@ -75,7 +75,7 @@ export function ActivityGrid({ weeks, lang }: { weeks: Day[][]; lang: string }) 
                 key={d.date.getTime()}
                 style={[
                   styles.cell,
-                  { backgroundColor: d.sets ? theme.primary : theme.surface2, opacity: d.sets ? 0.45 + 0.55 * (d.sets / max) : d.future ? 0.35 : 1 },
+                  { backgroundColor: d.sets ? theme.accent : theme.surface2, opacity: d.sets ? 0.45 + 0.55 * (d.sets / max) : d.future ? 0.35 : 1 },
                 ]}
               />
             ))}

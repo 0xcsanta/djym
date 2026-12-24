@@ -65,10 +65,10 @@ export function MuscleFigure({ muscle, size }: { muscle: string; size: number })
         {muscle === 'cardio' ? (
           <>
             <Path d={HEART} fill={theme.ghost} />
-            <Path d="M4 48H32L40 32L52 64L60 48H96" fill="none" stroke={theme.primary} strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" />
+            <Path d="M4 48H32L40 32L52 64L60 48H96" fill="none" stroke={theme.accent} strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" />
           </>
         ) : (
-          [26, 50, 74].map((x) => <Rect key={x} x={x - 7} y={43} width={14} height={14} rx={7} fill={theme.primary} />)
+          [26, 50, 74].map((x) => <Rect key={x} x={x - 7} y={43} width={14} height={14} rx={7} fill={theme.accent} />)
         )}
       </Svg>
     );
@@ -93,11 +93,11 @@ export function MuscleFigure({ muscle, size }: { muscle: string; size: number })
           </Defs>
           <Path d={on} fill={theme.ghost} />
           <G clipPath={`url(#${clip})`}>
-            <Path d={on} fill={theme.primary} />
+            <Path d={on} fill={theme.accent} />
           </G>
         </>
       ) : (
-        <Path d={on} fill={theme.primary} />
+        <Path d={on} fill={theme.accent} />
       )}
     </Svg>
   );

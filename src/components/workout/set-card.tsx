@@ -105,7 +105,7 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
           const value = parseNumber(set.values[f]);
           const empty = missing && (f === 'weight' ? value === null : !value) && !previous[f];
           return (
-            <View key={f} style={[styles.field, { backgroundColor: theme.bg, borderColor: empty ? theme.danger : focused === f ? theme.primary : 'transparent' }]}>
+            <View key={f} style={[styles.field, { backgroundColor: theme.bg, borderColor: empty ? theme.danger : focused === f ? theme.accent : 'transparent' }]}>
               <NumberInput
                 key={set.id}
                 value={set.values[f]}

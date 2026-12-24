@@ -54,7 +54,7 @@ export function FeedbackSheet({ userId, due, visible, onClose }: Props) {
                 aria-checked={rating === n}
                 accessibilityLabel={t('feedback.stars', { count: n })}
                 style={styles.star}>
-                <Ionicons name={on ? 'star' : 'star-outline'} size={36} color={on ? theme.primary : theme.ink2} />
+                <Ionicons name={on ? 'star' : 'star-outline'} size={36} color={on ? theme.accent : theme.ink2} />
               </PressScale>
             );
           })}

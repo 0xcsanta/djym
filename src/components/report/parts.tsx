@@ -62,7 +62,7 @@ export function Shares({ items }: { items: Share[] }) {
               </Text>
             </View>
             <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
-              <Grow axis="width" value={it.part} style={[styles.bar, { backgroundColor: it.color ?? theme.primary }]} />
+              <Grow axis="width" value={it.part} style={[styles.bar, { backgroundColor: it.color ?? theme.accent }]} />
             </View>
           </View>
         </View>

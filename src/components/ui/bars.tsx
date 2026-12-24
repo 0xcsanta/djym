@@ -41,7 +41,7 @@ export function Bars({ values, labels, from, to, selected, onSelect, label }: Pr
               value={max > 0 ? v / max : 0}
               min={3}
               delay={i * 28}
-              style={[styles.bar, { backgroundColor: i === selected ? theme.primary : theme.bar }]}
+              style={[styles.bar, { backgroundColor: i === selected ? theme.accent : theme.bar }]}
             />
           </Pressable>
         ))}

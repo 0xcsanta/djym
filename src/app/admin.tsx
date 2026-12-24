@@ -226,7 +226,7 @@ function Stats({ stats, error, onRefresh, onLeave }: { stats: AdminStats | null;
                   <Grow
                     axis="width"
                     value={best ? r.sum / best : 0}
-                    style={[styles.bar, { backgroundColor: r.sum && r.sum === best ? theme.primary : theme.ink2 }]}
+                    style={[styles.bar, { backgroundColor: r.sum && r.sum === best ? theme.accent : theme.ink2 }]}
                   />
                 </View>
                 {r.en ? (

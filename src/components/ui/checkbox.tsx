@@ -31,7 +31,7 @@ export function Checkbox({
         style={[
           styles.box,
           {
-            borderColor: error ? theme.danger : checked ? theme.primary : theme.ink2,
+            borderColor: error ? theme.danger : checked ? theme.accent : theme.ink2,
             backgroundColor: checked ? theme.primary : 'transparent',
           },
         ]}>
