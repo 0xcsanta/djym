@@ -95,6 +95,9 @@ export default function VerifyScreen() {
           </Text>
         ) : null}
         <Button label={t('auth.verify')} onPress={() => verify()} loading={loading} disabled={code.length !== OTP_LENGTH} />
+        <Text variant="label" tone="ink2" style={styles.center}>
+          {t('auth.codeSpam')}
+        </Text>
         <Button
           variant="ghost"
           label={cooldown > 0 ? t('auth.resendIn', { seconds: cooldown }) : t('auth.resend')}

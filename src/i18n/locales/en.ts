@@ -657,6 +657,7 @@ export const en: Translations = {
     sendCode: 'Send code',
     verifyTitle: 'Check your email',
     verifySubtitle: 'Enter the 6-digit code sent to {{email}}.',
+    codeSpam: 'Nothing yet? Check your spam folder. If the email is there, mark it as “not spam”.',
     codeLabel: '6-digit code',
     verify: 'Verify',
     resend: 'Resend code',

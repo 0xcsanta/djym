@@ -656,6 +656,7 @@ export const fr = {
     sendCode: 'Envoyer le code',
     verifyTitle: 'Vérifie ton email',
     verifySubtitle: 'Entre le code à 6 chiffres envoyé à {{email}}.',
+    codeSpam: 'Rien reçu ? Regarde dans tes indésirables. Si l’email y est, marque-le comme « non indésirable ».',
     codeLabel: 'Code à 6 chiffres',
     verify: 'Valider',
     resend: 'Renvoyer le code',
