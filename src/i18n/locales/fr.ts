@@ -1324,6 +1324,9 @@ export const fr = {
     title: 'Cycle et point faible',
   },
   settings: {
+    theme: 'Thème',
+    themes: { auto: 'Automatique', light: 'Clair', dark: 'Sombre' },
+    themeHint: 'Comme ton téléphone',
     title: 'Réglages',
     workouts: 'Pendant les séances',
     unit: 'Unités',

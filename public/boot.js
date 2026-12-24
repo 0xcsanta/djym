@@ -7,6 +7,15 @@ if (window.top !== window.self) {
   window.top.location.replace(window.location.href);
 }
 
+// Thème choisi dans Réglages (src/lib/prefs.ts) : fond de la bonne couleur avant même le démarrage de l'app.
+// Sans choix, index.html suit le réglage du téléphone.
+try {
+  var mode = JSON.parse(localStorage.getItem('djym-prefs')).state.themeMode;
+  if (mode === 'light' || mode === 'dark') document.documentElement.setAttribute('data-theme', mode);
+} catch (e) {
+  // rien d'enregistré, ou stockage bloqué
+}
+
 // Lien d'invitation (/i/fr-1…) : l'adresse ne sert qu'à choisir la phrase de l'aperçu, l'app démarre à l'accueil
 // et compte un clic pour cette phrase (src/lib/invite.ts).
 if (/^\/i\//.test(location.pathname)) {

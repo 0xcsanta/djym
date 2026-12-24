@@ -12,7 +12,14 @@ export type DeleteKind =
   | 'routine' | 'folder' | 'routineExercise' | 'routineSet' | 'workoutExercise' | 'workoutSet' | 'workout'
   | 'exercise' | 'measure' | 'meal' | 'planned' | 'recipe' | 'ingredient' | 'supplement';
 
+/** thème : celui du téléphone, ou toujours le même */
+export const THEME_MODES = ['auto', 'light', 'dark'] as const;
+export type ThemeMode = (typeof THEME_MODES)[number];
+
 type Prefs = {
+  /** lu aussi par public/boot.js, avant que l'app démarre */
+  themeMode: ThemeMode;
+  setThemeMode: (m: ThemeMode) => void;
   /** objectif de séances par semaine (barre de Progrès) */
   weeklyGoal: number;
   setWeeklyGoal: (n: number) => void;
@@ -42,6 +49,8 @@ type Prefs = {
 export const usePrefs = create<Prefs>()(
   persist(
     (set) => ({
+      themeMode: 'auto',
+      setThemeMode: (themeMode) => set({ themeMode }),
       weeklyGoal: 3,
       setWeeklyGoal: (n) => set({ weeklyGoal: Math.min(7, Math.max(1, Math.round(n))) }),
       language: null,
@@ -63,7 +72,8 @@ export const usePrefs = create<Prefs>()(
       name: 'djym-prefs',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ weeklyGoal, language, trainingGoal, weightUnit, unitPendingFor, warmupPrompt, stretchPrompt, skipDelete, hideInstall }) => ({
+      partialize: ({ themeMode, weeklyGoal, language, trainingGoal, weightUnit, unitPendingFor, warmupPrompt, stretchPrompt, skipDelete, hideInstall }) => ({
+        themeMode,
         weeklyGoal,
         language,
         trainingGoal,

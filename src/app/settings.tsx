@@ -8,11 +8,11 @@ import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { supportedLanguages, type Language } from '@/i18n';
 import { useAuth } from '@/lib/auth-context';
-import { usePrefs } from '@/lib/prefs';
+import { THEME_MODES, usePrefs } from '@/lib/prefs';
 import { setLanguage, setWeightUnit } from '@/lib/profile';
 import { WEIGHT_UNITS } from '@/lib/units';
 
-/** Réglages de l'app : langue, unités, propositions avant et après la séance, notification du lundi. */
+/** Réglages de l'app : langue, thème, unités, propositions avant et après la séance, notification du lundi. */
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -20,6 +20,7 @@ export default function SettingsScreen() {
   const userId = useAuth().session?.user.id;
   const warmup = usePrefs((s) => s.warmupPrompt);
   const stretch = usePrefs((s) => s.stretchPrompt);
+  const mode = usePrefs((s) => s.themeMode);
   const unit = usePrefs((s) => s.weightUnit);
   const muted = usePrefs((s) => Object.keys(s.skipDelete).length > 0);
   const lang: Language = i18n.language.startsWith('fr') ? 'fr' : 'en';
@@ -35,6 +36,20 @@ export default function SettingsScreen() {
             label={t(`profile.languages.${l}`)}
             trailing={lang === l ? <Ionicons name="checkmark" size={22} color={theme.accentText} /> : null}
             onPress={() => void setLanguage(userId, l)}
+          />
+        ))}
+      </Rows>
+
+      <Rows title={t('settings.theme')}>
+        {THEME_MODES.map((m) => (
+          <Row
+            key={m}
+            role="radio"
+            checked={mode === m}
+            label={t(`settings.themes.${m}`)}
+            hint={m === 'auto' ? t('settings.themeHint') : undefined}
+            trailing={mode === m ? <Ionicons name="checkmark" size={22} color={theme.accentText} /> : null}
+            onPress={() => usePrefs.getState().setThemeMode(m)}
           />
         ))}
       </Rows>

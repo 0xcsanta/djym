@@ -63,8 +63,10 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (Platform.OS !== 'web') return;
     document.documentElement.style.backgroundColor = theme.bg;
     document.body.style.backgroundColor = theme.bg;
+    // cases, clavier et barres de défilement du navigateur
+    document.documentElement.style.colorScheme = light ? 'light' : 'dark';
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', theme.bg));
-  }, [theme.bg]);
+  }, [theme.bg, light]);
 
   if (!ready) return null;
 
