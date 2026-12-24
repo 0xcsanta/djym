@@ -328,6 +328,12 @@ export const en: Translations = {
     },
     edit: 'Edit {{name}}',
   },
+  install: {
+    title: 'Install djym from Safari',
+    body: 'With another browser, the installed app can look shifted. If Safari doesn’t open, open it and paste the link: it’s already copied.',
+    open: 'Open in Safari',
+    hide: 'Don’t show again',
+  },
   reminders: {
     daily: 'Daily reminder',
     dailyHint: 'A notification if you have not ticked everything by the chosen time.',
@@ -339,7 +345,7 @@ export const en: Translations = {
     error: 'Could not turn on the reminder. Try again in a moment.',
     support: {
       ok: '',
-      install: 'On iPhone, first add djym to your Home Screen (Share > Add to Home Screen), then open the app from the icon to turn on reminders.',
+      install: 'On iPhone, open djym in Safari and add it to your Home Screen (Share > Add to Home Screen), then open the app from the icon to turn on reminders.',
       unsupported: 'This browser does not support notifications.',
       denied: 'Notifications are blocked for djym. Allow them in your phone or browser settings.',
     },

@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { GymArt } from '@/components/ui/gym-art';
 import { PressScale } from '@/components/ui/motion';
 import { IconButton, Page } from '@/components/ui/page';
+import { SafariNotice } from '@/components/ui/safari-notice';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
@@ -30,6 +31,7 @@ import { cycleStatus, useUserCycle } from '@/lib/cycle';
 import { useExerciseLibrary } from '@/lib/exercises';
 import type { GuidedKind } from '@/lib/guided';
 import { lastDone, nextRoutine } from '@/lib/next-routine';
+import { usePrefs } from '@/lib/prefs';
 import { MAX_FOLDERS, MAX_ROUTINES, useRoutines, useUserFolders, useUserRoutines, type Folder, type Routine } from '@/lib/routines';
 import { useUserWeakPoint, weakStatus } from '@/lib/weak-point';
 import { useWorkout } from '@/lib/workout-store';
@@ -65,6 +67,7 @@ export default function TrainScreen() {
   const [guided, setGuided] = useState<GuidedKind | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const library = useExerciseLibrary((s) => s.exercises);
+  const hideInstall = usePrefs((s) => s.hideInstall);
   const full = routines.length >= MAX_ROUTINES;
 
   const reload = useCallback(() => {
@@ -159,6 +162,7 @@ export default function TrainScreen() {
           void refresh();
         }}>
         <WorkoutFlash />
+        {hideInstall ? null : <SafariNotice onHide={() => usePrefs.getState().dismissInstall()} />}
 
         {active ? (
           <View style={[styles.card, { backgroundColor: theme.surface }]}>

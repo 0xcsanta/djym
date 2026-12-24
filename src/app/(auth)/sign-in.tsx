@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthScreen, Divider, FormError } from '@/components/auth/auth-screen';
 import { Wordmark } from '@/components/brand/wordmark';
 import { Button } from '@/components/ui/button';
+import { SafariNotice } from '@/components/ui/safari-notice';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
@@ -102,6 +103,7 @@ export default function SignInScreen() {
           <Text tone="ink2">{t('auth.tagline')}</Text>
         </View>
       }>
+      <SafariNotice />
       <View style={styles.group}>
         <TextField
           label={t('auth.email')}

@@ -327,6 +327,12 @@ export const fr = {
     },
     edit: 'Modifier {{name}}',
   },
+  install: {
+    title: 'Installe djym depuis Safari',
+    body: 'Avec un autre navigateur, l’app installée peut être décalée. Si Safari ne s’ouvre pas, ouvre-le et colle le lien : il est déjà copié.',
+    open: 'Ouvrir dans Safari',
+    hide: 'Ne plus afficher',
+  },
   reminders: {
     daily: 'Rappel quotidien',
     dailyHint: 'Une notification si tu n’as pas tout coché à l’heure choisie.',
@@ -338,7 +344,7 @@ export const fr = {
     error: 'Impossible d’activer le rappel. Réessaie dans un instant.',
     support: {
       ok: '',
-      install: 'Sur iPhone, ajoute d’abord djym à l’écran d’accueil (Partager > Sur l’écran d’accueil), puis ouvre l’app depuis l’icône pour activer les rappels.',
+      install: 'Sur iPhone, ouvre djym dans Safari et ajoute-le à l’écran d’accueil (Partager > Sur l’écran d’accueil), puis ouvre l’app depuis l’icône pour activer les rappels.',
       unsupported: 'Ce navigateur ne permet pas les notifications.',
       denied: 'Les notifications sont bloquées pour djym. Autorise-les dans les réglages de ton téléphone ou de ton navigateur.',
     },

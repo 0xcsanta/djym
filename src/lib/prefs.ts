@@ -34,6 +34,9 @@ type Prefs = {
   skipDelete: Partial<Record<DeleteKind, boolean>>;
   muteDelete: (kind: DeleteKind) => void;
   resetDelete: () => void;
+  /** message « Installe djym depuis Safari » masqué sur l'écran Séances */
+  hideInstall: boolean;
+  dismissInstall: () => void;
 };
 
 export const usePrefs = create<Prefs>()(
@@ -53,12 +56,14 @@ export const usePrefs = create<Prefs>()(
       skipDelete: {},
       muteDelete: (kind) => set((s) => ({ skipDelete: { ...s.skipDelete, [kind]: true } })),
       resetDelete: () => set({ skipDelete: {} }),
+      hideInstall: false,
+      dismissInstall: () => set({ hideInstall: true }),
     }),
     {
       name: 'djym-prefs',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ weeklyGoal, language, trainingGoal, weightUnit, unitPendingFor, warmupPrompt, stretchPrompt, skipDelete }) => ({
+      partialize: ({ weeklyGoal, language, trainingGoal, weightUnit, unitPendingFor, warmupPrompt, stretchPrompt, skipDelete, hideInstall }) => ({
         weeklyGoal,
         language,
         trainingGoal,
@@ -67,6 +72,7 @@ export const usePrefs = create<Prefs>()(
         warmupPrompt,
         stretchPrompt,
         skipDelete,
+        hideInstall,
       }),
     },
   ),
