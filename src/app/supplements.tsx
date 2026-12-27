@@ -19,14 +19,17 @@ import { useTheme } from '@/hooks/use-theme';
 import { ageFrom, useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
+import { parseNum } from '@/lib/parse-num';
 import { currentSubscription, disablePush, enablePush, pushSupport, testPush } from '@/lib/push';
 import {
+  canFeed,
   CATALOG,
   catalogItem,
   MAX_SUPPLEMENTS,
   TIMES_OF_DAY,
   useSupplements,
   useUserSupplements,
+  wheyValues,
   type DoseContext,
   type Supplement,
   type SupplementKind,
@@ -105,12 +108,12 @@ export default function SupplementsScreen() {
 
   const leave = useBack('/');
 
-  const add = async (kind: SupplementKind, name: string | null) => {
+  const add = async (kind: SupplementKind, name: string | null, values: Values = NO_VALUES) => {
     if (!userId) return;
     const item = catalogItem(kind);
-    const res = await useSupplements
-      .getState()
-      .add(userId, { kind, name, dose: defaultDose(kind, ctx), timeOfDay: item?.time ?? 'morning' });
+    const dose = defaultDose(kind, ctx);
+    const fed = kind === 'whey' ? (wheyValues(dose) ?? values) : values;
+    const res = await useSupplements.getState().add(userId, { kind, name, dose, timeOfDay: item?.time ?? 'morning', ...fed });
     if (!res.ok)
       setNotice({
         text: t(res.error === 'limit' ? 'supplements.limit' : res.error === 'consent' ? 'consent.required' : 'supplements.offline', {
@@ -292,9 +295,9 @@ export default function SupplementsScreen() {
       {customOpen ? (
         <CustomSheet
           onClose={() => setCustomOpen(false)}
-          onSave={async (name) => {
+          onSave={async (name, values) => {
             setCustomOpen(false);
-            await add('custom', name);
+            await add('custom', name, values);
           }}
         />
       ) : null}
@@ -329,9 +332,45 @@ export default function SupplementsScreen() {
   );
 }
 
-function CustomSheet({ onClose, onSave }: { onClose: () => void; onSave: (name: string) => void }) {
+/** Ce qu'une prise ajoute au journal du jour. */
+type Values = { protein: number | null; kcal: number | null };
+const NO_VALUES: Values = { protein: null, kcal: null };
+
+/** Champs tapés -> valeurs. Vide ou zéro : rien n'est compté. */
+function readValues(protein: string, kcal: string): Values {
+  const read = (s: string, max: number) => {
+    const v = parseNum(s);
+    return v > 0 ? Math.min(max, v) : null;
+  };
+  return { protein: read(protein, 200), kcal: read(kcal, 2000) };
+}
+
+/** Protéines et calories d'une prise, comptées dans la nutrition quand on coche. */
+function ValueFields({ protein, kcal, onChange }: { protein: string; kcal: string; onChange: (protein: string, kcal: string) => void }) {
+  const { t } = useTranslation();
+  const clean = (s: string) => s.replace(/[^0-9.,]/g, '').slice(0, 6);
+  return (
+    <View style={styles.values}>
+      <View style={styles.pair}>
+        <View style={styles.flex}>
+          <TextField label={t('supplements.protein')} value={protein} onChangeText={(s) => onChange(clean(s), kcal)} keyboardType="decimal-pad" inputMode="decimal" />
+        </View>
+        <View style={styles.flex}>
+          <TextField label={t('supplements.kcal')} value={kcal} onChangeText={(s) => onChange(protein, clean(s))} keyboardType="decimal-pad" inputMode="decimal" />
+        </View>
+      </View>
+      <Text variant="caption" tone="ink2">
+        {t('supplements.valuesHint')}
+      </Text>
+    </View>
+  );
+}
+
+function CustomSheet({ onClose, onSave }: { onClose: () => void; onSave: (name: string, values: Values) => void }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
+  const [protein, setProtein] = useState('');
+  const [kcal, setKcal] = useState('');
   return (
     <Sheet visible onClose={onClose} title={t('supplements.customAdd')}>
       <View style={styles.sheetBody}>
@@ -343,7 +382,15 @@ function CustomSheet({ onClose, onSave }: { onClose: () => void; onSave: (name: 
           maxLength={60}
           autoFocus
         />
-        <Button label={t('supplements.save')} disabled={!name.trim()} onPress={() => onSave(name.trim())} />
+        <ValueFields
+          protein={protein}
+          kcal={kcal}
+          onChange={(p, k) => {
+            setProtein(p);
+            setKcal(k);
+          }}
+        />
+        <Button label={t('supplements.save')} disabled={!name.trim()} onPress={() => onSave(name.trim(), readValues(protein, kcal))} />
       </View>
     </Sheet>
   );
@@ -366,12 +413,23 @@ function EditSheet({
   const { t } = useTranslation();
   const [dose, setDose] = useState(supplement.dose ?? '');
   const [time, setTime] = useState<TimeOfDay>(supplement.timeOfDay);
+  const whey = supplement.kind === 'whey';
+  const known = supplement.protein !== null || supplement.kcal !== null;
+  const show = (v: number | null | undefined) => (v ? String(v) : '');
+  const [values, setValues] = useState(() => {
+    const v = known || !whey ? supplement : wheyValues(supplement.dose);
+    return { protein: show(v?.protein), kcal: show(v?.kcal) };
+  });
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
 
   const save = async () => {
     setBusy(true);
-    const ok = await useSupplements.getState().edit(supplement.id, { dose: dose.trim() || null, timeOfDay: time });
+    const ok = await useSupplements.getState().edit(supplement.id, {
+      dose: dose.trim() || null,
+      timeOfDay: time,
+      ...(canFeed(supplement.kind) ? readValues(values.protein, values.kcal) : {}),
+    });
     setBusy(false);
     if (!ok) onError();
     onClose();
@@ -393,9 +451,17 @@ function EditSheet({
           hint={reference}
           placeholder={t('supplements.dosePlaceholder')}
           value={dose}
-          onChangeText={(v) => setDose(v.slice(0, 40))}
+          onChangeText={(v) => {
+            setDose(v.slice(0, 40));
+            // whey : les valeurs suivent la dose, à corriger avec celles du pot
+            const next = whey ? wheyValues(v) : null;
+            if (next) setValues({ protein: show(next.protein), kcal: show(next.kcal) });
+          }}
           maxLength={40}
         />
+        {canFeed(supplement.kind) ? (
+          <ValueFields protein={values.protein} kcal={values.kcal} onChange={(protein, kcal) => setValues({ protein, kcal })} />
+        ) : null}
         <Choices
           label={t('supplements.when')}
           items={TIMES_OF_DAY.map((x) => ({ key: x, label: t(`supplements.times.${x}`) }))}
@@ -418,5 +484,7 @@ const styles = StyleSheet.create({
   list: { borderBottomWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, marginRight: -10 },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 },
+  values: { gap: Spacing.two },
+  pair: { flexDirection: 'row', gap: Spacing.two },
   sheetBody: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
 });

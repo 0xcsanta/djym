@@ -30,7 +30,7 @@ export const MENTIONS: Record<'fr' | 'en', LegalDoc> = {
         title: 'Propriété intellectuelle',
         body: [
           'Le code de djym est publié sous licence MIT. La liste des exercices vient de free-exercise-db (domaine public), les dessins au trait d’Everkinetic (Greg Priday, licence CC BY-SA 4.0) et la police Archivo est sous licence SIL Open Font License. Les images d’exercices en 3D ont été créées pour djym avec une IA (Gemini).',
-          'Les valeurs nutritionnelles viennent de la table Ciqual 2020 de l’ANSES (licence ouverte Etalab) et les produits emballés d’Open Food Facts (base sous licence ODbL, contenus sous licence CC BY-SA).',
+          'Les valeurs nutritionnelles viennent de la table Ciqual 2020 de l’ANSES (licence ouverte Etalab) et les produits emballés d’Open Food Facts (base sous licence ODbL, contenus sous licence CC BY-SA). Les poids de portions courantes s’appuient sur FoodData Central de l’USDA (domaine public).',
           'djym n’est affilié à aucune autre application de suivi d’entraînement.',
         ],
       },
@@ -63,7 +63,7 @@ export const MENTIONS: Record<'fr' | 'en', LegalDoc> = {
         title: 'Intellectual property',
         body: [
           'djym’s code is released under the MIT license. The exercise list comes from free-exercise-db (public domain), the line drawings from Everkinetic (Greg Priday, CC BY-SA 4.0 license), and the Archivo font is under the SIL Open Font License. The 3D exercise images were made for djym with an AI (Gemini).',
-          'Nutrition values come from the ANSES Ciqual 2020 table (Etalab open licence) and packaged products from Open Food Facts (database under the ODbL licence, contents under CC BY-SA).',
+          'Nutrition values come from the ANSES Ciqual 2020 table (Etalab open licence) and packaged products from Open Food Facts (database under the ODbL licence, contents under CC BY-SA). Usual portion weights draw on USDA FoodData Central (public domain).',
           'djym is not affiliated with any other workout tracking app.',
         ],
       },

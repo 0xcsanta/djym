@@ -13,6 +13,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { useToday } from '@/hooks/use-today';
 import type { Sex } from '@/lib/account';
 import { localDay, shiftDay } from '@/lib/day';
+import { useNutrition } from '@/lib/nutrition';
+import { parseNum } from '@/lib/parse-num';
 import { supabase } from '@/lib/supabase';
 
 export const MAX_SUPPLEMENTS = 20;
@@ -102,11 +104,27 @@ export type Supplement = {
   dose: string | null;
   timeOfDay: TimeOfDay;
   position: number;
+  /** par prise ; null : ne compte pas dans les repas */
+  protein: number | null;
+  kcal: number | null;
 };
+
+/** Compléments qui peuvent nourrir : whey, et ceux ajoutés à la main (gainer, caséine…). */
+export const canFeed = (kind: SupplementKind) => kind === 'whey' || kind === 'custom';
+
+/** Ce qu'apporte une dose de whey en grammes : une poudre courante contient 80 % de protéines et 400 kcal pour 100 g. */
+export function wheyValues(dose: string | null): { protein: number; kcal: number } | null {
+  const m = /^\s*(\d{1,3}(?:[.,]\d)?)\s*g/i.exec(dose ?? '');
+  const g = m ? parseNum(m[1]) : NaN;
+  return g >= 5 && g <= 200 ? { protein: Math.round(g * 8) / 10, kcal: Math.round(g * 4) } : null;
+}
 
 export { localDay };
 
-type Row = { id: string; kind: SupplementKind; name: string | null; dose: string | null; time_of_day: TimeOfDay; position: number };
+const COLUMNS = 'id, kind, name, dose, time_of_day, position, protein, kcal';
+const num = (v: number | string | null) => (v === null ? null : Number(v));
+
+type Row = { id: string; kind: SupplementKind; name: string | null; dose: string | null; time_of_day: TimeOfDay; position: number; protein: number | string | null; kcal: number | string | null };
 const fromRow = (r: Row): Supplement => ({
   id: r.id,
   kind: r.kind,
@@ -114,7 +132,14 @@ const fromRow = (r: Row): Supplement => ({
   dose: r.dose,
   timeOfDay: r.time_of_day,
   position: r.position,
+  protein: num(r.protein),
+  kcal: num(r.kcal),
 });
+
+/** Un complément qui nourrit, coché, ajoute sa ligne au journal : la base l'écrit (migration whey_and_meal_text), on la relit. */
+function refreshMeals(userId: string | null) {
+  if (userId) void useNutrition.getState().load(userId, localDay());
+}
 
 type Result = { ok: true } | { ok: false; error: 'limit' | 'consent' | 'offline' };
 
@@ -131,7 +156,7 @@ type State = {
   taken: Record<string, string[]>;
   load: (userId: string) => Promise<void>;
   add: (userId: string, s: Omit<Supplement, 'id' | 'position'>) => Promise<Result>;
-  edit: (id: string, patch: Partial<Pick<Supplement, 'name' | 'dose' | 'timeOfDay'>>) => Promise<boolean>;
+  edit: (id: string, patch: Partial<Pick<Supplement, 'name' | 'dose' | 'timeOfDay' | 'protein' | 'kcal'>>) => Promise<boolean>;
   remove: (id: string) => Promise<boolean>;
   /** Coche ou décoche pour aujourd'hui. Affiché tout de suite, annulé si la base refuse. */
   toggle: (userId: string, id: string) => Promise<boolean>;
@@ -149,7 +174,7 @@ export const useSupplements = create<State>()(
         if (get().userId !== userId) set({ userId, list: [], taken: {} });
         const since = shiftDay(localDay(), -6);
         const [list, logs] = await Promise.all([
-          supabase.from('supplements').select('id, kind, name, dose, time_of_day, position').order('position').order('created_at'),
+          supabase.from('supplements').select(COLUMNS).order('position').order('created_at'),
           supabase.from('supplement_logs').select('supplement_id, taken_on').gte('taken_on', since),
         ]);
         if (list.error || logs.error) return;
@@ -164,8 +189,8 @@ export const useSupplements = create<State>()(
         const position = Math.max(-1, ...get().list.map((x) => x.position)) + 1;
         const { data, error } = await supabase
           .from('supplements')
-          .insert({ kind: s.kind, name: s.name, dose: s.dose, time_of_day: s.timeOfDay, position })
-          .select('id, kind, name, dose, time_of_day, position')
+          .insert({ kind: s.kind, name: s.name, dose: s.dose, time_of_day: s.timeOfDay, position, protein: s.protein, kcal: s.kcal })
+          .select(COLUMNS)
           .single();
         if (error || !data) return { ok: false, error: errorOf(error?.message) };
         set((st) => ({ userId, list: [...st.list, fromRow(data as Row)] }));
@@ -177,9 +202,12 @@ export const useSupplements = create<State>()(
         if (patch.name !== undefined) row.name = patch.name;
         if (patch.dose !== undefined) row.dose = patch.dose;
         if (patch.timeOfDay !== undefined) row.time_of_day = patch.timeOfDay;
+        if (patch.protein !== undefined) row.protein = patch.protein;
+        if (patch.kcal !== undefined) row.kcal = patch.kcal;
         const { error } = await supabase.from('supplements').update(row).eq('id', id);
         if (error) return false;
         set((st) => ({ list: st.list.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+        if (get().taken[localDay()]?.includes(id)) refreshMeals(get().userId);
         return true;
       },
 
@@ -208,6 +236,8 @@ export const useSupplements = create<State>()(
           apply(was);
           return false;
         }
+        const item = get().list.find((x) => x.id === id);
+        if (item?.protein || item?.kcal) refreshMeals(userId);
         return true;
       },
 

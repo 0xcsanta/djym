@@ -4,6 +4,7 @@
  * - Aliments : table Ciqual 2020 de l'ANSES (licence ouverte Etalab), valeurs pour 100 g.
  * - Produits emballés : Open Food Facts (base collaborative, licence ODbL), par code-barres.
  *   Seul le code-barres part vers Open Food Facts, rien de personnel.
+ * - Repas écrit en toutes lettres : lu sur l'appareil (src/lib/meal-text.ts), sans IA.
  * - Photo de repas : estimée par IA côté serveur (fonction meal-photo), 3 par jour. La photo
  *   n'est pas gardée. L'utilisateur relit et corrige toujours avant d'enregistrer.
  * - Photo du tableau nutritionnel d'un produit inconnu : même fonction, quota à part (1 par jour).
@@ -16,8 +17,9 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Sex } from '@/lib/account';
+import { localDay } from '@/lib/day';
+import { commonByCode, fuzzyCommon, gramsFor, parseMeal, type ParsedItem, type TextLang } from '@/lib/meal-text';
 import { supabase } from '@/lib/supabase';
-import { localDay } from '@/lib/supplements';
 
 export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -182,15 +184,7 @@ export async function searchFoods(query: string): Promise<Food[] | null> {
   if (q.length < 2) return [];
   const { data, error } = await supabase.rpc('search_foods', { q, lim: 30 });
   if (error) return null;
-  return (data as FoodRow[]).map((r) => ({
-    code: r.code,
-    nameFr: r.name_fr,
-    nameEn: r.name_en,
-    kcal: n(r.kcal),
-    protein: n(r.protein),
-    carbs: n(r.carbs),
-    fat: n(r.fat),
-  }));
+  return (data as FoodRow[]).map(toFood);
 }
 
 export type Product = Per100 & { barcode: string; name: string; brand: string | null; serving: number | null };
@@ -255,6 +249,74 @@ export async function fetchOwnProduct(barcode: string): Promise<(Per100 & { name
   const f = grams > 0 ? 100 / grams : 0;
   if (!f) return null;
   return { name: data.name, grams, kcal: r1(n(data.kcal) * f), protein: r1(n(data.protein) * f), carbs: r1(n(data.carbs) * f), fat: r1(n(data.fat) * f) };
+}
+
+// ---------------------------------------------------------------------------
+// Repas écrit en toutes lettres
+// ---------------------------------------------------------------------------
+
+/** Un aliment lu dans le texte, avec les autres aliments de la table qui pourraient convenir. */
+export type TextItem = Food & { name: string; grams: number; options: Food[]; doubt: boolean };
+/** Aliments trouvés, et ce qui n'est pas dans la table. */
+export type TextResult = { items: TextItem[]; unknown: string[] };
+
+const FOOD_COLUMNS = 'code, name_fr, name_en, kcal, protein, carbs, fat';
+const toFood = (r: FoodRow): Food => ({
+  code: r.code,
+  nameFr: r.name_fr,
+  nameEn: r.name_en,
+  kcal: n(r.kcal),
+  protein: n(r.protein),
+  carbs: n(r.carbs),
+  fat: n(r.fat),
+});
+const MAX_OPTIONS = 6;
+
+type Match = { food: Food; missing: number };
+
+/** Choisit l'aliment de la table : celui du dictionnaire, sinon celui qui contient tous les mots, sinon le plus proche. */
+export function chooseFood(it: ParsedItem, matches: Match[], byCode: Map<number, Food>): TextItem | null {
+  const full = matches.find((m) => m.missing === 0)?.food;
+  const typo = it.exact || full ? null : fuzzyCommon(it.query);
+  const code = it.exact ? it.code : full ? full.code : (typo?.code ?? it.code);
+  const food = (code !== null ? byCode.get(code) : undefined) ?? full ?? matches[0]?.food;
+  if (!food) return null;
+  const common = commonByCode(food.code);
+  const { grams, sure } = it.weighed || it.exact ? it : gramsFor(it, common);
+  const variants = [common?.raw, common?.cooked, common?.code, ...it.variants].flatMap((c) => (c ? (byCode.get(c) ?? []) : []));
+  const options = [food, ...variants, ...matches.map((m) => m.food)].filter((f, i, all) => all.findIndex((x) => x.code === f.code) === i);
+  return { ...food, name: it.name, grams, options: options.slice(0, MAX_OPTIONS), doubt: !sure || (!it.exact && !full) };
+}
+
+/** Lit « 1 banane, 1 steak de 300 g » et trouve les valeurs de chaque aliment. null si hors ligne. */
+export async function readMealText(text: string, lang: TextLang): Promise<TextResult | null> {
+  const parsed = parseMeal(text, lang);
+  if (!parsed.length) return { items: [], unknown: [] };
+  const { data, error } = await supabase.rpc('match_foods', { names: parsed.map((p) => p.query), lim: MAX_OPTIONS });
+  if (error) return null;
+  const rows = data as (FoodRow & { idx: number; missing: number })[];
+  const byCode = new Map(rows.map((r) => [r.code, toFood(r)]));
+  const codes = new Set<number>();
+  for (const p of parsed) for (const c of [p.code, ...p.variants, fuzzyCommon(p.query)?.code]) if (c) codes.add(c);
+  for (const c of [...codes, ...byCode.keys()]) {
+    const common = commonByCode(c);
+    for (const x of [common?.code, common?.raw, common?.cooked]) if (x) codes.add(x);
+  }
+  const lacking = [...codes].filter((c) => !byCode.has(c));
+  if (lacking.length) {
+    const more = await supabase.from('foods').select(FOOD_COLUMNS).in('code', lacking);
+    if (more.error) return null;
+    for (const r of more.data as FoodRow[]) byCode.set(r.code, toFood(r));
+  }
+  const items: TextItem[] = [];
+  const unknown: string[] = [];
+  parsed.forEach((p, i) => {
+    const matches = rows.filter((r) => r.idx === i + 1).map((r) => ({ food: toFood(r), missing: r.missing }));
+    const item = chooseFood(p, matches, byCode);
+    if (item) items.push(item);
+    else unknown.push(p.name);
+  });
+  return { items, unknown };
 }
 
 // ---------------------------------------------------------------------------

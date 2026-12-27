@@ -15,9 +15,11 @@ import { RestAlarm } from '@/components/workout/rest-alarm';
 import { WorkoutWatch } from '@/components/workout/workout-watch';
 import { FontFiles } from '@/constants/theme';
 import { useIsLight, useTheme } from '@/hooks/use-theme';
+import { watchForUpdates } from '@/lib/app-update';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { countInviteOpen } from '@/lib/invite';
 import { usePrefs } from '@/lib/prefs';
+import { useWorkout } from '@/lib/workout-store';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -49,6 +51,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   }, [ready]);
 
   useEffect(countInviteOpen, []);
+  useEffect(() => watchForUpdates(() => !!useWorkout.getState().active), []);
 
   // langue choisie dans le profil (sinon celle du téléphone)
   useEffect(() => {

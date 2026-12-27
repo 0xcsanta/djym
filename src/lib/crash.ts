@@ -17,9 +17,8 @@ export function mayReload(last: string | null, now: number): boolean {
   return !last || !Number.isFinite(at) || now - at > PAUSE_MS || at > now;
 }
 
-/** Recharge la page si l'erreur vient d'un fichier disparu. Faux : il faut montrer l'écran d'erreur. */
-export function reloadIfMissing(error: unknown): boolean {
-  if (typeof window === 'undefined' || !isMissingFile(error)) return false;
+/** Recharge la page, sauf si c'est déjà arrivé il y a moins de 30 s (faux dans ce cas). */
+export function reloadOnce(): boolean {
   try {
     if (!mayReload(sessionStorage.getItem(KEY), Date.now())) return false;
     sessionStorage.setItem(KEY, String(Date.now()));
@@ -28,4 +27,9 @@ export function reloadIfMissing(error: unknown): boolean {
   }
   window.location.reload();
   return true;
+}
+
+/** Recharge la page si l'erreur vient d'un fichier disparu. Faux : il faut montrer l'écran d'erreur. */
+export function reloadIfMissing(error: unknown): boolean {
+  return typeof window !== 'undefined' && isMissingFile(error) && reloadOnce();
 }
