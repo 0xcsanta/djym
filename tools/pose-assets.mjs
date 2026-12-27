@@ -11,9 +11,20 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const VERSION = '0.10.21';
-const MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
-const MODEL_SHA256 = '5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1';
+const MODELS = [
+  {
+    // les articulations
+    file: 'pose_landmarker_full.task',
+    url: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
+    hash: '5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1',
+  },
+  {
+    // la silhouette (250 Ko)
+    file: 'selfie_segmenter.tflite',
+    url: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite',
+    hash: '191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b',
+  },
+];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const from = join(root, 'node_modules/@mediapipe/tasks-vision');
@@ -29,19 +40,26 @@ await mkdir(lib, { recursive: true });
 await copyFile(join(from, 'vision_bundle.mjs'), join(lib, 'vision_bundle.mjs'));
 await copyFile(join(from, 'wasm/vision_wasm_internal.js'), join(lib, 'vision_wasm_internal.js'));
 await copyFile(join(from, 'wasm/vision_wasm_internal.wasm'), join(lib, 'vision_wasm_internal.wasm'));
-// petit module chargé par src/lib/pose.web.ts : expose l'API sur window
+// petit module chargé par src/lib/pose.ts : expose l'API sur window. Ces fichiers restent longtemps dans le cache du
+// téléphone : s'il change, il lui faut un nouveau nom.
+await writeFile(
+  join(lib, 'vision.mjs'),
+  "import { ImageSegmenter, PoseLandmarker } from './vision_bundle.mjs';\nwindow.djymVision = { ImageSegmenter, PoseLandmarker };\nwindow.dispatchEvent(new Event('djym-pose'));\n",
+);
+// ancien nom, tant que des téléphones ont encore la version d'avant
 await writeFile(
   join(lib, 'loader.mjs'),
   "import { PoseLandmarker } from './vision_bundle.mjs';\nwindow.djymPose = PoseLandmarker;\nwindow.dispatchEvent(new Event('djym-pose'));\n",
 );
 
-const model = join(lib, 'pose_landmarker_full.task');
-const existing = await readFile(model).catch(() => null);
-if (!existing || sha256(existing) !== MODEL_SHA256) {
-  const res = await fetch(MODEL_URL);
-  if (!res.ok) throw new Error(`Modèle de posture : HTTP ${res.status}`);
+for (const { file, url, hash } of MODELS) {
+  const path = join(lib, file);
+  const existing = await readFile(path).catch(() => null);
+  if (existing && sha256(existing) === hash) continue;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${file} : HTTP ${res.status}`);
   const bytes = Buffer.from(await res.arrayBuffer());
-  if (sha256(bytes) !== MODEL_SHA256) throw new Error('Modèle de posture : empreinte inattendue, fichier refusé');
-  await writeFile(model, bytes);
+  if (sha256(bytes) !== hash) throw new Error(`${file} : empreinte inattendue, fichier refusé`);
+  await writeFile(path, bytes);
 }
 console.log(`public/pose/${VERSION} prêt`);

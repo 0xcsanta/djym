@@ -4,10 +4,12 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AdviceCard } from '@/components/morphology/advice-card';
-import { BodyCamera, type BodyCameraError, type Facing } from '@/components/morphology/body-camera';
+import { BodyCamera, type BodyCameraError, type BodyTakes, type Facing } from '@/components/morphology/body-camera';
 import { BodyFigure } from '@/components/morphology/body-figure';
+import { GirthResult } from '@/components/morphology/girth-result';
 import { MorphoConsent } from '@/components/morphology/morpho-consent';
 import { PhotoResult } from '@/components/morphology/photo-result';
+import { TapeSheet } from '@/components/morphology/tape-sheet';
 import { TraitRow } from '@/components/morphology/trait-row';
 import { Button } from '@/components/ui/button';
 import { Page } from '@/components/ui/page';
@@ -19,11 +21,13 @@ import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { isSurelyAdult, useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
+import { fetchLatestWeight } from '@/lib/body';
 import { useExerciseLibrary } from '@/lib/exercises';
 import { adviceFor, PHOTO_TRAITS, TEST_TRAITS, type Level, type TestTrait, type Trait } from '@/lib/morpho-rules';
 import { useMorphology, useUserMorphology } from '@/lib/morphology';
-import type { PoseMeasure } from '@/lib/morpho-measure';
-import { analyzeBodyPhoto, canAnalyzePhoto, canGuidePhoto, type PoseResult } from '@/lib/pose';
+import { toCentimeters, type Ratios } from '@/lib/morpho-measure';
+import { analyzeBodyPhoto, analyzeSidePhoto, canAnalyzePhoto, canGuidePhoto, type PoseResult } from '@/lib/pose';
+import { girthsOf } from '@/lib/silhouette';
 import { askMotion } from '@/lib/tilt';
 import { primeVoice } from '@/lib/voice';
 
@@ -42,7 +46,8 @@ export default function MorphologyScreen() {
   const morpho = useUserMorphology(userId);
   const adult = isSurelyAdult(useUserAccount(userId)?.birthYear);
   const starting = useLocalSearchParams<{ start?: string }>().start === '1';
-  const [photoOpen, setPhotoOpen] = useState(starting && canAnalyzePhoto);
+  /** 'side' : seulement la photo de profil, pour les tours */
+  const [photoOpen, setPhotoOpen] = useState<'all' | 'side' | null>(starting && canAnalyzePhoto ? 'all' : null);
   /** la photo analysée, montrée sous les points tant que la page est ouverte ; elle n'est jamais enregistrée */
   const [picture, setPicture] = useState<string | null>(null);
 
@@ -60,7 +65,7 @@ export default function MorphologyScreen() {
     <Page
       title={t('morpho.title')}
       onBack={() => {
-        if (photoOpen && morpho.consented && !(starting && !morpho.hasPhoto)) setPhotoOpen(false);
+        if (photoOpen && morpho.consented && !(starting && !morpho.hasPhoto)) setPhotoOpen(null);
         else leave();
       }}
       footer={starting && morpho.consented && !photoOpen ? <Button label={t('morpho.onboarding.continue')} onPress={leave} /> : undefined}>
@@ -69,17 +74,20 @@ export default function MorphologyScreen() {
           onAccept={(withPhoto) => {
             if (!userId) return;
             useMorphology.getState().accept(userId);
-            setPhotoOpen(withPhoto);
+            setPhotoOpen(withPhoto ? 'all' : null);
           }}
         />
       ) : photoOpen ? (
         <PhotoStep
           adult={adult}
-          onDone={() => setPhotoOpen(false)}
-          onMeasure={(measure, taken) => {
-            useMorphology.getState().setMeasure(measure);
-            setPicture(taken);
-            setPhotoOpen(false);
+          side={photoOpen === 'side'}
+          onDone={() => setPhotoOpen(null)}
+          onMeasure={({ front, depths }) => {
+            if (front) {
+              useMorphology.getState().setMeasure(front.measure, depths);
+              setPicture(front.picture);
+            } else if (depths) useMorphology.getState().setDepths(depths);
+            setPhotoOpen(null);
           }}
         />
       ) : (
@@ -87,7 +95,8 @@ export default function MorphologyScreen() {
           userId={userId}
           picture={picture}
           starting={starting}
-          onPhoto={() => setPhotoOpen(true)}
+          onPhoto={() => setPhotoOpen('all')}
+          onSide={() => setPhotoOpen('side')}
           onClear={() => {
             setPicture(null);
             useMorphology.getState().clear();
@@ -129,9 +138,9 @@ function Intro({ onAccept }: { onAccept: (withPhoto: boolean) => void }) {
   );
 }
 
-type PhotoStepProps = { adult: boolean; onDone: () => void; onMeasure: (measure: PoseMeasure, picture: string) => void };
+type PhotoStepProps = { adult: boolean; side: boolean; onDone: () => void; onMeasure: (takes: BodyTakes) => void };
 
-function PhotoStep({ adult, onDone, onMeasure }: PhotoStepProps) {
+function PhotoStep({ adult, side, onDone, onMeasure }: PhotoStepProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
@@ -150,11 +159,14 @@ function PhotoStep({ adult, onDone, onMeasure }: PhotoStepProps) {
 
   const run = async (source: 'camera' | 'library') => {
     setError(null);
-    const result = await analyzeBodyPhoto(source, () => setBusy(true));
+    const begin = () => setBusy(true);
+    const result = await (side ? analyzeSidePhoto(source, begin) : analyzeBodyPhoto(source, begin));
     if (!alive.current) return;
     setBusy(false);
-    if (result.ok) onMeasure(result.measure, result.picture);
-    else if (result.error !== 'cancel') setError(result.error);
+    if (!result.ok) {
+      if (result.error !== 'cancel') setError(result.error);
+    } else if ('depths' in result) onMeasure({ front: null, depths: result.depths });
+    else onMeasure({ front: result, depths: null });
   };
 
   const start = async (facing: Facing) => {
@@ -188,6 +200,7 @@ function PhotoStep({ adult, onDone, onMeasure }: PhotoStepProps) {
       {live ? (
         <BodyCamera
           initialFacing={live}
+          sideOnly={side}
           onClose={() => setLive(null)}
           onError={(e) => {
             setLive(null);
@@ -198,14 +211,15 @@ function PhotoStep({ adult, onDone, onMeasure }: PhotoStepProps) {
         />
       ) : null}
       <View style={styles.figure}>
-        <BodyFigure label={t('morpho.guide.steps.stand')} />
+        {side ? null : <BodyFigure label={t('morpho.guide.steps.stand')} />}
       </View>
       <View style={styles.points}>
         <Text variant="bodyStrong">{t('morpho.guide.steps.helper')}</Text>
         <Text>{t(guided ? 'morpho.guide.steps.placeLive' : 'morpho.guide.steps.place')}</Text>
         <Text>
-          {t('morpho.guide.steps.stand')} {t('morpho.guide.steps.frame')}
+          {t(side ? 'morpho.guide.steps.sideStand' : 'morpho.guide.steps.stand')} {t('morpho.guide.steps.frame')}
         </Text>
+        {side ? null : <Text>{t(guided ? 'morpho.guide.steps.takes' : 'morpho.guide.steps.several')}</Text>}
         <Text>{t(adult ? 'morpho.guide.steps.clothes' : 'morpho.guide.steps.clothesNeutral')}</Text>
         <Text tone="ink2">
           {t('morpho.intro.points.private')} {t('morpho.guide.alone')}
@@ -220,8 +234,8 @@ function PhotoStep({ adult, onDone, onMeasure }: PhotoStepProps) {
         ) : (
           <Button label={t('morpho.guide.camera')} onPress={() => run('camera')} />
         )}
-        <Button variant="ghost" label={t('morpho.guide.library')} onPress={() => run('library')} />
-        <Button variant="ghost" label={t('morpho.intro.withoutPhoto')} onPress={onDone} />
+        <Button variant="ghost" label={t(side ? 'morpho.guide.libraryOne' : 'morpho.guide.library')} onPress={() => run('library')} />
+        <Button variant="ghost" label={t(side ? 'morpho.guide.cancel' : 'morpho.intro.withoutPhoto')} onPress={onDone} />
       </View>
       <Text variant="caption" tone="ink2">
         {t('morpho.guide.download')}
@@ -235,13 +249,14 @@ type ResultProps = {
   picture: string | null;
   starting: boolean;
   onPhoto: () => void;
+  onSide: () => void;
   onClear: () => void;
 };
 
-function Result({ userId, picture, starting, onPhoto, onClear }: ResultProps) {
+function Result({ userId, picture, starting, onPhoto, onSide, onClear }: ResultProps) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
-  const { profile, readings, hasPhoto, photo, figure } = useUserMorphology(userId);
+  const { profile, readings, hasPhoto, photo, figure, tall, widths, depths, tape } = useUserMorphology(userId);
   const account = useUserAccount(userId);
   const equipment = account?.equipment;
   const library = useExerciseLibrary((s) => s.exercises);
@@ -251,6 +266,26 @@ function Result({ userId, picture, starting, onPhoto, onClear }: ResultProps) {
   );
   const [editing, setEditing] = useState<Trait | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [taping, setTaping] = useState(false);
+  const [weightKg, setWeightKg] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetchLatestWeight().then((kg) => {
+      if (alive) setWeightKg(kg);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const heightCm = account?.heightCm ?? null;
+  const sex = account?.sex;
+  const girths = heightCm ? girthsOf(widths, depths, { heightCm, weightKg, sex }) : {};
+  const lengths = () => {
+    if (!photo || !heightCm) return {};
+    const all = (key: 'ratio' | 'mean') => Object.fromEntries(PHOTO_TRAITS.map((k) => [k, photo[k][key]])) as Ratios;
+    return toCentimeters(all('ratio'), all('mean'), sex, heightCm, tall).mine;
+  };
 
   const advice = useMemo(() => adviceFor(profile), [profile]);
   const marked = advice.filter((a) => a.rules.length);
@@ -277,11 +312,32 @@ function Result({ userId, picture, starting, onPhoto, onClear }: ResultProps) {
 
       {tab === 'photo' && photo ? (
         <>
-          <PhotoResult readings={photo} profile={profile} figure={figure} picture={picture} heightCm={account?.heightCm ?? null} sex={account?.sex} />
+          <PhotoResult
+            readings={photo}
+            profile={profile}
+            figure={figure}
+            picture={picture}
+            tall={tall}
+            heightCm={heightCm}
+            sex={sex}
+            onFigure={(next) => useMorphology.getState().setFigure(next)}
+          />
+          {heightCm ? (
+            <GirthResult girths={girths} ready={!!widths} hasSide={!!depths} weighed={!!weightKg} onSide={onSide} />
+          ) : null}
           <View style={styles.buttons}>
             <Button variant={starting ? 'secondary' : 'primary'} label={t('morpho.photo.next')} onPress={() => setTab('advice')} />
+            {heightCm ? <Button variant="ghost" label={t('morpho.tape.title')} onPress={() => setTaping(true)} /> : null}
             <Button variant="ghost" label={t('morpho.profile.redo')} onPress={onPhoto} />
           </View>
+          {taping ? (
+            <TapeSheet
+              found={{ ...lengths(), ...girths }}
+              tape={tape}
+              onSave={(next) => useMorphology.getState().setTape(next)}
+              onClose={() => setTaping(false)}
+            />
+          ) : null}
         </>
       ) : tab === 'advice' ? (
         <>

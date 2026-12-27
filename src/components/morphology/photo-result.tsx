@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
+import { PointsEditor } from '@/components/morphology/points-editor';
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
@@ -20,15 +21,19 @@ type Props = {
   figure: Figure | null;
   /** photo gardée en mémoire le temps de la page, sinon les points seuls */
   picture: string | null;
+  /** échelle lue sur la photo (voir toCentimeters) */
+  tall: number | null;
   /** sans la taille, pas de centimètres */
   heightCm: number | null;
   sex: Sex | null | undefined;
+  /** points corrigés à la main */
+  onFigure: (figure: Figure) => void;
 };
 
 const percent = (ratio: number) => Math.round(ratio * 100);
 
 /** Ce que la photo a donné : les points posés, les six mesures, et ce que chacune veut dire. */
-export function PhotoResult({ readings, profile, figure, picture, heightCm, sex }: Props) {
+export function PhotoResult({ readings, profile, figure, picture, tall, heightCm, sex, onFigure }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
@@ -40,13 +45,14 @@ export function PhotoResult({ readings, profile, figure, picture, heightCm, sex 
   const marked = byGap.filter((trait) => readings[trait].level !== 'mid');
   // on ouvre sur ce qui s'écarte le plus de la moyenne
   const [selected, setSelected] = useState<PhotoTrait>(byGap[0]);
+  const [moving, setMoving] = useState(false);
 
   const name = (trait: PhotoTrait) => t(`morpho.traits.${trait}.name`);
   const level = (trait: PhotoTrait, of = readings[trait].level) => t(`morpho.traits.${trait}.levels.${of}`);
   const reading = readings[selected];
 
   const all = (key: 'ratio' | 'mean') => Object.fromEntries(PHOTO_TRAITS.map((k) => [k, readings[k][key]])) as Ratios;
-  const { mine, usual } = heightCm ? toCentimeters(all('ratio'), all('mean'), sex, heightCm) : { mine: null, usual: null };
+  const { mine, usual } = heightCm ? toCentimeters(all('ratio'), all('mean'), sex, heightCm, tall) : { mine: null, usual: null };
   const length = (cm: number) => t('morpho.photo.lengthValue', { value: Math.round(inches ? cm / 2.54 : cm) });
   const share = (ratio: number) => t('morpho.photo.percent', { value: percent(ratio) });
   const answer = profile[selected];
@@ -114,6 +120,23 @@ export function PhotoResult({ readings, profile, figure, picture, heightCm, sex 
           })}
         </View>
       </View>
+
+      {figure && picture ? (
+        <View style={styles.detail}>
+          <Button variant="secondary" label={t('morpho.points.open')} onPress={() => setMoving(true)} />
+          {moving ? (
+            <PointsEditor
+              figure={figure}
+              picture={picture}
+              onClose={() => setMoving(false)}
+              onSave={(next) => {
+                onFigure(next);
+                setMoving(false);
+              }}
+            />
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={styles.detail} accessibilityLiveRegion="polite">
         <Text variant="heading">{t('morpho.profile.gauge', { name: name(selected), value: lower(level(selected)) })}</Text>

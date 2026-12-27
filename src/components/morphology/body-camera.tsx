@@ -6,12 +6,14 @@ import Svg, { Circle, Line } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
 import { AlwaysDark } from '@/components/ui/always-dark';
+import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { PagePadding, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWakeLock } from '@/hooks/use-wake-lock';
-import { liveHint, type Landmark, type LiveHint, type PoseMeasure, type Tilt } from '@/lib/morpho-measure';
-import { detectLive, measurePicture, openDetector, type Detector, type PoseResult } from '@/lib/pose';
+import { agree, combine, liveHint, type Landmark, type LiveHint, type PoseMeasure, type Tilt, type View as BodyView } from '@/lib/morpho-measure';
+import { detectLive, measurePicture, measureSidePicture, openDetector, type Detector, type PoseResult } from '@/lib/pose';
+import { middle, type Depths } from '@/lib/silhouette';
 import { watchTilt } from '@/lib/tilt';
 import { canSpeak, hush, say } from '@/lib/voice';
 
@@ -24,6 +26,14 @@ const EVERY_MS = 120;
 /** une consigne doit durer un peu avant de s'afficher, sinon elle clignote */
 const SETTLE_MS = 500;
 const REPEAT_MS = 7000;
+/** entre deux prises : le temps de bouger et de se replacer */
+const BREAK_MS = 5000;
+/** prises de face puis de profil. Si celles de face ne s'accordent pas, on en refait, sans dépasser MAX_FRONT. */
+const TAKES: Record<BodyView, number> = { front: 3, side: 2 };
+const MAX_FRONT = 5;
+/** assez de prises de face, et d'accord entre elles */
+const frontDone = (takes: { measure: PoseMeasure }[]) =>
+  takes.length >= MAX_FRONT || agree(takes.map((f) => f.measure), TAKES.front);
 const COUNTDOWN = 3;
 /** sous cette taille, l'image est trop petite pour mesurer */
 const MIN_LONG_SIDE = 900;
@@ -34,11 +44,22 @@ const PLACE: (LiveHint | null)[] = ['nobody', 'many', 'farther', 'closer', 'cent
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]] as const;
 const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28] as const;
 
-/** `initialFacing` : caméra arrière quand quelqu'un tient le téléphone, avant quand on est seul et qu'on doit voir l'écran */
-type Props = { initialFacing: Facing; onDone: (measure: PoseMeasure, picture: string) => void; onClose: () => void; onError: (e: BodyCameraError) => void };
+/** Ce que la caméra a mesuré : de face, de profil, ou les deux. */
+export type BodyTakes = { front: { measure: PoseMeasure; picture: string } | null; depths: Depths | null };
+
+type Props = {
+  /** caméra arrière quand quelqu'un tient le téléphone, avant quand on est seul et qu'on doit voir l'écran */
+  initialFacing: Facing;
+  /** commence directement par le profil, quand la face est déjà faite */
+  sideOnly?: boolean;
+  onDone: (takes: BodyTakes) => void;
+  onClose: () => void;
+  onError: (e: BodyCameraError) => void;
+};
 
 /**
- * Caméra qui guide jusqu'à la bonne photo : téléphone droit, bonne distance, bonne pose, puis déclenchement tout seul.
+ * Caméra qui guide jusqu'aux bonnes photos : téléphone droit, bonne distance, bonne pose, puis déclenchement tout seul.
+ * Trois prises de face, puis deux de profil (facultatives, pour les tours).
  * Chaque image est lue en mémoire puis remplacée par la suivante, rien n'est enregistré ni envoyé.
  */
 export function BodyCamera(props: Props) {
@@ -49,7 +70,7 @@ export function BodyCamera(props: Props) {
   );
 }
 
-function Camera({ initialFacing, onDone, onClose, onError }: Props) {
+function Camera({ initialFacing, sideOnly = false, onDone, onClose, onError }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -61,12 +82,27 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
   const [tilt, setTilt] = useState<Tilt | null>(null);
   const [body, setBody] = useState<{ points: Landmark[]; width: number; height: number } | null>(null);
   const [failed, setFailed] = useState<PhotoError | null>(null);
+  const [view, setView] = useState<BodyView>(sideOnly ? 'side' : 'front');
+  const [taken, setTaken] = useState(0);
+  /** consigne affichée entre deux prises */
+  const [pause, setPause] = useState<'again' | 'differ' | 'side' | null>(null);
+  // gardées si on change de caméra en route
+  const fronts = useRef<{ measure: PoseMeasure; picture: string }[]>([]);
+  const sides = useRef<Depths[]>([]);
   const [voice, setVoice] = useState(canSpeak);
   useWakeLock();
 
-  const live = useRef({ onDone, onError, voice, t, language: i18n.language });
+  const finish = () => {
+    const taken = fronts.current;
+    const front = taken.length ? combine(taken.map((f) => f.measure)) : null;
+    onDone({
+      front: front ? { measure: front.measure, picture: taken[front.best].picture } : null,
+      depths: sides.current.length ? middle(sides.current) : null,
+    });
+  };
+  const live = useRef({ finish, onError, voice, t, language: i18n.language });
   useEffect(() => {
-    live.current = { onDone, onError, voice, t, language: i18n.language };
+    live.current = { finish, onError, voice, t, language: i18n.language };
   });
   const lastTilt = useRef<Tilt | null>(null);
 
@@ -98,6 +134,7 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
     let goodSince = 0;
     let lastCount: number | null = null;
     let pausedUntil = 0;
+    let facingView: BodyView = sideOnly || frontDone(fronts.current) ? 'side' : 'front';
 
     const stopCount = () => {
       lastCount = null;
@@ -109,20 +146,36 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
     const take = async (d: Detector) => {
       stopCount();
       setPhase('measuring');
-      const result = await measurePicture(d, canvas);
+      const result = await (facingView === 'side' ? measureSidePicture(d, canvas) : measurePicture(d, canvas));
       if (!alive) return;
-      if (result.ok) {
-        alive = false;
-        speak(live.current.t('morpho.live.done'));
-        live.current.onDone(result.measure, result.picture);
-        return;
+      if (!result.ok) {
+        const error = result.error === 'cancel' ? 'image' : result.error;
+        setFailed(error);
+        speak(live.current.t(`morpho.errors.${error}`));
+      } else {
+        let next: 'again' | 'differ' | 'side' = 'again';
+        if ('depths' in result) {
+          sides.current.push(result.depths);
+          if (sides.current.length >= TAKES.side) {
+            alive = false;
+            speak(live.current.t('morpho.live.done'));
+            return live.current.finish();
+          }
+        } else {
+          fronts.current.push(result);
+          if (frontDone(fronts.current)) {
+            facingView = 'side';
+            setView('side');
+            next = 'side';
+          } else if (fronts.current.length >= TAKES.front) next = 'differ';
+        }
+        setTaken(facingView === 'side' ? sides.current.length : fronts.current.length);
+        setPause(next);
+        speak(live.current.t(`morpho.live.pause.${next}`));
       }
-      const error = result.error === 'cancel' ? 'image' : result.error;
-      setFailed(error);
       setPhase('guiding');
-      speak(live.current.t(`morpho.errors.${error}`));
       current = undefined;
-      pausedUntil = Date.now() + 5000;
+      pausedUntil = Date.now() + BREAK_MS;
       timer = setTimeout(tick, EVERY_MS);
     };
 
@@ -135,6 +188,7 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
         if (pausedUntil) {
           pausedUntil = 0;
           setFailed(null);
+          setPause(null);
         }
         canvas.width = el.videoWidth;
         canvas.height = el.videoHeight;
@@ -146,7 +200,7 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
           // image illisible : on attend la suivante
         }
         setBody(people[0] ? { points: people[0], width: canvas.width, height: canvas.height } : null);
-        const seen = liveHint(people, canvas, lastTilt.current, current === null);
+        const seen = liveHint(people, canvas, lastTilt.current, current === null, facingView);
 
         if (seen !== next) {
           next = seen;
@@ -216,7 +270,7 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
       stream?.getTracks().forEach((x) => x.stop());
       detector?.close();
     };
-  }, [facing]);
+  }, [facing, sideOnly]);
 
   const flip = () => {
     setPhase('starting');
@@ -224,10 +278,11 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
     setHint('nobody');
     setCount(null);
     setFailed(null);
+    setPause(null);
     setFacing(facing === 'user' ? 'environment' : 'user');
   };
 
-  const good = phase === 'guiding' && hint === null && !failed;
+  const good = phase === 'guiding' && hint === null && !failed && !pause;
   const color = good ? theme.primary : theme.ink;
   const message = failed
     ? t(`morpho.errors.${failed}`)
@@ -235,13 +290,15 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
       ? t('morpho.live.starting')
       : phase === 'measuring'
         ? t('morpho.analyzing')
-        : hint
-          ? t(`morpho.live.hints.${hint}`)
-          : t('morpho.live.hold');
+        : pause
+          ? t(`morpho.live.pause.${pause}`)
+          : hint
+            ? t(`morpho.live.hints.${hint}`)
+            : t('morpho.live.hold');
   const detail =
     phase === 'starting'
       ? t('morpho.guide.download')
-      : phase === 'guiding' && !failed && (hint === 'level' || hint === 'roll') && tilt
+      : phase === 'guiding' && !failed && !pause && (hint === 'level' || hint === 'roll') && tilt
         ? t('morpho.live.degrees', { count: Math.round(hint === 'level' ? tilt.pitch : tilt.roll) })
         : null;
 
@@ -284,7 +341,7 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
               'aria-hidden': true,
               style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' },
             })}
-            {body && phase === 'guiding' ? <Skeleton {...body} color={color} /> : null}
+            {body && phase === 'guiding' && !pause ? <Skeleton {...body} color={color} /> : null}
           </View>
           {phase !== 'guiding' ? <ActivityIndicator size="large" color={theme.primary} /> : null}
           {count !== null ? (
@@ -295,6 +352,9 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
         </View>
 
         <View style={styles.message}>
+          <Text variant="label" tone="ink2" style={styles.center}>
+            {t(`morpho.live.take.${view}`, { n: taken + 1, total: Math.max(TAKES[view], taken + 1) })}
+          </Text>
           <Text variant="hero" style={[styles.center, styles.big, { color }]} accessibilityLiveRegion="polite">
             {message}
           </Text>
@@ -315,6 +375,7 @@ function Camera({ initialFacing, onDone, onClose, onError }: Props) {
             </View>
           ))}
         </View>
+        {view === 'side' && !sideOnly ? <Button variant="ghost" label={t('morpho.live.skipSide')} onPress={finish} disabled={phase === 'measuring'} /> : null}
       </View>
     </Modal>
   );
@@ -378,7 +439,7 @@ const styles = StyleSheet.create({
   mirror: { transform: [{ scaleX: -1 }] },
   count: { fontSize: 180, lineHeight: 200, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 24 },
   // hauteur fixe : l'image ne bouge pas quand la consigne change
-  message: { minHeight: 118, justifyContent: 'center', gap: Spacing.one },
+  message: { minHeight: 142, justifyContent: 'center', gap: Spacing.one },
   big: { fontSize: 32, lineHeight: 37 },
   center: { textAlign: 'center' },
   steps: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.four, flexWrap: 'wrap' },
