@@ -31,8 +31,9 @@ export function RoutineSheet({ routine, onClose, onStart, onMessage }: Props) {
   const byId = useMemo(() => new Map(library.map((e) => [e.id, e])), [library]);
   const marks = useMorphoMarks();
   const folders = useUserFolders(userId);
-  const [step, setStep] = useState<'menu' | 'delete' | 'folder' | 'newFolder'>('menu');
+  const [step, setStep] = useState<'menu' | 'note' | 'delete' | 'folder' | 'newFolder'>('menu');
   const [busy, setBusy] = useState(false);
+  const firstLine = routine.notes.trim().split('\n')[0];
 
   const showError = (e: SaveError) =>
     onMessage(t(e === 'limit' ? 'routines.limit' : e === 'offline' ? 'routines.offline' : 'routines.error'));
@@ -87,6 +88,14 @@ export function RoutineSheet({ routine, onClose, onStart, onMessage }: Props) {
         ) : null}
       </Sheet>
     );
+  if (step === 'note')
+    return (
+      <Sheet visible onClose={onClose} onBack={() => setStep('menu')} title={t('routines.note')}>
+        <View style={styles.body}>
+          <Text selectable>{routine.notes}</Text>
+        </View>
+      </Sheet>
+    );
   if (step === 'delete')
     return (
       <Sheet visible onClose={onClose} title={t('routines.deleteTitle', { name: routine.name })}>
@@ -123,6 +132,14 @@ export function RoutineSheet({ routine, onClose, onStart, onMessage }: Props) {
           }}
         />
       </View>
+      {firstLine ? (
+        <SheetAction
+          label={t('routines.note')}
+          hint={firstLine.length > 70 ? `${firstLine.slice(0, 70).trimEnd()}…` : firstLine}
+          icon="document-text-outline"
+          onPress={() => setStep('note')}
+        />
+      ) : null}
       <SheetAction
         label={t('routines.edit')}
         icon="create-outline"

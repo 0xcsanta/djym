@@ -449,6 +449,7 @@ export const en: Translations = {
   routines: {
     new: 'New routine',
     start: 'Start',
+    note: 'Routine note',
     edit: 'Edit',
     duplicate: 'Duplicate',
     delete: 'Delete',
@@ -472,6 +473,7 @@ export const en: Translations = {
       editTitle: 'Edit routine',
       name: 'Routine name',
       namePlaceholder: 'e.g. Push, Legs, Upper body',
+      notePlaceholder: 'e.g. schedule, target effort, instructions',
       save: 'Save',
       nameRequired: 'Give your routine a name.',
       noExercise: 'Add at least one exercise.',

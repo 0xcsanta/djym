@@ -448,6 +448,7 @@ export const fr = {
   routines: {
     new: 'Nouvelle routine',
     start: 'Commencer',
+    note: 'Note de la routine',
     edit: 'Modifier',
     duplicate: 'Dupliquer',
     delete: 'Supprimer',
@@ -471,6 +472,7 @@ export const fr = {
       editTitle: 'Modifier la routine',
       name: 'Nom de la routine',
       namePlaceholder: 'Ex. Push, Jambes, Haut du corps',
+      notePlaceholder: 'Ex. planning, effort visé, consignes',
       save: 'Enregistrer',
       nameRequired: 'Donne un nom à ta routine.',
       noExercise: 'Ajoute au moins un exercice.',

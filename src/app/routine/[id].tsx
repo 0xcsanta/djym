@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { newDraftSet, RoutineExerciseEditor, type DraftExercise } from '@/components/routine/routine-exercise-editor';
@@ -12,7 +12,7 @@ import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { ExercisePicker } from '@/components/workout/exercise-picker';
 import { SupersetFrame } from '@/components/workout/superset-frame';
-import { PagePadding, Spacing } from '@/constants/theme';
+import { Fonts, PagePadding, Radius, Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
@@ -20,6 +20,7 @@ import { ensureExercises, useExerciseLibrary, type LibraryExercise } from '@/lib
 import { guessTracking, MAX_ROUTINE_EXERCISES, MAX_ROUTINES, routineSetValues, useRoutines, valuesToRoutineSet, type Routine } from '@/lib/routines';
 import { linkWithNext, normalizeSupersets, supersetInfo, unlinkSuperset } from '@/lib/superset';
 import type { Partner } from '@/lib/techniques';
+import { noteHeight } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
 type Draft = { id: string; name: string; notes: string; exercises: DraftExercise[] };
@@ -242,6 +243,22 @@ function Editor({ routine }: { routine?: Routine }) {
           disabled={draft.exercises.length >= MAX_ROUTINE_EXERCISES}
           onPress={() => setPickerOpen(true)}
         />
+
+        <View style={styles.noteBlock}>
+          <Text variant="label" tone="ink2">
+            {t('routines.note')}
+          </Text>
+          <TextInput
+            value={draft.notes}
+            onChangeText={(v) => setDraft((d) => ({ ...d, notes: v.slice(0, 1000) }))}
+            placeholder={t('routines.editor.notePlaceholder')}
+            placeholderTextColor={theme.ink2}
+            multiline
+            maxLength={1000}
+            accessibilityLabel={t('routines.note')}
+            style={[styles.note, { color: theme.ink, backgroundColor: theme.input, minHeight: noteHeight(draft.notes) }]}
+          />
+        </View>
       </Page>
 
       <ExercisePicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onAdd={addExercises} />
@@ -287,5 +304,7 @@ function Loading() {
 
 const styles = StyleSheet.create({
   list: { borderBottomWidth: 1 },
+  noteBlock: { gap: Spacing.two },
+  note: { borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 10, fontFamily: Fonts.regular, fontSize: 15, lineHeight: 20 },
   sheetBody: { paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
 });
