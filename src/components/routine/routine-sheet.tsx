@@ -1,17 +1,20 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { ExerciseAnimation } from '@/components/exercise/exercise-animation';
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
 import { FolderNameSheet } from '@/components/routine/folder-sheet';
 import { Button } from '@/components/ui/button';
 import { GymArt } from '@/components/ui/gym-art';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
-import { PagePadding, Spacing } from '@/constants/theme';
+import { PagePadding, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
-import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
+import { exerciseName, mediaUrls, useExerciseLibrary } from '@/lib/exercises';
 import { copyRoutine, MAX_FOLDERS, MAX_ROUTINES, useRoutines, useUserFolders, type Routine, type SaveError } from '@/lib/routines';
 
 type Props = {
@@ -25,6 +28,7 @@ type Props = {
 /** Détail d'une routine : ses exercices, la lancer, et ce qu'on peut en faire. */
 export function RoutineSheet({ routine, onClose, onStart, onMessage }: Props) {
   const { t, i18n } = useTranslation();
+  const theme = useTheme();
   const router = useRouter();
   const userId = useAuth().session?.user.id;
   const library = useExerciseLibrary((s) => s.exercises);
@@ -113,8 +117,17 @@ export function RoutineSheet({ routine, onClose, onStart, onMessage }: Props) {
         <View style={styles.list}>
           {routine.exercises.map((ex) => {
             const lib = byId.get(ex.exerciseId);
+            const media = lib ? mediaUrls(lib) : [];
             return (
               <View key={ex.id} style={styles.line}>
+                {media.length ? (
+                  // même fond que la feuille, sinon le dessin inversé garde un cadre
+                  <ExerciseAnimation urls={media} label="" animate={false} style={[styles.thumb, { backgroundColor: theme.surface }]} />
+                ) : (
+                  <View style={[styles.thumb, styles.empty]}>
+                    <Ionicons name="barbell-outline" size={22} color={theme.ink2} />
+                  </View>
+                )}
                 <Text style={styles.flex}>
                   <MorphoMark slug={lib?.slug} marks={marks} size={13} />
                   {lib ? exerciseName(lib, i18n.language) : t('routines.unknownExercise')}
@@ -163,5 +176,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
   list: { gap: Spacing.two },
-  line: { flexDirection: 'row', gap: Spacing.three },
+  line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  thumb: { width: 46, height: 50, borderRadius: Radius.sm },
+  empty: { alignItems: 'center', justifyContent: 'center' },
 });
