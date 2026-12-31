@@ -55,6 +55,7 @@ export default function MealPlanScreen() {
   const [next, setNext] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
   const [editing, setEditing] = useState<NewPlanItem | null>(null);
+  const [emptying, setEmptying] = useState(false);
 
   // écran ouvert directement : le profil n'est peut-être pas encore chargé
   useEffect(() => {
@@ -78,6 +79,7 @@ export default function MealPlanScreen() {
   const last = known.filter((it) => thisWeek.includes(it.day));
   const canCopy = next && last.length > 0 && !known.some((it) => days.includes(it.day));
   const label = (day: string) => dayName(day, i18n.language);
+  const pending = known.filter((it) => days.includes(it.day) && !it.done);
 
   const copyWeek = () =>
     useMealPlan.getState().add(
@@ -106,6 +108,12 @@ export default function MealPlanScreen() {
           label={t('nutrition.catalog.title')}
           hint={t('nutrition.catalog.hint', { n: catalog('fr').length })}
           onPress={() => router.push('/meals')}
+        />
+        <Row
+          leading={<RecipeFigure name="stew" size={40} />}
+          label={t('nutrition.week.title')}
+          hint={t('nutrition.week.hint')}
+          onPress={() => router.push(next ? '/meal-week?week=next' : '/meal-week')}
         />
       </Rows>
       {canCopy ? <Button variant="secondary" label={t('nutrition.plan.copy')} onPress={copyWeek} /> : null}
@@ -143,9 +151,25 @@ export default function MealPlanScreen() {
         );
       })}
 
+      {pending.length > 4 ? <Button variant="ghost" label={t('nutrition.week.empty')} onPress={() => setEmptying(true)} /> : null}
       <Text variant="caption" tone="ink2">
         {t('nutrition.plan.local')}
       </Text>
+
+      <Sheet visible={emptying} onClose={() => setEmptying(false)} title={t('nutrition.week.empty')}>
+        <View style={styles.sheet}>
+          <Text tone="ink2">{t('nutrition.week.emptyAsk', { count: pending.length })}</Text>
+          <Button
+            variant="danger"
+            label={t('nutrition.week.emptyYes')}
+            onPress={() => {
+              useMealPlan.getState().remove(pending.map((it) => it.id));
+              setEmptying(false);
+            }}
+          />
+          <Button variant="secondary" label={t('nutrition.week.emptyNo')} onPress={() => setEmptying(false)} />
+        </View>
+      </Sheet>
 
       {adding ? (
         <AddFoodSheet

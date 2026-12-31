@@ -97,6 +97,9 @@ type State = {
   weeks: Record<string, Week>;
   /** articles ajoutés à la main, hors recettes */
   extras: Extra[];
+  /** recettes du catalogue mises en favori (id sans préfixe), la dernière ajoutée en premier */
+  favorites: string[];
+  toggleFavorite: (userId: string, id: string) => void;
   add: (userId: string, items: NewPlanItem[]) => void;
   remove: (ids: string[]) => void;
   setGrams: (ids: string[], grams: number) => void;
@@ -111,31 +114,40 @@ type State = {
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const EMPTY_WEEK: Week = { dishes: {}, bought: {} };
-const BLANK: Pick<State, 'items' | 'weeks' | 'extras'> = { items: [], weeks: {}, extras: [] };
+const BLANK: Pick<State, 'items' | 'weeks' | 'extras' | 'favorites'> = { items: [], weeks: {}, extras: [], favorites: [] };
 
 export const useMealPlan = create<State>()(
   persist(
     (set, get) => {
       /** Contenu du compte donné : celui d'un autre compte n'est jamais repris. */
-      const mine = (userId: string) => (get().userId === userId ? get() : BLANK);
+      const mine = (userId: string): typeof BLANK => {
+        const { items, weeks, extras, favorites } = get().userId === userId ? get() : BLANK;
+        return { items, weeks, extras, favorites };
+      };
       const setWeek = (userId: string, week: string, change: (w: Week) => Week) => {
         const st = mine(userId);
-        set({ items: st.items, extras: st.extras, userId, weeks: { ...st.weeks, [week]: change(st.weeks[week] ?? EMPTY_WEEK) } });
+        set({ ...st, userId, weeks: { ...st.weeks, [week]: change(st.weeks[week] ?? EMPTY_WEEK) } });
       };
       return {
         userId: null,
         items: [],
         weeks: {},
         extras: [],
+        favorites: [],
 
+        toggleFavorite: (userId, id) => {
+          const st = mine(userId);
+          const rest = st.favorites.filter((x) => x !== id);
+          set({ ...st, userId, favorites: rest.length < st.favorites.length ? rest : [id, ...rest] });
+        },
         add: (userId, items) => {
           const st = mine(userId);
           const oldest = localDay(addDays(new Date(), -KEEP_DAYS));
           set({
+            ...st,
             userId,
             items: [...st.items.filter((it) => it.day >= oldest), ...items.map((it) => ({ ...it, id: newId(), done: false }))].slice(-MAX_ITEMS),
             weeks: Object.fromEntries(Object.entries(st.weeks).filter(([week]) => week >= oldest)),
-            extras: st.extras,
           });
         },
         remove: (ids) => set((st) => ({ items: st.items.filter((it) => !ids.includes(it.id)) })),
@@ -154,7 +166,7 @@ export const useMealPlan = create<State>()(
 
         addExtra: (userId, text) => {
           const st = mine(userId);
-          set({ items: st.items, weeks: st.weeks, userId, extras: [...st.extras, { id: newId(), text: text.trim().slice(0, 80), checked: false }].slice(-100) });
+          set({ ...st, userId, extras: [...st.extras, { id: newId(), text: text.trim().slice(0, 80), checked: false }].slice(-100) });
         },
         toggleExtra: (id) => set((st) => ({ extras: st.extras.map((e) => (e.id === id ? { ...e, checked: !e.checked } : e)) })),
         clearExtras: () => set((st) => ({ extras: st.extras.filter((e) => !e.checked) })),
@@ -164,13 +176,14 @@ export const useMealPlan = create<State>()(
       name: 'djym-meal-plan',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ userId, items, weeks, extras }) => ({ userId, items, weeks, extras }),
+      partialize: ({ userId, items, weeks, extras, favorites }) => ({ userId, items, weeks, extras, favorites }),
     },
   ),
 );
 
 const NO_ITEMS: PlanItem[] = [];
 const NO_EXTRAS: Extra[] = [];
+const NO_FAVORITES: string[] = [];
 
 /** Repas prévus du compte connecté uniquement. */
 export function usePlanItems(userId: string | undefined): PlanItem[] {
@@ -182,4 +195,7 @@ export function useWeekChoices(userId: string | undefined, week: string) {
 export function useExtras(userId: string | undefined): Extra[] {
   return useMealPlan((s) => (userId && s.userId === userId ? s.extras : NO_EXTRAS));
 }
-
+/** Recettes favorites (id du catalogue) du compte connecté. */
+export function useFavorites(userId: string | undefined): string[] {
+  return useMealPlan((s) => (userId && s.userId === userId ? s.favorites : NO_FAVORITES));
+}

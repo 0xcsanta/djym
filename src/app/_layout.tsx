@@ -100,6 +100,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
           <Stack.Screen name="recipe" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="meal-plan" />
           <Stack.Screen name="meals" />
+          <Stack.Screen name="meal-week" />
           <Stack.Screen name="meal/[id]" />
           <Stack.Screen name="shopping-list" />
           <Stack.Screen name="import-history" />

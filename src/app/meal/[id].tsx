@@ -12,6 +12,7 @@ import { ServingStepper } from '@/components/nutrition/serving-stepper';
 import { Button } from '@/components/ui/button';
 import { Choices } from '@/components/ui/choices';
 import { Row, Rows } from '@/components/ui/list';
+import { IconButton } from '@/components/ui/page';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { Fonts, MacroColors, PagePadding, Radius, Spacing } from '@/constants/theme';
@@ -22,7 +23,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { appLang, catalog, cookTime, defaultMeal, halves, unitCount, type CatalogEntry } from '@/lib/meal-catalog';
-import { sameDish, useMealPlan, usePlanItems, weekDays } from '@/lib/meal-plan';
+import { sameDish, useFavorites, useMealPlan, usePlanItems, weekDays } from '@/lib/meal-plan';
 import { localDay, MEALS } from '@/lib/nutrition';
 
 /** Une recette du catalogue : valeurs, ingrédients, préparation, et ajout à la semaine. */
@@ -43,6 +44,8 @@ function Recipe({ entry, day }: { entry: CatalogEntry; day?: string }) {
   const [added, setAdded] = useState(false);
   const [noPhoto, setNoPhoto] = useState(!MEAL_PHOTOS[entry.id]);
   const { recipe, totals } = entry;
+  const userId = useAuth().session?.user.id;
+  const favorite = useFavorites(userId).includes(entry.id);
   const partsText = t('nutrition.catalog.parts', { count: parts, n: halves(parts) });
 
   const amount = (key: IngredientKey, grams: number) => {
@@ -57,6 +60,16 @@ function Recipe({ entry, day }: { entry: CatalogEntry; day?: string }) {
     <CoachScreen
       title={entry.name}
       fallback="/meals"
+      right={
+        userId ? (
+          <IconButton
+            icon={favorite ? 'heart' : 'heart-outline'}
+            tone={favorite ? 'accentText' : 'ink'}
+            label={t(favorite ? 'nutrition.catalog.unfavorite' : 'nutrition.catalog.favorite')}
+            onPress={() => useMealPlan.getState().toggleFavorite(userId, entry.id)}
+          />
+        ) : null
+      }
       footer={
         <>
           {added ? (

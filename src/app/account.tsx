@@ -57,7 +57,7 @@ export default function AccountScreen() {
       useNutrition.getState().clear();
       useRecipes.getState().clear();
       useFasting.setState({ fast: null, eatUntil: null });
-      useMealPlan.setState({ items: [], weeks: {}, extras: [] });
+      useMealPlan.setState({ items: [], weeks: {}, extras: [], favorites: [] });
       useMorphology.getState().clear();
     }
     setWithdrawing(false);
