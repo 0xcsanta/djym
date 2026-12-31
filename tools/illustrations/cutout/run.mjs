@@ -16,12 +16,30 @@ const OUT = join(ROOT, 'public/exercise-media/djym');
 const SIZE = 640;
 // Début et fin presque identiques : on ne garde que la première image, sans animation.
 // À retirer d'ici quand l'image « end » aura été refaite.
-const STILL = new Set(['leg_press', 'barbell_shrug', 'dumbbell_shrug', 'seated_calf_raise', 'standing_calf_raises']);
+const STILL = new Set([
+  'barbell_seated_calf_raise',
+  'barbell_shrug',
+  'cable_shrugs',
+  'calf_press_on_the_leg_press_machine',
+  'calf_raises_-_with_bands',
+  'donkey_calf_raises',
+  'dumbbell_one-arm_shoulder_press',
+  'dumbbell_seated_one-leg_calf_raise',
+  'dumbbell_shrug',
+  'leg_press',
+  'seated_calf_raise',
+  'standing_calf_raises',
+]);
+// Images qui ne montrent pas le bon mouvement : à refaire, puis à retirer d'ici.
+// (haltère au lieu de la poulie, debout au lieu d'allongé sur le banc incliné)
+const WRONG = new Set(['cable_one_arm_tricep_extension', 'cable_incline_pushdown']);
 
 const options = JSON.parse(readFileSync(join(HERE, 'options.json'), 'utf8'));
-const known = new Set(JSON.parse(readFileSync(join(IN, '../prompts.json'), 'utf8')).map((e) => e.slug));
+const known = new Set(
+  ['prompts.json', 'prompts_everkinetic.json'].flatMap((f) => JSON.parse(readFileSync(join(IN, '..', f), 'utf8')).map((e) => e.slug)),
+);
 const jobs = readdirSync(IN)
-  .filter((f) => f.endsWith('-start.png') && known.has(f.slice(0, -10)))
+  .filter((f) => f.endsWith('-start.png') && known.has(f.slice(0, -10)) && !WRONG.has(f.slice(0, -10)))
   .map((f) => f.slice(0, -10))
   .sort()
   .map((slug) => ({
