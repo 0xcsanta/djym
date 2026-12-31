@@ -14,9 +14,9 @@ import { Fonts, Spacing } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
+import { halves, piecesToBuy, usePlanRecipes } from '@/lib/meal-catalog';
 import { shopping, useExtras, useMealPlan, usePlanItems, useWeekChoices, weekDays } from '@/lib/meal-plan';
 import { localDay } from '@/lib/nutrition';
-import { useUserRecipes } from '@/lib/recipes';
 import { shareText } from '@/lib/share-text';
 
 /** Liste de courses de la semaine, calculée depuis les repas prévus. Marche sans réseau. */
@@ -26,7 +26,7 @@ export default function ShoppingListScreen() {
   const router = useRouter();
   const { week: param } = useLocalSearchParams<{ week?: string }>();
   const userId = useAuth().session?.user.id;
-  const recipes = useUserRecipes(userId);
+  const recipes = usePlanRecipes(userId);
   const items = usePlanItems(userId);
   const extras = useExtras(userId);
   const now = useNow(60000);
@@ -43,6 +43,10 @@ export default function ShoppingListScreen() {
 
   const number = (n: number, max: number) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: max }).format(n);
   const weight = (g: number) => (g >= 1000 ? `${number(g / 1000, 2)} kg` : `${number(Math.max(1, Math.round(g)), 0)} g`);
+  const amount = (l: { key: string; grams: number }) => {
+    const pieces = piecesToBuy(l.key, l.grams);
+    return pieces ? `${pieces} (${weight(l.grams)})` : weight(l.grams);
+  };
   // coché tant que la quantité achetée suffit : si on prévoit un plat de plus, la ligne se décoche
   const bought = (key: string, grams: number) => (choices.bought[key] ?? 0) >= grams - 0.5;
   const left = lines.filter((l) => !bought(l.key, l.grams));
@@ -60,7 +64,7 @@ export default function ShoppingListScreen() {
 
   const share = async () => {
     const res = await shareText(
-      [...left.map((l) => `- ${l.name} : ${weight(l.grams)}`), ...leftExtras.map((e) => `- ${e.text}`)].join('\n'),
+      [...left.map((l) => `- ${l.name} : ${amount(l)}`), ...leftExtras.map((e) => `- ${e.text}`)].join('\n'),
     );
     setNotice(res === 'copied' || res === 'error' ? res : null);
   };
@@ -88,7 +92,9 @@ export default function ShoppingListScreen() {
                   {recipe.name}
                 </Text>
                 <Text variant="caption" tone="ink2">
-                  {t('nutrition.shopping.planned', { n: number(share, 2) })}
+                  {recipe.serving
+                    ? t('nutrition.catalog.plannedParts', { count: share, n: halves(share) })
+                    : t('nutrition.shopping.planned', { n: number(share, 2) })}
                 </Text>
               </View>
               <IconButton
@@ -111,6 +117,7 @@ export default function ShoppingListScreen() {
             </View>
           ))}
           <Text variant="caption" tone="ink2">
+            {dishes.some((d) => !d.recipe.serving) ? `${t('nutrition.shopping.wholeDishes')} ` : ''}
             {t('nutrition.shopping.dishesHint')}
           </Text>
         </View>
@@ -126,7 +133,7 @@ export default function ShoppingListScreen() {
             <Line
               key={l.key}
               name={l.name}
-              amount={weight(l.grams)}
+              amount={amount(l)}
               checked={bought(l.key, l.grams)}
               onPress={() => store.setBought(userId, week, l.key, bought(l.key, l.grams) ? null : l.grams)}
             />

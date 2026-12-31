@@ -51,13 +51,14 @@ supabase/         migrations SQL (schéma, sécurité, exercices, aliments) et f
 - Silhouette des muscles : [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter), par Hicham ELABBASSI, licence MIT (tracés dans `src/constants/body-map.ts`).
 - Police : [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License.
 - Valeurs nutritionnelles : [table Ciqual 2020](https://ciqual.anses.fr) de l'ANSES, licence ouverte Etalab (`supabase/migrations/20261220221000_seed_foods.sql`).
+- Photos des recettes : [Wikimedia Commons](https://commons.wikimedia.org), recadrées. Auteur, licence et page d'origine de chaque photo dans `src/constants/meal-photos.ts` ; chaque fichier de `public/recipes/` garde sa propre licence.
 - Produits emballés : [Open Food Facts](https://world.openfoodfacts.org), base sous licence ODbL, interrogée en direct par code-barres.
 - Détection de posture : [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0), version 0.10.21 figée, exécutée dans le navigateur et servie par djym (`tools/pose-assets.mjs`).
 - Proportions moyennes : enquête [ANSUR II](https://www.openlab.psu.edu/ansur2/) (données publiques) ; repères du détecteur calculés sur des photos du jeu [COCO](https://cocodataset.org) (aucune photo dans ce dépôt).
 - Corps en 3D : maillage de base de [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0, domaine public), retravaillé par djym (`tools/body3d/`).
 - Affichage 3D : [three.js](https://github.com/mrdoob/three.js), licence MIT. Il sert aussi à dessiner la barre et les disques (`tools/barbell/render.mjs`).
 
-Exercise list: free-exercise-db (public domain data). 3D exercise images: made for djym with Gemini. Line drawings: Everkinetic by Greg Priday, CC BY-SA 4.0 (this licence covers those files only; the code is MIT). Muscle silhouette: react-native-body-highlighter by Hicham ELABBASSI (MIT). Nutrition values: ANSES Ciqual 2020 (Etalab open licence). Packaged products: Open Food Facts (ODbL). Pose detection: MediaPipe (Apache 2.0), running in the browser. Average proportions: ANSUR II survey (public data). 3D body: MakeHuman base mesh (CC0), reworked by djym. 3D rendering: three.js (MIT).
+Exercise list: free-exercise-db (public domain data). 3D exercise images: made for djym with Gemini. Line drawings: Everkinetic by Greg Priday, CC BY-SA 4.0 (this licence covers those files only; the code is MIT). Muscle silhouette: react-native-body-highlighter by Hicham ELABBASSI (MIT). Nutrition values: ANSES Ciqual 2020 (Etalab open licence). Recipe photos: Wikimedia Commons, cropped, each under its own licence (see `src/constants/meal-photos.ts`). Packaged products: Open Food Facts (ODbL). Pose detection: MediaPipe (Apache 2.0), running in the browser. Average proportions: ANSUR II survey (public data). 3D body: MakeHuman base mesh (CC0), reworked by djym. 3D rendering: three.js (MIT).
 
 ## Licence
 [MIT](LICENSE)

@@ -9,12 +9,13 @@ module.exports = {
   // Le détecteur de posture (≈ 19 Mo) non plus : seulement si on lance l'analyse de morphologie.
   // Le lecteur de codes-barres (≈ 1 Mo) : au premier scan.
   // Le corps en 3D (≈ 0,3 Mo) : la première fois qu'on ouvre Progrès.
-  globIgnores: ['exercise-media/**', 'pose/**', 'barcode/**', 'body3d/**'],
+  // Les photos des recettes : à leur premier affichage.
+  globIgnores: ['exercise-media/**', 'recipes/**', 'pose/**', 'barcode/**', 'body3d/**'],
   swDest: 'dist/sw.js',
   // L'app est une page unique : toute URL inconnue de /app renvoie index.html. La vitrine n'est pas concernée.
   navigateFallback: '/app/index.html',
   navigateFallbackAllowlist: [/^\/app(\/|$)/],
-  navigateFallbackDenylist: [/^\/app\/(exercise-media|pose|barcode|body3d)\//],
+  navigateFallbackDenylist: [/^\/app\/(exercise-media|recipes|pose|barcode|body3d)\//],
   // push-sw.js : notifications (rappel des compléments) ; move-sw.js : suite du déménagement vers /app
   importScripts: ['/app/push-sw.js', '/app/move-sw.js'],
   skipWaiting: true,
@@ -43,6 +44,14 @@ module.exports = {
       options: {
         cacheName: 'body3d',
         expiration: { maxEntries: 4, maxAgeSeconds: 365 * 24 * 3600 },
+      },
+    },
+    {
+      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/app/recipes/'),
+      handler: 'StaleWhileRevalidate',
+      options: {
+        cacheName: 'recipes',
+        expiration: { maxEntries: 300, maxAgeSeconds: 180 * 24 * 3600 },
       },
     },
     {

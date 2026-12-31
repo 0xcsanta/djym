@@ -13,7 +13,14 @@ import { supabase } from '@/lib/supabase';
 
 /** Un ingrédient : grammes mis dans le plat et valeurs pour 100 g. */
 export type Ingredient = Per100 & { name: string; grams: number };
-export type Recipe = { id: string; name: string; items: Ingredient[]; cookedGrams: number };
+export type Recipe = {
+  id: string;
+  name: string;
+  items: Ingredient[];
+  cookedGrams: number;
+  /** recette du catalogue : écrite pour une part, comptée en parts et pas en grammes */
+  serving?: true;
+};
 export const MAX_INGREDIENTS = 40;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;

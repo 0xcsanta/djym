@@ -16,6 +16,7 @@ const CREDITS = [
   { key: 'fonts', url: 'https://github.com/Omnibus-Type/Archivo' },
   { key: 'code', url: 'https://github.com/0xcsanta/djym' },
   { key: 'ciqual', url: 'https://ciqual.anses.fr' },
+  { key: 'photos', url: 'https://commons.wikimedia.org' },
   { key: 'off', url: 'https://world.openfoodfacts.org' },
   { key: 'mediapipe', url: 'https://github.com/google-ai-edge/mediapipe' },
   { key: 'zxing', url: 'https://github.com/Sec-ant/zxing-wasm' },

@@ -75,7 +75,14 @@ type Props = {
 type IngredientProps = { userId: string; onClose: () => void; onIngredient: (it: Ingredient) => void };
 
 /** Même panneau pour prévoir un repas : rien ne va dans le journal, on choisit juste le plat et la part. */
-type PlanProps = { userId: string; title: string; onClose: () => void; onPlan: (item: Omit<NewPlanItem, 'day'>) => void };
+type PlanProps = {
+  userId: string;
+  title: string;
+  onClose: () => void;
+  onPlan: (item: Omit<NewPlanItem, 'day'>) => void;
+  /** ouvre le catalogue de recettes */
+  onCatalog: () => void;
+};
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
@@ -182,6 +189,7 @@ export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
             lang={lang}
             photo={!!diary}
             recipes={!ingredient}
+            onCatalog={'onCatalog' in props ? props.onCatalog : undefined}
             onPick={pick}
             onMode={(m) => (m === 'label' ? openLabel(null) : setMode(m))}
           />
@@ -313,6 +321,7 @@ function SearchMode({
   lang,
   photo,
   recipes,
+  onCatalog,
   onPick,
   onMode,
 }: {
@@ -322,6 +331,7 @@ function SearchMode({
   photo: boolean;
   /** pas de recette dans une recette */
   recipes: boolean;
+  onCatalog?: () => void;
   onPick: (p: Picked) => void;
   onMode: (m: Mode) => void;
 }) {
@@ -359,6 +369,7 @@ function SearchMode({
       {q.length < 2 ? (
         <>
           <View style={styles.methods}>
+            {onCatalog ? <Method icon="book-outline" label={t('nutrition.catalog.title')} onPress={onCatalog} /> : null}
             {photo ? <Method icon="camera-outline" label={t('nutrition.photo')} onPress={() => onMode('photo')} /> : null}
             <Method icon="barcode-outline" label={t('nutrition.barcode')} onPress={() => onMode('barcode')} />
             {recipes ? <Method icon="restaurant-outline" label={t('nutrition.recipes.title')} onPress={() => onMode('recipes')} /> : null}

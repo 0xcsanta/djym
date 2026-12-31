@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { resolveDish, useMealPlan, usePlanItems, type PlanItem } from '@/lib/meal-plan';
+import { halves, usePlanRecipes } from '@/lib/meal-catalog';
+import { resolveDish, servings, useMealPlan, usePlanItems, type PlanItem } from '@/lib/meal-plan';
 import { portion, useNutrition, type Meal, type Per100 } from '@/lib/nutrition';
-import { useUserRecipes } from '@/lib/recipes';
 
 type Props = { userId: string; day: string; meal: Meal; onNotice: (text: string, error: boolean) => void };
 
@@ -15,15 +15,18 @@ type Props = { userId: string; day: string; meal: Meal; onNotice: (text: string,
 export function PlannedMeals({ userId, day, meal, onNotice }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const recipes = useUserRecipes(userId);
+  const recipes = usePlanRecipes(userId);
   const items = usePlanItems(userId).filter((it) => it.day === day && it.meal === meal && !it.done);
   const [busy, setBusy] = useState(false);
 
   const eat = async (it: PlanItem, dish: Per100 & { name: string }) => {
     if (busy) return;
     setBusy(true);
+    // recette du catalogue : comptée en parts, son poids cuit n'est pas connu
+    const parts = servings(it, it.grams, recipes);
+    const name = parts && parts !== 1 ? `${dish.name} (${t('nutrition.catalog.parts', { count: parts, n: halves(parts) })})` : dish.name;
     const res = await useNutrition.getState().add(userId, [
-      { eatenOn: day, meal, name: dish.name, grams: it.grams, ...portion(dish, it.grams), source: 'manual', foodCode: null, barcode: null },
+      { eatenOn: day, meal, name, grams: parts ? null : it.grams, ...portion(dish, it.grams), source: 'manual', foodCode: null, barcode: null },
     ]);
     setBusy(false);
     if (res.ok) useMealPlan.getState().setDone(it.id);
@@ -36,6 +39,8 @@ export function PlannedMeals({ userId, day, meal, onNotice }: Props) {
   return items.map((it) => {
     const dish = resolveDish(it, recipes);
     if (!dish) return null;
+    const parts = servings(it, it.grams, recipes);
+    const kcal = Math.round(portion(dish, it.grams).kcal);
     return (
       <View key={it.id} style={[styles.row, { borderTopColor: theme.line }]}>
         <View style={styles.flex}>
@@ -43,7 +48,9 @@ export function PlannedMeals({ userId, day, meal, onNotice }: Props) {
             {dish.name}
           </Text>
           <Text variant="caption" tone="ink2">
-            {t('nutrition.plan.planned', { n: Math.round(it.grams), kcal: Math.round(portion(dish, it.grams).kcal) })}
+            {parts
+              ? t('nutrition.catalog.planned', { parts: t('nutrition.catalog.parts', { count: parts, n: halves(parts) }), kcal })
+              : t('nutrition.plan.planned', { n: Math.round(it.grams), kcal })}
           </Text>
         </View>
         <Pressable

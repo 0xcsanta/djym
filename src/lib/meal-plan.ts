@@ -2,7 +2,8 @@
  * Repas de la semaine et liste de courses.
  *
  * On prévoit des plats (une part d'une recette, ou un aliment) sur les jours à venir. La liste de
- * courses en découle : une recette se cuisine en plat entier, donc on compte des plats, pas des parts.
+ * courses en découle : une recette perso se cuisine en plat entier, donc on compte des plats, pas des parts.
+ * Les recettes du catalogue sont écrites pour une part : on achète exactement les parts prévues.
  * Quand le repas est mangé, il passe dans le journal en un geste.
  * Gardé uniquement sur l'appareil, par compte : la liste marche donc sans réseau, au supermarché.
  */
@@ -42,6 +43,12 @@ export function resolveDish(dish: Dish, recipes: Recipe[]): (Per100 & { name: st
   return r && p ? { name: r.name, ...p } : null;
 }
 
+/** Nombre de parts (à la demie près) d'une recette du catalogue. null pour le reste, compté en grammes. */
+export function servings(dish: Dish, grams: number, recipes: Recipe[]): number | null {
+  const r = dish.recipeId ? recipes.find((x) => x.id === dish.recipeId) : undefined;
+  return r?.serving && r.cookedGrams > 0 ? Math.max(0.5, Math.round((grams / r.cookedGrams) * 2) / 2) : null;
+}
+
 export const sameDish = (a: Dish & { meal: Meal }, b: Dish & { meal: Meal }) =>
   a.meal === b.meal && (a.recipeId ? a.recipeId === b.recipeId : !b.recipeId && a.food?.name === b.food?.name);
 
@@ -69,9 +76,9 @@ export function shopping(items: PlanItem[], recipes: Recipe[], chosen: Record<st
   for (const recipe of recipes) {
     const grams = items.reduce((a, it) => a + (it.recipeId === recipe.id ? it.grams : 0), 0);
     if (!grams || !(recipe.cookedGrams > 0)) continue;
-    const planned = grams / recipe.cookedGrams;
+    const planned = recipe.serving ? Math.round((grams / recipe.cookedGrams) * 2) / 2 : grams / recipe.cookedGrams;
     // 3 parts d'un tiers arrondies au gramme peuvent dépasser le plat d'un rien : pas un deuxième plat pour ça
-    const count = chosen[recipe.id] ?? Math.max(1, Math.ceil(planned - 0.05));
+    const count = chosen[recipe.id] ?? (recipe.serving ? planned : Math.max(1, Math.ceil(planned - 0.05)));
     dishes.push({ recipe, planned, count });
     for (const it of recipe.items) add(it.name, it.grams * count);
   }

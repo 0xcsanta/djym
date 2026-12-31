@@ -7,9 +7,11 @@ import { Choice } from '@/components/coach/choice';
 import { CoachScreen } from '@/components/coach/coach-screen';
 import { HealthConsentCard } from '@/components/health/health-consent-card';
 import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
+import { ServingStepper } from '@/components/nutrition/serving-stepper';
+import { RecipeFigure } from '@/components/nutrition/recipe-art';
 import { WeekChoice } from '@/components/nutrition/week-choice';
 import { Button } from '@/components/ui/button';
-import { Row } from '@/components/ui/list';
+import { Row, Rows } from '@/components/ui/list';
 import { IconButton } from '@/components/ui/page';
 import { Sheet } from '@/components/ui/sheet';
 import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
@@ -21,11 +23,13 @@ import { useTargets } from '@/hooks/use-targets';
 import { useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { addDays } from '@/lib/feed';
+import { catalog, catalogId, halves, usePlanRecipes } from '@/lib/meal-catalog';
 import {
   byMeal,
   dayName,
   resolveDish,
   sameDish,
+  servings,
   useMealPlan,
   usePlanItems,
   weekDays,
@@ -34,7 +38,7 @@ import {
 } from '@/lib/meal-plan';
 import { kcalStatus, localDay, portion, sum } from '@/lib/nutrition';
 import { parseNum } from '@/lib/parse-num';
-import { useRecipes, useUserRecipes, type Recipe } from '@/lib/recipes';
+import { useRecipes, type Recipe } from '@/lib/recipes';
 
 /** Repas de la semaine : on place ses recettes et ses aliments sur les jours à venir. */
 export default function MealPlanScreen() {
@@ -43,7 +47,7 @@ export default function MealPlanScreen() {
   const userId = useAuth().session?.user.id;
   const account = useUserAccount(userId);
   const consented = !!account?.healthConsentAt;
-  const recipes = useUserRecipes(userId);
+  const recipes = usePlanRecipes(userId);
   const items = usePlanItems(userId);
   const target = useTargets(userId);
   const now = useNow(60000);
@@ -96,6 +100,14 @@ export default function MealPlanScreen() {
         <Button label={t('nutrition.shopping.title')} onPress={() => router.push(next ? '/shopping-list?week=next' : '/shopping-list')} />
       }>
       <WeekChoice next={next} onChange={setNext} />
+      <Rows card>
+        <Row
+          leading={<RecipeFigure name="rice" size={40} />}
+          label={t('nutrition.catalog.title')}
+          hint={t('nutrition.catalog.hint', { n: catalog('fr').length })}
+          onPress={() => router.push('/meals')}
+        />
+      </Rows>
       {canCopy ? <Button variant="secondary" label={t('nutrition.plan.copy')} onPress={copyWeek} /> : null}
 
       {days.map((day) => {
@@ -140,6 +152,10 @@ export default function MealPlanScreen() {
           userId={userId}
           title={t('nutrition.plan.addTo', { day: label(adding) })}
           onClose={() => setAdding(null)}
+          onCatalog={() => {
+            setAdding(null);
+            router.push({ pathname: '/meals', params: { day: adding } });
+          }}
           onPlan={(item) => {
             const planned = { ...item, day: adding };
             useMealPlan.getState().add(userId, [planned]);
@@ -161,10 +177,11 @@ function PlanRow({ item, recipes, onPress }: { item: PlanItem; recipes: Recipe[]
   const { t } = useTranslation();
   const dish = resolveDish(item, recipes);
   if (!dish) return null;
+  const parts = servings(item, item.grams, recipes);
   return (
     <Row
       label={dish.name}
-      hint={`${t(`nutrition.meals.${item.meal}`)}, ${t('nutrition.grams', { n: Math.round(item.grams) })}`}
+      hint={`${t(`nutrition.meals.${item.meal}`)}, ${parts ? t('nutrition.catalog.parts', { count: parts, n: halves(parts) }) : t('nutrition.grams', { n: Math.round(item.grams) })}`}
       value={item.done ? t('nutrition.plan.eaten') : t('nutrition.kcal', { n: Math.round(portion(dish, item.grams).kcal) })}
       valueTone={item.done ? 'okText' : 'ink2'}
       onPress={onPress}
@@ -189,6 +206,7 @@ function ItemSheet({
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
   const [text, setText] = useState(String(item.grams));
   const dish = resolveDish(item, recipes);
   const grams = parseNum(text);
@@ -196,6 +214,16 @@ function ItemSheet({
   const same = items.filter((it) => days.includes(it.day) && !it.done && sameDish(it, item));
   const short = (day: string) =>
     new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: 'numeric' }).format(new Date(`${day}T12:00:00`));
+
+  // recette du catalogue : on règle des parts, pas des grammes
+  const parts = valid ? servings(item, grams, recipes) : null;
+  const one = recipes.find((r) => r.id === item.recipeId)?.cookedGrams ?? 0;
+  const slug = catalogId(item.recipeId);
+  const setAmount = (g: number) =>
+    useMealPlan.getState().setGrams(
+      same.map((it) => it.id),
+      g,
+    );
 
   const toggle = (day: string) => {
     const there = same.filter((it) => it.day === day).map((it) => it.id);
@@ -216,6 +244,15 @@ function ItemSheet({
             <Choice key={d} label={short(d)} role="checkbox" selected={same.some((it) => it.day === d)} onPress={() => toggle(d)} />
           ))}
         </View>
+        {parts ? (
+          <ServingStepper
+            parts={parts}
+            onChange={(n) => {
+              setText(String(n * one));
+              setAmount(n * one);
+            }}
+          />
+        ) : (
         <TextField
           label={t('nutrition.plan.perMeal')}
           value={text}
@@ -223,17 +260,24 @@ function ItemSheet({
             const clean = s.replace(/[^0-9.,]/g, '').slice(0, 6);
             setText(clean);
             const g = parseNum(clean);
-            if (g > 0 && g <= 5000)
-              useMealPlan.getState().setGrams(
-                same.map((it) => it.id),
-                g,
-              );
+            if (g > 0 && g <= 5000) setAmount(g);
           }}
           keyboardType="decimal-pad"
           inputMode="decimal"
           error={valid ? null : t('nutrition.plan.badGrams')}
         />
+        )}
         <Button label={t('nutrition.plan.ok')} disabled={!valid} onPress={onClose} />
+        {slug ? (
+          <Button
+            variant="secondary"
+            label={t('nutrition.catalog.open')}
+            onPress={() => {
+              onClose();
+              router.push({ pathname: '/meal/[id]', params: { id: slug } });
+            }}
+          />
+        ) : null}
         {same.length ? (
           <Button
             variant="ghost"
