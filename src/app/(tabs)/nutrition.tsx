@@ -10,6 +10,7 @@ import { FastingTile } from '@/components/nutrition/fasting-tile';
 import { FoodArt } from '@/components/nutrition/food-art';
 import { NutritionGoalSheet } from '@/components/nutrition/goal-sheet';
 import { PlannedMeals } from '@/components/nutrition/planned-meals';
+import { ShakesCard } from '@/components/nutrition/shakes-card';
 import { SupplementsCard } from '@/components/nutrition/supplements-card';
 import { Button } from '@/components/ui/button';
 import { IconButton, Page } from '@/components/ui/page';
@@ -40,6 +41,7 @@ import {
   type Targets,
 } from '@/lib/nutrition';
 import { parseNum } from '@/lib/parse-num';
+import { splitShakes, useShakes } from '@/lib/shakes';
 import { formatNumber } from '@/lib/workout-math';
 
 /** On peut remonter 7 jours en arrière (comme la base l'accepte pour les compléments). */
@@ -110,11 +112,13 @@ export default function NutritionScreen() {
   const target = targets(input);
   const status = target ? kcalStatus(sum(entries).kcal, target) : null;
   const totals = useMemo(() => sum(entries), [entries]);
-  const byMeal = useMemo(() => {
+  const shakes = useShakes(userId);
+  const { byMeal, drunk } = useMemo(() => {
     const m: Record<Meal, MealEntry[]> = { breakfast: [], lunch: [], dinner: [], snack: [] };
-    for (const e of entries) m[e.meal].push(e);
-    return m;
-  }, [entries]);
+    const split = splitShakes(entries, shakes);
+    for (const e of split.rest) m[e.meal].push(e);
+    return { byMeal: m, drunk: split.drunk };
+  }, [entries, shakes]);
 
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr';
   const dayLabel =
@@ -260,6 +264,9 @@ export default function NutritionScreen() {
                   </View>
                 );
               })}
+              {userId ? (
+                <ShakesCard userId={userId} day={day} shakes={shakes} drunk={drunk} onError={(text) => setNotice({ text, error: true })} />
+              ) : null}
               {userId && offset === 0 ? <SupplementsCard userId={userId} onError={(text) => setNotice({ text, error: true })} /> : null}
             </View>
 

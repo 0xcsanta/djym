@@ -10,7 +10,7 @@ import type { WeightUnit } from '@/lib/units';
 /** Ce qui s'efface en glissant : chaque genre a son message, qu'on peut masquer. */
 export type DeleteKind =
   | 'routine' | 'folder' | 'routineExercise' | 'routineSet' | 'workoutExercise' | 'workoutSet' | 'workout'
-  | 'exercise' | 'measure' | 'meal' | 'planned' | 'recipe' | 'ingredient' | 'supplement';
+  | 'exercise' | 'measure' | 'meal' | 'planned' | 'recipe' | 'shake' | 'ingredient' | 'supplement';
 
 /** thème : celui du téléphone, ou toujours le même */
 export const THEME_MODES = ['auto', 'light', 'dark'] as const;

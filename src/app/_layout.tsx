@@ -98,6 +98,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
           <Stack.Screen name="techniques" />
           <Stack.Screen name="custom-session" />
           <Stack.Screen name="recipe" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="shaker" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="meal-plan" />
           <Stack.Screen name="meals" />
           <Stack.Screen name="meal-week" />

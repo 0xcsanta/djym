@@ -1,28 +1,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CoachScreen } from '@/components/coach/coach-screen';
-import { AddFoodSheet } from '@/components/nutrition/add-food-sheet';
+import { cleanGrams, fmtGrams, IngredientLines, readLines, toLines, type Line } from '@/components/nutrition/ingredient-lines';
 import { Button } from '@/components/ui/button';
-import { IconButton } from '@/components/ui/page';
-import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Fonts, Radius, TouchTarget } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
-import { portion, useNutrition } from '@/lib/nutrition';
+import { useNutrition } from '@/lib/nutrition';
 import { parseNum } from '@/lib/parse-num';
-import { MAX_INGREDIENTS, rawGrams, recipePer100, useRecipes, useUserRecipes, type Ingredient, type RecipeError } from '@/lib/recipes';
+import { rawGrams, recipePer100, useRecipes, useUserRecipes, type RecipeError } from '@/lib/recipes';
 
-/** Ingrédient en cours de saisie : les grammes restent du texte, et `key` suit la ligne si on en retire une autre. */
-type Line = { key: number; item: Ingredient; grams: string };
 type Draft = { name: string; lines: Line[]; cooked: string };
 
-const fmt = (n: number) => String(Math.round(n * 10) / 10);
-const clean = (s: string) => s.replace(/[^0-9.,]/g, '').slice(0, 7);
 const EMPTY: Draft = { name: '', lines: [], cooked: '' };
 
 /** Nouvelle recette pas encore enregistrée : reprise si on a quitté l'écran par erreur (en mémoire seulement). */
@@ -44,8 +35,8 @@ export default function RecipeScreen() {
   const draft: Draft = recipe
     ? {
         name: recipe.name,
-        cooked: fmt(recipe.cookedGrams),
-        lines: recipe.items.map((item, key) => ({ key, item, grams: fmt(item.grams) })),
+        cooked: fmtGrams(recipe.cookedGrams),
+        lines: toLines(recipe.items),
       }
     : (unsaved.get(userId) ?? EMPTY);
   return <Editor key={id ?? 'new'} id={id ?? null} userId={userId} initial={draft} />;
@@ -58,12 +49,10 @@ function RecipeMissing() {
 
 function Editor({ id, userId, initial }: { id: string | null; userId: string; initial: Draft }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const [name, setName] = useState(initial.name);
   const [lines, setLines] = useState(initial.lines);
   const [cooked, setCooked] = useState(initial.cooked);
-  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<RecipeError | null>(null);
@@ -72,8 +61,7 @@ function Editor({ id, userId, initial }: { id: string | null; userId: string; in
     if (!id) unsaved.set(userId, { name, lines, cooked });
   }, [id, userId, name, lines, cooked]);
 
-  const items = lines.map((l) => ({ ...l.item, grams: parseNum(l.grams) }));
-  const gramsOk = items.every((it) => it.grams > 0 && it.grams <= 5000);
+  const { items, ok: gramsOk } = readLines(lines);
   const raw = gramsOk ? rawGrams(items) : 0;
   const cookedGrams = parseNum(cooked);
   const cookedOk = cookedGrams > 0 && cookedGrams <= 50000;
@@ -126,44 +114,7 @@ function Editor({ id, userId, initial }: { id: string | null; userId: string; in
         maxLength={120}
       />
 
-      <View>
-        {lines.map((l, i) => (
-          <SwipeToDelete key={l.key} kind="ingredient" name={l.item.name} onDelete={() => setLines((all) => all.filter((x) => x.key !== l.key))}>
-            <View style={[styles.line, { borderTopColor: theme.line }]}>
-              <View style={styles.flex}>
-                <Text variant="bodyStrong">{l.item.name}</Text>
-                <Text variant="caption" tone="ink2">
-                  {t('nutrition.kcal', { n: Math.round(items[i].grams > 0 ? portion(l.item, items[i].grams).kcal : 0) })}
-                </Text>
-              </View>
-              <TextInput
-                value={l.grams}
-                onChangeText={(s) => setLines((all) => all.map((x) => (x.key === l.key ? { ...x, grams: clean(s) } : x)))}
-                keyboardType="decimal-pad"
-                inputMode="decimal"
-                selectTextOnFocus
-                accessibilityLabel={`${l.item.name}, ${t('nutrition.quantity')}`}
-                style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
-              />
-              <Text tone="ink2">g</Text>
-              <IconButton
-                icon="close"
-                size={20}
-                tone="ink2"
-                label={t('nutrition.recipes.removeIngredient', { name: l.item.name })}
-                onPress={() => setLines((all) => all.filter((x) => x.key !== l.key))}
-              />
-            </View>
-          </SwipeToDelete>
-        ))}
-        {lines.length < MAX_INGREDIENTS ? (
-          <Button
-            variant={lines.length ? 'ghost' : 'secondary'}
-            label={t('nutrition.recipes.addIngredient')}
-            onPress={() => setAdding(true)}
-          />
-        ) : null}
-      </View>
+      <IngredientLines userId={userId} lines={lines} onChange={setLines} saveLabel={t('nutrition.recipes.addToRecipe')} />
 
       {lines.length ? (
         <>
@@ -171,16 +122,16 @@ function Editor({ id, userId, initial }: { id: string | null; userId: string; in
             label={t('nutrition.recipes.cooked')}
             hint={t('nutrition.recipes.cookedHint')}
             value={cooked}
-            onChangeText={(s) => setCooked(clean(s))}
+            onChangeText={(s) => setCooked(cleanGrams(s))}
             keyboardType="decimal-pad"
             inputMode="decimal"
           />
           {raw > 0 && !cooked ? (
-            <Button variant="ghost" label={t('nutrition.recipes.sameWeight', { n: fmt(raw) })} onPress={() => setCooked(fmt(raw))} />
+            <Button variant="ghost" label={t('nutrition.recipes.sameWeight', { n: fmtGrams(raw) })} onPress={() => setCooked(fmtGrams(raw))} />
           ) : null}
           {per100 ? (
             <Text variant="bodyStrong">
-              {t('nutrition.per100', { kcal: fmt(per100.kcal), p: fmt(per100.protein), c: fmt(per100.carbs), f: fmt(per100.fat) })}
+              {t('nutrition.per100', { kcal: fmtGrams(per100.kcal), p: fmtGrams(per100.protein), c: fmtGrams(per100.carbs), f: fmtGrams(per100.fat) })}
             </Text>
           ) : gramsOk && cookedOk ? (
             <Text variant="label" tone="danger" accessibilityLiveRegion="polite">
@@ -197,34 +148,6 @@ function Editor({ id, userId, initial }: { id: string | null; userId: string; in
           <Button variant="ghost" label={t('nutrition.recipes.delete')} onPress={() => setConfirm(true)} />
         )
       ) : null}
-
-      {adding ? (
-        <AddFoodSheet
-          userId={userId}
-          onClose={() => setAdding(false)}
-          onIngredient={(item) =>
-            setLines((all) =>
-              all.length < MAX_INGREDIENTS
-                ? [...all, { key: Math.max(-1, ...all.map((x) => x.key)) + 1, item, grams: fmt(item.grams) }]
-                : all,
-            )
-          }
-        />
-      ) : null}
     </CoachScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, paddingVertical: 8, borderTopWidth: 1, marginRight: -10 },
-  input: {
-    width: 76,
-    minWidth: 0,
-    height: TouchTarget,
-    borderRadius: Radius.md,
-    textAlign: 'center',
-    fontFamily: Fonts.displayBold,
-    fontSize: 17,
-  },
-});

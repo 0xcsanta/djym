@@ -4,7 +4,7 @@ import { Text } from '@/components/ui/text';
 import { Fonts, Radius, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-type Props = { label: string; selected: boolean; disabled?: boolean; role?: 'radio' | 'checkbox'; onPress: () => void };
+type Props = { label: string; selected: boolean; disabled?: boolean; role?: 'radio' | 'checkbox' | 'button'; onPress: () => void };
 
 /** Pastille à choisir parmi d'autres. */
 export function Choice({ label, selected, disabled, role = 'radio', onPress }: Props) {
@@ -14,7 +14,7 @@ export function Choice({ label, selected, disabled, role = 'radio', onPress }: P
       onPress={onPress}
       disabled={disabled}
       accessibilityRole={role}
-      aria-checked={selected}
+      aria-checked={role === 'button' ? undefined : selected}
       aria-disabled={!!disabled}
       style={({ pressed }) => [
         styles.chip,

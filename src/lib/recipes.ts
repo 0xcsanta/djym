@@ -20,6 +20,8 @@ export type Recipe = {
   cookedGrams: number;
   /** recette du catalogue : écrite pour une part, comptée en parts et pas en grammes */
   serving?: true;
+  /** shaker (src/lib/shakes.ts) : montré dans sa propre carte, pas parmi les recettes */
+  shake?: true;
 };
 export const MAX_INGREDIENTS = 40;
 
@@ -40,7 +42,10 @@ export function recipePer100(items: Ingredient[], cookedGrams: number): Per100 |
 type Row = { id: string; name: string; items: unknown; cooked_grams: number | string };
 const COLUMNS = 'id, name, items, cooked_grams';
 
-const fromRow = (r: Row): Recipe => ({
+/** La marque « shaker » est rangée sur le premier ingrédient : la table n'a pas de colonne pour ça. */
+const isShake = (items: unknown) => Array.isArray(items) && (items[0] as { shake?: unknown } | undefined)?.shake === true;
+
+export const fromRow = (r: Row): Recipe => ({
   id: r.id,
   name: r.name,
   cookedGrams: num(r.cooked_grams),
@@ -51,6 +56,21 @@ const fromRow = (r: Row): Recipe => ({
     protein: num(it?.protein),
     carbs: num(it?.carbs),
     fat: num(it?.fat),
+  })),
+  ...(isShake(r.items) ? { shake: true as const } : null),
+});
+
+export const toRow = ({ name, items, cookedGrams, shake }: Omit<Recipe, 'id'>): Omit<Row, 'id'> => ({
+  name: name.trim().slice(0, 120),
+  cooked_grams: r1(cookedGrams),
+  items: items.slice(0, MAX_INGREDIENTS).map((it, i) => ({
+    name: it.name.slice(0, 120),
+    grams: r1(it.grams),
+    kcal: r1(it.kcal),
+    protein: r1(it.protein),
+    carbs: r1(it.carbs),
+    fat: r1(it.fat),
+    ...(shake && i === 0 ? { shake: true } : null),
   })),
 });
 
@@ -81,19 +101,8 @@ export const useRecipes = create<State>()(
         return true;
       },
 
-      save: async (userId, { id, name, items, cookedGrams }) => {
-        const row = {
-          name: name.trim().slice(0, 120),
-          cooked_grams: r1(cookedGrams),
-          items: items.slice(0, MAX_INGREDIENTS).map((it) => ({
-            name: it.name.slice(0, 120),
-            grams: r1(it.grams),
-            kcal: r1(it.kcal),
-            protein: r1(it.protein),
-            carbs: r1(it.carbs),
-            fat: r1(it.fat),
-          })),
-        };
+      save: async (userId, { id, ...recipe }) => {
+        const row = toRow(recipe);
         const query = id ? supabase.from('recipes').update(row).eq('id', id) : supabase.from('recipes').insert(row);
         const { data, error } = await query.select(COLUMNS).single();
         if (error || !data) {

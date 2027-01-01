@@ -493,6 +493,8 @@ type State = {
   setGrams: (entry: MealEntry, grams: number) => Promise<boolean>;
   setMeal: (entry: MealEntry, meal: Meal) => Promise<boolean>;
   remove: (entry: MealEntry) => Promise<boolean>;
+  /** shaker renommé : ses lignes déjà notées suivent, sinon il repartirait à 0 dans la journée */
+  renameShake: (from: string, to: string) => Promise<void>;
   /** retire un plat des récents (recette modifiée ou supprimée : ses valeurs ont changé) */
   forget: (name: string) => void;
   setGoal: (goal: NutritionGoal) => void;
@@ -593,6 +595,19 @@ export const useNutrition = create<State>()(
           days: { ...st.days, [entry.eatenOn]: (st.days[entry.eatenOn] ?? []).filter((e) => e.id !== entry.id) },
         }));
         return true;
+      },
+
+      renameShake: async (from, to) => {
+        const { error } = await supabase
+          .from('meal_entries')
+          .update({ name: to })
+          .eq('name', from)
+          .eq('meal', 'snack')
+          .eq('source', 'manual')
+          .not('grams', 'is', null);
+        if (error) return;
+        const rename = (e: MealEntry) => (e.name === from && e.meal === 'snack' && e.source === 'manual' && e.grams ? { ...e, name: to } : e);
+        set((st) => ({ days: Object.fromEntries(Object.entries(st.days).map(([day, list]) => [day, list.map(rename)])) }));
       },
 
       forget: (name) => set((st) => ({ recent: st.recent.filter((r) => r.key !== `m${name.toLowerCase()}`) })),

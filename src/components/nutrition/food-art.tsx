@@ -4,7 +4,7 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { FoodColors as C } from '@/constants/theme';
 import type { Meal } from '@/lib/nutrition';
 
-export type FoodArtName = Meal | 'plan' | 'shopping' | 'fasting' | 'supplements';
+export type FoodArtName = Meal | 'plan' | 'shopping' | 'fasting' | 'supplements' | 'shaker';
 
 const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -84,6 +84,18 @@ const ART: Record<FoodArtName, ReactNode> = {
       <Circle cx={51} cy={45} r={12} fill={C.tomato} />
       <Path d="M10 50H90L82 84C81 88 78 90 74 90H26C22 90 19 88 18 84Z" fill={C.bowl} />
       <Path d="M34 62L37 78M50 62V78M66 62L63 78" {...line} stroke={C.bowlRim} strokeWidth={5} />
+    </>
+  ),
+  // shaker : gobelet gradué, couvercle et bec
+  shaker: (
+    <>
+      <Path d="M22 32H78L71 84C70.4 89 67 92 62 92H38C33 92 29.6 89 29 84Z" fill={C.white} />
+      <Path d="M26 50H74L69.5 82C69 86 67 88 63 88H37C33 88 31 86 30.5 82Z" fill={C.crust} />
+      <Path d="M26 50C34 45 42 54 50 50C58 46 66 54 74 50L73 57H27Z" fill={C.bread} />
+      <Path d="M60 60H68M59 69H67M58 78H66" {...line} stroke={C.white} strokeWidth={3} />
+      <Path d="M24 18H76C79 18 81 20 81 23V29C81 32 79 34 76 34H24C21 34 19 32 19 29V23C19 20 21 18 24 18Z" fill={C.bowl} />
+      <Path d="M19 27H81V29C81 32 79 34 76 34H24C21 34 19 32 19 29Z" fill={C.bowlRim} />
+      <Rect x={54} y={6} width={18} height={14} rx={4} fill={C.bowlRim} />
     </>
   ),
   // pot, dosette et gélule

@@ -72,7 +72,7 @@ type Props = {
 };
 
 /** Même panneau pour composer une recette : l'aliment choisi va dans la recette, pas dans le journal. */
-type IngredientProps = { userId: string; onClose: () => void; onIngredient: (it: Ingredient) => void };
+type IngredientProps = { userId: string; saveLabel: string; onClose: () => void; onIngredient: (it: Ingredient) => void };
 
 /** Même panneau pour prévoir un repas : rien ne va dans le journal, on choisit juste le plat et la part. */
 type PlanProps = {
@@ -208,7 +208,7 @@ export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
           <PortionMode
             picked={picked}
             busy={busy}
-            saveLabel={t(diary ? 'nutrition.save' : ingredient ? 'nutrition.recipes.addToRecipe' : 'nutrition.plan.add')}
+            saveLabel={'saveLabel' in props ? props.saveLabel : t(diary ? 'nutrition.save' : 'nutrition.plan.add')}
             onChange={setPicked}
             onSave={() => savePicked(picked)}
           />
@@ -423,7 +423,7 @@ function RecipesMode({ userId, onPick, onLeave }: { userId: string; onPick: (p: 
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
-  const recipes = useUserRecipes(userId);
+  const recipes = useUserRecipes(userId).filter((r) => !r.shake);
   const [state, setState] = useState<'loading' | 'ok' | 'offline'>('loading');
 
   useEffect(() => {
