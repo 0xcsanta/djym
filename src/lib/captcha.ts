@@ -48,7 +48,8 @@ function load(): Promise<Turnstile> {
 function ask(turnstile: Turnstile, sitekey: string): Promise<string> {
   const box = document.createElement('div');
   // vide la plupart du temps ; si Cloudflare a un doute, une case à cocher apparaît en bas de l'écran
-  Object.assign(box.style, { position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', zIndex: '9999' });
+  // (300 px : sa largeur, sinon elle est coupée)
+  Object.assign(box.style, { position: 'fixed', left: '50%', bottom: '24px', width: '300px', marginLeft: '-150px', zIndex: '9999' });
   document.body.appendChild(box);
   let id: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
