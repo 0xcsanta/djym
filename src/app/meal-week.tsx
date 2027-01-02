@@ -15,7 +15,7 @@ import { Spacing, TouchTarget } from '@/constants/theme';
 import { useTargets } from '@/hooks/use-targets';
 import { useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
-import { appLang, catalog, catalogId, halves, usePlanRecipes } from '@/lib/meal-catalog';
+import { catalogId, halves, useCatalog, usePlanRecipes } from '@/lib/meal-catalog';
 import { dayName, resolveDish, useFavorites, useMealPlan, usePlanItems, weekDays } from '@/lib/meal-plan';
 import { localDay, MEALS, portion, sum, type Meal, type Targets } from '@/lib/nutrition';
 import { useRecipes } from '@/lib/recipes';
@@ -73,9 +73,11 @@ function Week({ userId, target }: { userId: string; target: Targets }) {
   const [swaps, setSwaps] = useState<Record<string, { now: Proposed; seen: string[] }>>({});
   const [stuck, setStuck] = useState(false);
   const recipes = usePlanRecipes(userId);
+  const entries = useCatalog(userId);
+  // semaine calculée avec les recettes telles qu'à l'ouverture : changer des quantités ne la refait pas
+  const [base] = useState(entries);
   const items = usePlanItems(userId);
   const favorites = useFavorites(userId);
-  const lang = appLang(i18n.language);
   const today = localDay(now);
 
   const input = useMemo(() => {
@@ -84,10 +86,13 @@ function Week({ userId, target }: { userId: string; target: Targets }) {
       const dish = days.includes(it.day) ? resolveDish(it, recipes) : null;
       return dish ? [{ day: it.day, meal: it.meal, recipe: catalogId(it.recipeId), name: dish.name, ...portion(dish, it.grams) }] : [];
     });
-    return { all: catalog(lang), days, meals, hour: days[0] === today ? now.getHours() : null, target, taken, filters, favorites, seed };
-  }, [now, param, today, items, recipes, lang, meals, target, filters, favorites, seed]);
+    return { all: base, days, meals, hour: days[0] === today ? now.getHours() : null, target, taken, filters, favorites, seed };
+  }, [now, param, today, items, recipes, base, meals, target, filters, favorites, seed]);
   const built = useMemo(() => buildWeek(input), [input]);
-  const week = built.map((p) => swaps[slotId(p)]?.now ?? p);
+  const week = built.map((p) => {
+    const pick = swaps[slotId(p)]?.now ?? p;
+    return { ...pick, entry: entries.find((e) => e.id === pick.entry.id) ?? pick.entry };
+  });
 
   const change = (fn: () => void) => {
     fn();

@@ -4,8 +4,8 @@ import { readdirSync, readFileSync } from 'fs';
 import { INGREDIENTS, type IngredientKey } from '@/constants/meal-ingredients';
 import { MEAL_PHOTOS } from '@/constants/meal-photos';
 import { CATALOG } from '@/constants/meal-recipes';
-import { catalog, catalogId, CATALOG_FILTERS, findRecipes, halves, piecesToBuy, unitCount } from '@/lib/meal-catalog';
-import { resolveDish, servings, shopping, type PlanItem } from '@/lib/meal-plan';
+import { catalog, catalogId, CATALOG_FILTERS, findRecipes, halves, piecesToBuy, tweakOf, unitCount, withTweak } from '@/lib/meal-catalog';
+import { resolveDish, servings, shopping, useMealPlan, type PlanItem } from '@/lib/meal-plan';
 import { portion, sum } from '@/lib/nutrition';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -89,4 +89,34 @@ test('chaque photo a ses deux fichiers, un auteur et une licence libre, et sert 
     expect(p!.page).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
   }
   expect(files).toEqual(photos.flatMap(([id]) => [`${id}.webp`, `${id}-s.webp`]).sort());
+});
+
+test('quantités changées : calories, filtres, repas prévus et courses suivent', () => {
+  const entry = all.find((e) => e.id === 'tuna-tomato-pasta')!;
+  const { items } = entry.recipe;
+  const same = Object.fromEntries(Object.entries(items)) as Record<string, number>;
+  expect(tweakOf(entry.recipe, same)).toBeNull();
+
+  const tweak = tweakOf(entry.recipe, { ...same, pasta: items.pasta! + 50, tuna: 0 })!;
+  expect(tweak).toEqual({ pasta: items.pasta! + 50, tuna: 0 });
+  const mine = withTweak(entry, 'fr', tweak);
+  const diff = portion(INGREDIENTS.pasta, 50).kcal - portion(INGREDIENTS.tuna, items.tuna!).kcal;
+  expect(Math.abs(mine.totals.kcal - entry.totals.kcal - diff)).toBeLessThan(1.5);
+  // sans le thon, plus de poisson dans le plat
+  expect([entry.tags.has('veggie'), mine.tags.has('veggie')]).toEqual([false, true]);
+
+  const plan = useMealPlan.getState();
+  plan.add('moi', [{ day: '2099-01-01', meal: 'lunch', recipeId: entry.dish.id, food: null, grams: entry.dish.cookedGrams * 1.5 }]);
+  plan.setTweak('moi', entry.dish.id, tweak, mine.dish.cookedGrams / entry.dish.cookedGrams);
+  const after = useMealPlan.getState();
+  expect(after.tweaks).toEqual({ [entry.dish.id]: tweak });
+  expect(servings(after.items[0], after.items[0].grams, [mine.dish])).toBe(1.5);
+  const { lines } = shopping(after.items, [mine.dish], {});
+  expect(lines.find((l) => l.name === INGREDIENTS.pasta.fr)?.grams).toBeCloseTo((items.pasta! + 50) * 1.5);
+  expect(lines.some((l) => l.name === INGREDIENTS.tuna.fr)).toBe(false);
+
+  // retour aux quantités d'origine
+  after.setTweak('moi', entry.dish.id, null, entry.dish.cookedGrams / mine.dish.cookedGrams);
+  expect(useMealPlan.getState().tweaks).toEqual({});
+  expect(useMealPlan.getState().items[0].grams).toBeCloseTo(entry.dish.cookedGrams * 1.5);
 });

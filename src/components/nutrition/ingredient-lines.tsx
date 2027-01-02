@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -40,7 +40,6 @@ type Props = {
 /** Liste d'ingrédients avec leur poids en grammes, et le bouton pour en chercher un autre. */
 export function IngredientLines({ userId, lines, onChange, saveLabel }: Props) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const [adding, setAdding] = useState(false);
   const { items } = readLines(lines);
 
@@ -48,23 +47,11 @@ export function IngredientLines({ userId, lines, onChange, saveLabel }: Props) {
     <View>
       {lines.map((l, i) => (
         <SwipeToDelete key={l.key} kind="ingredient" name={l.item.name} onDelete={() => onChange((all) => all.filter((x) => x.key !== l.key))}>
-          <View style={[styles.line, { borderTopColor: theme.line }]}>
-            <View style={styles.flex}>
-              <Text variant="bodyStrong">{l.item.name}</Text>
-              <Text variant="caption" tone="ink2">
-                {t('nutrition.kcal', { n: Math.round(items[i].grams > 0 ? portion(l.item, items[i].grams).kcal : 0) })}
-              </Text>
-            </View>
-            <TextInput
-              value={l.grams}
-              onChangeText={(s) => onChange((all) => all.map((x) => (x.key === l.key ? { ...x, grams: cleanGrams(s) } : x)))}
-              keyboardType="decimal-pad"
-              inputMode="decimal"
-              selectTextOnFocus
-              accessibilityLabel={`${l.item.name}, ${t('nutrition.quantity')}`}
-              style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
-            />
-            <Text tone="ink2">g</Text>
+          <GramsLine
+            item={l.item}
+            grams={items[i].grams}
+            text={l.grams}
+            onChangeText={(s) => onChange((all) => all.map((x) => (x.key === l.key ? { ...x, grams: s } : x)))}>
             <IconButton
               icon="close"
               size={20}
@@ -72,7 +59,7 @@ export function IngredientLines({ userId, lines, onChange, saveLabel }: Props) {
               label={t('nutrition.recipes.removeIngredient', { name: l.item.name })}
               onPress={() => onChange((all) => all.filter((x) => x.key !== l.key))}
             />
-          </View>
+          </GramsLine>
         </SwipeToDelete>
       ))}
       {lines.length < MAX_INGREDIENTS ? (
@@ -90,9 +77,39 @@ export function IngredientLines({ userId, lines, onChange, saveLabel }: Props) {
   );
 }
 
+type GramsLineProps = { item: Ingredient; grams: number; text: string; onChangeText: (s: string) => void; children?: ReactNode };
+
+/** Un ingrédient, ses calories et son poids à taper. `children` : bouton à droite, qui va jusqu'au bord de l'écran. */
+export function GramsLine({ item, grams, text, onChangeText, children }: GramsLineProps) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  return (
+    <View style={[styles.line, !!children && styles.toEdge, { borderTopColor: theme.line }]}>
+      <View style={styles.flex}>
+        <Text variant="bodyStrong">{item.name}</Text>
+        <Text variant="caption" tone="ink2">
+          {t('nutrition.kcal', { n: Math.round(grams > 0 ? portion(item, grams).kcal : 0) })}
+        </Text>
+      </View>
+      <TextInput
+        value={text}
+        onChangeText={(s) => onChangeText(cleanGrams(s))}
+        keyboardType="decimal-pad"
+        inputMode="decimal"
+        selectTextOnFocus
+        accessibilityLabel={`${item.name}, ${t('nutrition.quantity')}`}
+        style={[styles.input, { backgroundColor: theme.input, color: theme.ink }]}
+      />
+      <Text tone="ink2">g</Text>
+      {children}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, paddingVertical: 8, borderTopWidth: 1, marginRight: -10 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, paddingVertical: 8, borderTopWidth: 1 },
+  toEdge: { marginRight: -10 },
   input: {
     width: 76,
     minWidth: 0,

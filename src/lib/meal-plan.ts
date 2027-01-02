@@ -88,6 +88,8 @@ export function shopping(items: PlanItem[], recipes: Recipe[], chosen: Record<st
 }
 
 type Week = { dishes: Record<string, number>; bought: Record<string, number> };
+/** Grammes par ingrédient. */
+export type Tweak = Record<string, number>;
 export type Extra = { id: string; text: string; checked: boolean };
 
 type State = {
@@ -100,6 +102,10 @@ type State = {
   /** recettes du catalogue mises en favori (id sans préfixe), la dernière ajoutée en premier */
   favorites: string[];
   toggleFavorite: (userId: string, id: string) => void;
+  /** quantités changées dans une recette du catalogue (par id de plat) : grammes pour une part, seulement ceux qui diffèrent */
+  tweaks: Record<string, Tweak>;
+  /** `ratio` : nouveau poids d'une part / ancien. Les repas déjà prévus suivent, pour garder le même nombre de parts. */
+  setTweak: (userId: string, recipeId: string, tweak: Tweak | null, ratio: number) => void;
   add: (userId: string, items: NewPlanItem[]) => void;
   remove: (ids: string[]) => void;
   setGrams: (ids: string[], grams: number) => void;
@@ -114,15 +120,15 @@ type State = {
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const EMPTY_WEEK: Week = { dishes: {}, bought: {} };
-const BLANK: Pick<State, 'items' | 'weeks' | 'extras' | 'favorites'> = { items: [], weeks: {}, extras: [], favorites: [] };
+const BLANK: Pick<State, 'items' | 'weeks' | 'extras' | 'favorites' | 'tweaks'> = { items: [], weeks: {}, extras: [], favorites: [], tweaks: {} };
 
 export const useMealPlan = create<State>()(
   persist(
     (set, get) => {
       /** Contenu du compte donné : celui d'un autre compte n'est jamais repris. */
       const mine = (userId: string): typeof BLANK => {
-        const { items, weeks, extras, favorites } = get().userId === userId ? get() : BLANK;
-        return { items, weeks, extras, favorites };
+        const { items, weeks, extras, favorites, tweaks } = get().userId === userId ? get() : BLANK;
+        return { items, weeks, extras, favorites, tweaks };
       };
       const setWeek = (userId: string, week: string, change: (w: Week) => Week) => {
         const st = mine(userId);
@@ -134,7 +140,20 @@ export const useMealPlan = create<State>()(
         weeks: {},
         extras: [],
         favorites: [],
+        tweaks: {},
 
+        setTweak: (userId, recipeId, tweak, ratio) => {
+          const st = mine(userId);
+          const tweaks = { ...st.tweaks };
+          if (tweak) tweaks[recipeId] = tweak;
+          else delete tweaks[recipeId];
+          set({
+            ...st,
+            userId,
+            tweaks,
+            items: st.items.map((it) => (it.recipeId === recipeId ? { ...it, grams: it.grams * ratio } : it)),
+          });
+        },
         toggleFavorite: (userId, id) => {
           const st = mine(userId);
           const rest = st.favorites.filter((x) => x !== id);
@@ -176,7 +195,7 @@ export const useMealPlan = create<State>()(
       name: 'djym-meal-plan',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ userId, items, weeks, extras, favorites }) => ({ userId, items, weeks, extras, favorites }),
+      partialize: ({ userId, items, weeks, extras, favorites, tweaks }) => ({ userId, items, weeks, extras, favorites, tweaks }),
     },
   ),
 );
@@ -184,6 +203,7 @@ export const useMealPlan = create<State>()(
 const NO_ITEMS: PlanItem[] = [];
 const NO_EXTRAS: Extra[] = [];
 const NO_FAVORITES: string[] = [];
+const NO_TWEAKS: Record<string, Tweak> = {};
 
 /** Repas prévus du compte connecté uniquement. */
 export function usePlanItems(userId: string | undefined): PlanItem[] {
@@ -198,4 +218,8 @@ export function useExtras(userId: string | undefined): Extra[] {
 /** Recettes favorites (id du catalogue) du compte connecté. */
 export function useFavorites(userId: string | undefined): string[] {
   return useMealPlan((s) => (userId && s.userId === userId ? s.favorites : NO_FAVORITES));
+}
+/** Quantités que le compte connecté a changées dans le catalogue. */
+export function useTweaks(userId: string | undefined): Record<string, Tweak> {
+  return useMealPlan((s) => (userId && s.userId === userId ? s.tweaks : NO_TWEAKS));
 }

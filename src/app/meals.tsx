@@ -15,7 +15,7 @@ import { Text } from '@/components/ui/text';
 import { PagePadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
-import { appLang, catalog, CATALOG_FILTERS, cookTime, findRecipes, type CatalogFilter } from '@/lib/meal-catalog';
+import { CATALOG_FILTERS, cookTime, findRecipes, useCatalog, type CatalogFilter } from '@/lib/meal-catalog';
 import { useFavorites } from '@/lib/meal-plan';
 
 const TABS = ['all', 'breakfast', 'main', 'snack'] as const;
@@ -24,7 +24,7 @@ const STEP = 30;
 
 /** Catalogue de recettes simples, à poser ensuite sur les jours de la semaine. `day` : jour depuis lequel on est venu. */
 export default function MealsScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const theme = useTheme();
   const { day } = useLocalSearchParams<{ day?: string }>();
@@ -33,8 +33,9 @@ export default function MealsScreen() {
   const [filters, setFilters] = useState<CatalogFilter[]>([]);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [shown, setShown] = useState(STEP);
-  const favorites = useFavorites(useAuth().session?.user.id);
-  const matching = findRecipes(catalog(appLang(i18n.language)), query, tab, filters);
+  const userId = useAuth().session?.user.id;
+  const favorites = useFavorites(userId);
+  const matching = findRecipes(useCatalog(userId), query, tab, filters);
   const found = onlyFavorites ? matching.filter((e) => favorites.includes(e.id)) : matching;
 
   const change = (fn: () => void) => {

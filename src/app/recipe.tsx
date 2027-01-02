@@ -52,17 +52,21 @@ function Editor({ id, userId, initial }: { id: string | null; userId: string; in
   const router = useRouter();
   const [name, setName] = useState(initial.name);
   const [lines, setLines] = useState(initial.lines);
-  const [cooked, setCooked] = useState(initial.cooked);
+  const [typedCooked, setCooked] = useState(initial.cooked);
+  // plat sans cuisson : son poids est la somme des ingrédients, il suit donc quand on change des grammes
+  const [uncooked, setUncooked] = useState(() => !!initial.cooked && initial.cooked === fmtGrams(rawGrams(readLines(initial.lines).items)));
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<RecipeError | null>(null);
+
+  const { items, ok: gramsOk } = readLines(lines);
+  const raw = gramsOk ? rawGrams(items) : 0;
+  const cooked = !uncooked ? typedCooked : raw > 0 ? fmtGrams(raw) : '';
 
   useEffect(() => {
     if (!id) unsaved.set(userId, { name, lines, cooked });
   }, [id, userId, name, lines, cooked]);
 
-  const { items, ok: gramsOk } = readLines(lines);
-  const raw = gramsOk ? rawGrams(items) : 0;
   const cookedGrams = parseNum(cooked);
   const cookedOk = cookedGrams > 0 && cookedGrams <= 50000;
   const per100 = gramsOk && cookedOk ? recipePer100(items, cookedGrams) : null;
@@ -122,12 +126,15 @@ function Editor({ id, userId, initial }: { id: string | null; userId: string; in
             label={t('nutrition.recipes.cooked')}
             hint={t('nutrition.recipes.cookedHint')}
             value={cooked}
-            onChangeText={(s) => setCooked(cleanGrams(s))}
+            onChangeText={(s) => {
+              setUncooked(false);
+              setCooked(cleanGrams(s));
+            }}
             keyboardType="decimal-pad"
             inputMode="decimal"
           />
           {raw > 0 && !cooked ? (
-            <Button variant="ghost" label={t('nutrition.recipes.sameWeight', { n: fmtGrams(raw) })} onPress={() => setCooked(fmtGrams(raw))} />
+            <Button variant="ghost" label={t('nutrition.recipes.sameWeight', { n: fmtGrams(raw) })} onPress={() => setUncooked(true)} />
           ) : null}
           {per100 ? (
             <Text variant="bodyStrong">

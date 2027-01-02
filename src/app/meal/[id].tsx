@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Choice } from '@/components/coach/choice';
 import { CoachScreen } from '@/components/coach/coach-screen';
 import { HealthConsentCard } from '@/components/health/health-consent-card';
+import { fmtGrams, GramsLine } from '@/components/nutrition/ingredient-lines';
 import { RecipeFigure } from '@/components/nutrition/recipe-art';
 import { RecipePhoto } from '@/components/nutrition/recipe-photo';
 import { ServingStepper } from '@/components/nutrition/serving-stepper';
@@ -22,31 +23,52 @@ import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
-import { appLang, catalog, cookTime, defaultMeal, halves, unitCount, type CatalogEntry } from '@/lib/meal-catalog';
+import { appLang, cookTime, defaultMeal, halves, tweakOf, unitCount, useCatalog, withTweak, type CatalogEntry } from '@/lib/meal-catalog';
 import { sameDish, useFavorites, useMealPlan, usePlanItems, weekDays } from '@/lib/meal-plan';
 import { localDay, MEALS } from '@/lib/nutrition';
+import { parseNum } from '@/lib/parse-num';
 
 /** Une recette du catalogue : valeurs, ingrédients, préparation, et ajout à la semaine. */
 export default function MealScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { id, day } = useLocalSearchParams<{ id: string; day?: string }>();
-  const entry = catalog(appLang(i18n.language)).find((e) => e.id === id);
+  const entry = useCatalog(useAuth().session?.user.id).find((e) => e.id === id);
   if (!entry) return <CoachScreen title={t('nutrition.catalog.title')} intro={t('nutrition.catalog.missing')} fallback="/meals" />;
   return <Recipe key={entry.id} entry={entry} day={day} />;
 }
 
 function Recipe({ entry, day }: { entry: CatalogEntry; day?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const [parts, setParts] = useState(1);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
   const [noPhoto, setNoPhoto] = useState(!MEAL_PHOTOS[entry.id]);
-  const { recipe, totals } = entry;
+  /** quantités en cours de changement, telles que tapées, pour le nombre de parts affiché */
+  const [draft, setDraft] = useState<Record<string, string> | null>(null);
+  const { recipe } = entry;
+  const keys = Object.keys(recipe.items) as IngredientKey[];
   const userId = useAuth().session?.user.id;
   const favorite = useFavorites(userId).includes(entry.id);
   const partsText = t('nutrition.catalog.parts', { count: parts, n: halves(parts) });
+
+  const startEdit = () => setDraft(Object.fromEntries(keys.map((k, i) => [k, fmtGrams(entry.dish.items[i].grams * parts)])));
+  // un champ pas touché garde sa valeur exacte, pas celle arrondie à l'écran
+  const typed = keys.map((k, i) => {
+    const { grams } = entry.dish.items[i];
+    return !draft || draft[k] === fmtGrams(grams * parts) ? grams : parseNum(draft[k]) / parts;
+  });
+  const valid = typed.every((g) => g >= 0 && g * parts <= 5000) && typed.some((g) => g > 0);
+  const edited = Object.fromEntries(keys.map((k, i) => [k, typed[i] >= 0 ? typed[i] : 0]));
+  const shown = draft ? withTweak(entry, appLang(i18n.language), edited) : entry;
+  const { totals } = shown;
+
+  const saveTweak = (next: CatalogEntry, tweak: ReturnType<typeof tweakOf>) => {
+    if (!userId) return;
+    useMealPlan.getState().setTweak(userId, entry.dish.id, tweak, next.dish.cookedGrams / entry.dish.cookedGrams);
+    setDraft(null);
+  };
 
   const amount = (key: IngredientKey, grams: number) => {
     const weight = t('nutrition.grams', { n: Math.round(grams) });
@@ -71,17 +93,32 @@ function Recipe({ entry, day }: { entry: CatalogEntry; day?: string }) {
         ) : null
       }
       footer={
-        <>
-          {added ? (
-            <Text variant="label" tone="okText" accessibilityLiveRegion="polite">
-              {t('nutrition.catalog.added')}
+        draft ? (
+          <>
+            <Text variant="label" accessibilityLiveRegion="polite" style={styles.total}>
+              {t('nutrition.kcal', { n: Math.round(totals.kcal * parts) })},{' '}
+              {t('nutrition.macroShort', {
+                p: Math.round(totals.protein * parts),
+                c: Math.round(totals.carbs * parts),
+                f: Math.round(totals.fat * parts),
+              }).toLowerCase()}
             </Text>
-          ) : null}
-          <Button
-            label={t(added ? 'nutrition.catalog.week' : 'nutrition.catalog.add')}
-            onPress={() => (added ? router.dismissTo('/meal-plan') : setAdding(true))}
-          />
-        </>
+            <Button label={t('nutrition.catalog.saveAmounts')} disabled={!valid} onPress={() => saveTweak(shown, tweakOf(recipe, edited))} />
+            <Button variant="ghost" label={t('workout.cancel')} onPress={() => setDraft(null)} />
+          </>
+        ) : (
+          <>
+            {added ? (
+              <Text variant="label" tone="okText" accessibilityLiveRegion="polite">
+                {t('nutrition.catalog.added')}
+              </Text>
+            ) : null}
+            <Button
+              label={t(added ? 'nutrition.catalog.week' : 'nutrition.catalog.add')}
+              onPress={() => (added ? router.dismissTo('/meal-plan') : setAdding(true))}
+            />
+          </>
+        )
       }>
       {noPhoto ? null : <RecipePhoto recipe={recipe} onError={() => setNoPhoto(true)} />}
       <View style={styles.head}>
@@ -107,20 +144,58 @@ function Recipe({ entry, day }: { entry: CatalogEntry; day?: string }) {
         ))}
       </View>
 
-      <ServingStepper
-        parts={parts}
-        onChange={(n) => {
-          setParts(n);
-          setAdded(false);
-        }}
-      />
+      {draft ? null : (
+        <ServingStepper
+          parts={parts}
+          onChange={(n) => {
+            setParts(n);
+            setAdded(false);
+          }}
+        />
+      )}
 
       <View style={styles.block}>
-        <Rows title={t('nutrition.catalog.ingredients')}>
-          {(Object.keys(recipe.items) as IngredientKey[]).map((key, i) => (
-            <Row key={key} label={entry.dish.items[i].name} value={amount(key, entry.dish.items[i].grams * parts)} />
-          ))}
-        </Rows>
+        {draft ? (
+          <View>
+            <Text variant="label" tone="ink2" accessibilityRole="header" style={styles.listTitle}>
+              {t('nutrition.catalog.amountsFor', { parts: partsText })}
+            </Text>
+            {keys.map((key, i) => (
+              <GramsLine
+                key={key}
+                item={entry.dish.items[i]}
+                grams={edited[key] * parts}
+                text={draft[key]}
+                onChangeText={(s) => setDraft((d) => ({ ...d, [key]: s }))}
+              />
+            ))}
+          </View>
+        ) : (
+          <Rows title={t('nutrition.catalog.ingredients')}>
+            {keys.map((key, i) => (
+              <Row key={key} label={entry.dish.items[i].name} value={amount(key, entry.dish.items[i].grams * parts)} />
+            ))}
+          </Rows>
+        )}
+        {draft ? (
+          <Text variant="caption" tone="ink2">
+            {t('nutrition.catalog.amountsHint')}
+          </Text>
+        ) : userId ? (
+          <Button variant="secondary" label={t('nutrition.catalog.editAmounts')} onPress={startEdit} />
+        ) : null}
+        {entry.tweaked && !draft ? (
+          <>
+            <Text variant="caption" tone="ink2">
+              {t('nutrition.catalog.tweaked')}
+            </Text>
+            <Button
+              variant="ghost"
+              label={t('nutrition.catalog.original')}
+              onPress={() => saveTweak(withTweak(entry, appLang(i18n.language), null), null)}
+            />
+          </>
+        ) : null}
         <Text variant="caption" tone="ink2">
           {t('nutrition.catalog.raw')}
           {entry.more ? ` ${t('nutrition.catalog.also', { list: entry.more })}` : ''}
@@ -252,6 +327,8 @@ const styles = StyleSheet.create({
   macros: { flexDirection: 'row', gap: Spacing.three },
   mark: { height: 4, borderRadius: Radius.pill, marginBottom: 6 },
   block: { gap: Spacing.two },
+  total: { textAlign: 'center' },
+  listTitle: { marginBottom: Spacing.one },
   step: { flexDirection: 'row', gap: 12 },
   number: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   sheet: { gap: Spacing.three, paddingHorizontal: PagePadding, paddingBottom: Spacing.two },
