@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase';
 import type { SetType } from '@/lib/workout-store';
 
 export type LoggedSet = {
+  /** seulement quand la séance est lue seule (fetchWorkout), pour pouvoir la corriger */
+  id?: string;
   position: number;
   set_type: SetType;
   weight_kg: number | null;
@@ -40,6 +42,9 @@ const SELECT =
   'id, name, notes, started_at, ended_at, routine_id, workout_exercises (id, exercise_id, position, notes, superset_group, ' +
   'sets (position, set_type, weight_kg, reps, duration_seconds, distance_m, completed_at))';
 
+/** Avec l'identifiant des séries. */
+const SELECT_ONE = SELECT.replace('sets (', 'sets (id, ');
+
 const num = (v: number | string | null) => (v === null ? null : Number(v));
 
 function normalizeWorkout(w: LoggedWorkout): LoggedWorkout {
@@ -72,7 +77,7 @@ export async function fetchWorkouts(opts: { since?: Date; limit: number }): Prom
 }
 
 export async function fetchWorkout(id: string): Promise<LoggedWorkout | null | 'missing'> {
-  const { data, error } = await supabase.from('workouts').select(SELECT).eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('workouts').select(SELECT_ONE).eq('id', id).maybeSingle();
   if (error) return null;
   if (!data) return 'missing';
   return normalizeWorkout(data as unknown as LoggedWorkout);

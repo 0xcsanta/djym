@@ -25,6 +25,7 @@ import { useToday } from '@/hooks/use-today';
 import { ageFrom, useAccount, useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
 import { fetchLatestWeight } from '@/lib/body';
+import { useLatestWeight } from '@/lib/body-cache';
 import { shiftDay } from '@/lib/day';
 import { dayName } from '@/lib/meal-plan';
 import {
@@ -60,7 +61,9 @@ export default function NutritionScreen() {
   const [offset, setOffset] = useState(0);
   const day = shiftDay(useToday(), -offset);
   const entries = useDayEntries(userId, day);
-  const [weight, setWeight] = useState<number | null>(null);
+  // undefined : poids pas encore lu, on n'en demande pas un
+  const lastWeight = useLatestWeight(userId);
+  const weight = lastWeight ?? null;
   const [aiRemaining, setAiRemaining] = useState<number | null>(null);
   const [adding, setAdding] = useState<Meal | null>(null);
   const [editing, setEditing] = useState<MealEntry | null>(null);
@@ -74,7 +77,7 @@ export default function NutritionScreen() {
     if (!useAccount.getState().healthConsentAt) return;
     await Promise.all([
       useNutrition.getState().load(userId, day),
-      fetchLatestWeight().then(setWeight),
+      fetchLatestWeight(userId),
       fetchAiRemaining().then(setAiRemaining),
     ]);
   }, [userId, day]);
@@ -128,7 +131,7 @@ export default function NutritionScreen() {
         ? t('nutrition.yesterday')
         : dayName(day, lang);
 
-  const missing = !target && account;
+  const missing = !target && account && (lastWeight !== undefined || !account.heightCm || !account.birthYear);
   const fmt = (n: number) => formatNumber(Math.round(n), i18n.language);
   const hero = !target
     ? { value: totals.kcal, label: t('nutrition.kcalEaten') }
@@ -207,7 +210,7 @@ export default function NutritionScreen() {
                 {!account.heightCm || !account.birthYear ? (
                   <Button variant="secondary" label={t('nutrition.goals.complete')} onPress={() => router.push('/onboarding?edit=1')} />
                 ) : null}
-                {!weight ? <Button variant="secondary" label={t('nutrition.goals.addWeight')} onPress={() => router.push('/body')} /> : null}
+                {lastWeight === null ? <Button variant="secondary" label={t('nutrition.goals.addWeight')} onPress={() => router.push('/body')} /> : null}
               </View>
             ) : null}
 

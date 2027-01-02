@@ -1,4 +1,5 @@
 /** Poids et mensurations (table body_measurements, lecture limitée à ses lignes par RLS). */
+import { useBodyCache } from '@/lib/body-cache';
 import { supabase } from '@/lib/supabase';
 
 export type Measurement = {
@@ -25,8 +26,8 @@ function normalize(m: Measurement): Measurement {
   return out;
 }
 
-/** Toutes les mesures, la plus récente d'abord. */
-export async function fetchMeasurements(): Promise<Measurement[] | null> {
+/** Toutes les mesures, la plus récente d'abord. Avec `userId`, elles sont aussi gardées sur l'appareil. */
+export async function fetchMeasurements(userId?: string): Promise<Measurement[] | null> {
   const all: Measurement[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase
@@ -40,6 +41,7 @@ export async function fetchMeasurements(): Promise<Measurement[] | null> {
     all.push(...(data as Measurement[]).map(normalize));
     if (data.length < 1000) break;
   }
+  if (userId) useBodyCache.getState().saveItems(userId, all);
   return all;
 }
 
@@ -61,8 +63,9 @@ export async function deleteMeasurement(id: string): Promise<boolean> {
   return !error;
 }
 
-/** Dernier poids noté (kg), ou null s'il n'y en a pas ou hors ligne. */
-export async function fetchLatestWeight(): Promise<number | null> {
+/** Dernier poids noté (kg), ou null s'il n'y en a pas. Sans réseau : le dernier connu sur l'appareil. */
+export async function fetchLatestWeight(userId: string | undefined): Promise<number | null> {
+  if (!userId) return null;
   const { data, error } = await supabase
     .from('body_measurements')
     .select('weight_kg')
@@ -71,6 +74,9 @@ export async function fetchLatestWeight(): Promise<number | null> {
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error || !data) return null;
-  return num(data.weight_kg as number | string | null);
+  const cache = useBodyCache.getState();
+  if (error) return (cache.userId === userId && cache.weight) || null;
+  const weight = num((data?.weight_kg ?? null) as number | string | null);
+  cache.saveWeight(userId, weight);
+  return weight;
 }

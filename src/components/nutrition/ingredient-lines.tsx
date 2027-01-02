@@ -10,13 +10,13 @@ import { Text } from '@/components/ui/text';
 import { Fonts, Radius, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { portion } from '@/lib/nutrition';
-import { parseNum } from '@/lib/parse-num';
+import { parseNum, showNum } from '@/lib/parse-num';
 import { MAX_INGREDIENTS, type Ingredient } from '@/lib/recipes';
 
 /** Ingrédient en cours de saisie : les grammes restent du texte, et `key` suit la ligne si on en retire une autre. */
 export type Line = { key: number; item: Ingredient; grams: string };
 
-export const fmtGrams = (n: number) => String(Math.round(n * 10) / 10);
+export const fmtGrams = showNum;
 export const cleanGrams = (s: string) => s.replace(/[^0-9.,]/g, '').slice(0, 7);
 
 export const toLines = (items: Ingredient[]): Line[] => items.map((item, key) => ({ key, item, grams: fmtGrams(item.grams) }));

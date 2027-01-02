@@ -38,7 +38,7 @@ import { useMorphology } from '@/lib/morphology';
 import { canAnalyzePhoto } from '@/lib/pose';
 import { usePrefs } from '@/lib/prefs';
 import { setWeightUnit } from '@/lib/profile';
-import { pick, programById } from '@/lib/programs';
+import { pick, programById, programMinutes } from '@/lib/programs';
 import { TRAINING_GOALS, type TrainingGoal } from '@/lib/progression';
 import { localDay } from '@/lib/supplements';
 import { fromFeet, fromUnit, toFeet, WEIGHT_UNITS, type WeightUnit } from '@/lib/units';
@@ -448,7 +448,7 @@ export default function OnboardingScreen() {
                 <Text variant="heading">{pick(program.name, lang)}</Text>
                 <Text tone="ink2">{pick(program.summary, lang)}</Text>
                 <Text tone="ink2">
-                  {t('programs.days', { count: program.days })}, {t('programs.minutes', { count: program.minutes })}
+                  {t('programs.days', { count: program.days })}, {t('programs.minutes', { count: programMinutes(program) })}
                 </Text>
               </View>
             ) : null}

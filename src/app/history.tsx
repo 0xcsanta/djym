@@ -10,6 +10,7 @@ import { SwipeToDelete } from '@/components/ui/swipe-to-delete';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
+import { useKnownWorkouts } from '@/hooks/use-known-workouts';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
 import { useAuth } from '@/lib/auth-context';
@@ -28,7 +29,10 @@ export default function HistoryScreen() {
   const back = useBack('/progress');
   const userId = useAuth().session?.user.id;
   const pending = useWorkout((s) => s.pending.filter((p) => p.userId === userId).length);
-  const [list, setList] = useState<LoggedWorkout[] | null>(null);
+  const [loaded, setList] = useState<LoggedWorkout[] | null>(null);
+  const cached = useKnownWorkouts(userId);
+  // celles gardées sur l'appareil en attendant le serveur, ou sans réseau
+  const list = loaded ?? cached;
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const limit = useRef(PAGE);
@@ -54,7 +58,7 @@ export default function HistoryScreen() {
 
   const remove = async (w: LoggedWorkout) => {
     if (!(await deleteWorkout(w.id))) return false;
-    setList((all) => (all ?? []).filter((x) => x.id !== w.id));
+    setList((list ?? []).filter((x) => x.id !== w.id));
     // records et « dernière fois » recalculés sans cette séance
     void useWorkout.getState().loadHistory(w.workout_exercises.map((e) => e.exercise_id));
     void load();
@@ -102,7 +106,7 @@ export default function HistoryScreen() {
           ))}
         </Rows>
       ))}
-      {list && list.length >= PAGE && list.length % PAGE === 0 ? (
+      {loaded && list && list.length >= PAGE && list.length % PAGE === 0 ? (
         <Button variant="secondary" label={t('home.loadMore')} loading={busy} onPress={more} />
       ) : null}
     </Page>

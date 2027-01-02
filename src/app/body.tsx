@@ -19,7 +19,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
 import { useUserAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth-context';
-import { addMeasurement, deleteMeasurement, fetchMeasurements, MEASURE_FIELDS, type Measurement, type MeasureField } from '@/lib/body';
+import { addMeasurement, deleteMeasurement, fetchLatestWeight, fetchMeasurements, MEASURE_FIELDS, type Measurement, type MeasureField } from '@/lib/body';
+import { useBodyCache } from '@/lib/body-cache';
 import { fromLength, fromUnit, lengthUnit, toLength, toUnit, type WeightUnit } from '@/lib/units';
 import { formatNumber, parseNumber } from '@/lib/workout-math';
 
@@ -54,7 +55,8 @@ export default function BodyScreen() {
   // mensurations = données de santé : il faut l'accord explicite pour en ajouter
   const consented = !!account?.healthConsentAt;
   const lang = i18n.language;
-  const [items, setItems] = useState<Measurement[] | null>(null);
+  // les dernières connues tout de suite, puis celles du serveur
+  const items = useBodyCache((s) => (userId && s.userId === userId ? s.items : null));
   const [failed, setFailed] = useState(false);
   const [field, setField] = useState<MeasureField>('weight_kg');
   const [addOpen, setAddOpen] = useState(false);
@@ -62,11 +64,13 @@ export default function BodyScreen() {
   const [menuFor, setMenuFor] = useState<Measurement | null>(null);
 
   useEffect(() => {
-    void fetchMeasurements().then((list) => {
-      if (list) setItems(list);
-      else setFailed(true);
-    });
-  }, []);
+    if (userId) void fetchMeasurements(userId).then((list) => setFailed(!list));
+  }, [userId]);
+  const keep = (list: Measurement[]) => {
+    if (!userId) return;
+    useBodyCache.getState().saveItems(userId, list);
+    void fetchLatestWeight(userId);
+  };
 
   const available = useMemo(() => MEASURE_FIELDS.filter((f) => (items ?? []).some((m) => m[f] !== null)), [items]);
   const current: MeasureField = available.includes(field) ? field : (available[0] ?? 'weight_kg');
@@ -87,7 +91,7 @@ export default function BodyScreen() {
   const remove = async (m: Measurement) => {
     setMenuFor(null);
     const ok = await deleteMeasurement(m.id);
-    if (ok) setItems((list) => (list ?? []).filter((x) => x.id !== m.id));
+    if (ok) keep((items ?? []).filter((x) => x.id !== m.id));
     return ok;
   };
 
@@ -103,10 +107,9 @@ export default function BodyScreen() {
         onBack={back}
         footer={consented ? <Button label={t('body.add')} onPress={() => setAddOpen(true)} /> : undefined}>
         {account?.loaded && !consented ? <HealthConsentCard userId={userId} /> : null}
+        {failed ? <Text tone="ink2">{t('body.loadError')}</Text> : null}
         {items === null ? (
-          failed ? (
-            <Text tone="ink2">{t('body.loadError')}</Text>
-          ) : (
+          failed ? null : (
             <ActivityIndicator color={theme.ink2} style={styles.loader} />
           )
         ) : !items.length ? (
@@ -167,7 +170,7 @@ export default function BodyScreen() {
           userId={userId}
           onClose={() => setAddOpen(false)}
           onAdded={(m) => {
-            setItems((list) => [m, ...(list ?? [])].sort((a, b) => b.measured_on.localeCompare(a.measured_on)));
+            keep([m, ...(items ?? [])].sort((a, b) => b.measured_on.localeCompare(a.measured_on)));
             setAddOpen(false);
           }}
         />

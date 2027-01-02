@@ -13,6 +13,7 @@ import { TextField } from '@/components/ui/text-field';
 import { PagePadding, Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
 import { useAccount, useUserAccount } from '@/lib/account';
+import { useBodyCache } from '@/lib/body-cache';
 import { useAuth } from '@/lib/auth-context';
 import { useFasting } from '@/lib/fasting';
 import { clearLocalData } from '@/lib/local-data';
@@ -54,6 +55,7 @@ export default function AccountScreen() {
     if (ok) {
       await disablePush().catch(() => undefined);
       useSupplements.getState().clear();
+      useBodyCache.getState().clear();
       useNutrition.getState().clear();
       useRecipes.getState().clear();
       useFasting.setState({ fast: null, eatUntil: null });

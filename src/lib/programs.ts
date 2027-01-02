@@ -6,6 +6,7 @@
 import { randomUUID } from 'expo-crypto';
 
 import type { LibraryExercise } from '@/lib/exercises';
+import { plannedMinutes } from '@/lib/rest';
 import type { Routine, RoutineSet } from '@/lib/routines';
 
 type L = { fr: string; en: string };
@@ -32,8 +33,6 @@ export type Program = {
   days: number;
   level: 'beginner' | 'intermediate';
   goal: 'muscle' | 'strength' | 'home' | 'glutes';
-  /** durée moyenne d'une séance, en minutes */
-  minutes: number;
   summary: L;
   howTo: L;
   routines: ProgramRoutine[];
@@ -141,7 +140,6 @@ export const PROGRAMS: Program[] = [
     days: 3,
     level: 'intermediate',
     goal: 'muscle',
-    minutes: 65,
     summary: {
       fr: 'Le grand classique pour prendre du muscle : poussée, tirage, puis jambes.',
       en: 'The classic muscle-building split: push, pull, then legs.',
@@ -159,7 +157,6 @@ export const PROGRAMS: Program[] = [
     days: 4,
     level: 'intermediate',
     goal: 'strength',
-    minutes: 60,
     summary: {
       fr: 'Chaque muscle deux fois par semaine : une séance lourde et une séance volume.',
       en: 'Every muscle twice a week: one heavy session and one volume session.',
@@ -177,7 +174,6 @@ export const PROGRAMS: Program[] = [
     days: 3,
     level: 'beginner',
     goal: 'muscle',
-    minutes: 50,
     summary: {
       fr: 'Tout le corps à chaque séance, trois fois par semaine. Idéal pour démarrer.',
       en: 'Whole body every session, three times a week. Ideal to get started.',
@@ -230,7 +226,6 @@ export const PROGRAMS: Program[] = [
     days: 3,
     level: 'beginner',
     goal: 'strength',
-    minutes: 45,
     summary: {
       fr: 'Trois mouvements de base par séance, 5 séries de 5. Simple et redoutable pour gagner en force.',
       en: 'Three big lifts per session, 5 sets of 5. Simple and very effective for strength.',
@@ -265,7 +260,6 @@ export const PROGRAMS: Program[] = [
     days: 5,
     level: 'intermediate',
     goal: 'muscle',
-    minutes: 65,
     summary: {
       fr: 'Push Pull Legs puis Haut / Bas : chaque muscle deux fois par semaine en 5 séances.',
       en: 'Push Pull Legs then Upper / Lower: every muscle twice a week in 5 sessions.',
@@ -289,7 +283,6 @@ export const PROGRAMS: Program[] = [
     days: 3,
     level: 'beginner',
     goal: 'glutes',
-    minutes: 55,
     summary: {
       fr: 'Deux séances bas du corps centrées sur les fessiers, une séance haut du corps.',
       en: 'Two glute-focused lower body days and one upper body day.',
@@ -339,7 +332,6 @@ export const PROGRAMS: Program[] = [
     days: 2,
     level: 'beginner',
     goal: 'home',
-    minutes: 40,
     summary: {
       fr: 'Deux haltères et le poids du corps suffisent. Pas besoin de banc.',
       en: 'A pair of dumbbells and your bodyweight are enough. No bench needed.',
@@ -380,7 +372,6 @@ export const PROGRAMS: Program[] = [
     days: 3,
     level: 'intermediate',
     goal: 'home',
-    minutes: 45,
     summary: {
       fr: 'Haut, bas, puis une séance courte pour les muscles souvent oubliés. Les élastiques remplacent les poulies.',
       en: 'Upper, lower, then a short day for the muscles people forget. Bands replace the cables.',
@@ -431,7 +422,6 @@ export const PROGRAMS: Program[] = [
     days: 2,
     level: 'beginner',
     goal: 'home',
-    minutes: 35,
     summary: {
       fr: 'Tout le corps avec un ou deux élastiques. Idéal en appartement ou en voyage.',
       en: 'Whole body with one or two bands. Ideal in a flat or when travelling.',
@@ -473,7 +463,6 @@ export const PROGRAMS: Program[] = [
     days: 4,
     level: 'intermediate',
     goal: 'home',
-    minutes: 45,
     summary: {
       fr: 'Quatre séances aux haltères, chaque muscle deux fois par semaine. Après quelques mois de pratique.',
       en: 'Four dumbbell sessions, every muscle twice a week. For after a few months of training.',
@@ -532,7 +521,6 @@ export const PROGRAMS: Program[] = [
     days: 3,
     level: 'beginner',
     goal: 'home',
-    minutes: 20,
     summary: {
       fr: 'Un circuit complet avec une paire d’haltères : les exercices s’enchaînent, tu souffles à la fin du tour.',
       en: 'A full-body circuit with a pair of dumbbells: exercises run back to back, you rest at the end of the round.',
@@ -573,6 +561,12 @@ export function programById(id: string | undefined): Program | undefined {
 }
 
 export const pick = (l: L, lang: string) => (lang.startsWith('fr') ? l.fr : l.en);
+
+/** Durée moyenne d'une séance du programme, en minutes. */
+export function programMinutes(p: Program): number {
+  const all = p.routines.map((r) => plannedMinutes(r.items.map((it) => ({ restSeconds: it.rest, sets: Array.from({ length: it.sets }, () => ({})) }))));
+  return Math.round(all.reduce((a, n) => a + n, 0) / all.length / 5) * 5;
+}
 
 /** « 8–10 » ou « 5 ». */
 export function repRange(item: Item): string | null {

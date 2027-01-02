@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth-context';
 import { authErrorKey, OTP_LENGTH, RESEND_COOLDOWN_SECONDS } from '@/lib/auth-errors';
+import { captchaToken } from '@/lib/captcha';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -68,10 +69,11 @@ export default function VerifyScreen() {
   const resend = async () => {
     setError(null);
     setInfo(null);
+    const options = { captchaToken: await captchaToken() };
     const { error: err } =
       mode === 'recovery'
-        ? await supabase.auth.resetPasswordForEmail(email)
-        : await supabase.auth.resend({ type: 'signup', email });
+        ? await supabase.auth.resetPasswordForEmail(email, options)
+        : await supabase.auth.resend({ type: 'signup', email, options });
     if (err) return setError(t(authErrorKey(err)));
     setInfo(t('auth.codeSent'));
     setCooldown(RESEND_COOLDOWN_SECONDS);

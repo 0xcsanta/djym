@@ -58,7 +58,7 @@ export function WorkoutsTab({ report, trend, list, details, before, goal, now, o
 
   const change = pct(stats[metric], report.before[metric]);
   const lifted = metric === 'volume' ? t('report.lifted') : '';
-  const compared = change === t('report.same') ? change : change ? `${change} ${t(`report.${kind}.${report.current ? 'vsSoFar' : 'vs'}`)}` : '';
+  const compared = change === t('report.same') ? (lifted ? change.charAt(0).toLowerCase() + change.slice(1) : change) : change ? `${change} ${t(`report.${kind}.${report.current ? 'vsSoFar' : 'vs'}`)}` : '';
   const goalText =
     kind === 'week'
       ? t(stats.workouts >= goal ? 'report.goalDone' : 'report.goalNot', { done: stats.workouts, goal })

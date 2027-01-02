@@ -12,6 +12,7 @@ import type { LibraryExercise, Tracking } from '@/lib/exercises';
 import { useCycle } from '@/lib/cycle';
 import { weightStep } from '@/lib/progression';
 import { restAfter, withRest } from '@/lib/rest';
+import { doubtOf, type Doubt } from '@/lib/set-doubt';
 import { routineSetValues, type Routine } from '@/lib/routines';
 import { supabase } from '@/lib/supabase';
 import { chainsToNext, linkWithNext, normalizeSupersets, unlinkSuperset } from '@/lib/superset';
@@ -179,7 +180,11 @@ type WorkoutState = {
 /** Valeurs de la série au même rang lors de la dernière séance, prêtes à afficher. */
 export function previousValues(history: ExerciseHistory | undefined, index: number, tracking: Tracking): Values {
   const h = history?.lastSets[index];
-  if (!h) return {};
+  return h ? valuesOf(h, tracking) : {};
+}
+
+/** Série enregistrée -> ce qu'on montre dans les champs. */
+export function valuesOf(h: Omit<HistorySet, 'set_type'>, tracking: Tracking): Values {
   const v: Values = {};
   const str = (n: number | null) => (n === null || n === undefined ? undefined : String(Number(n)));
   if (tracking === 'weight_reps') {
@@ -297,6 +302,36 @@ function round(n: number, decimals: number) {
  */
 const LIMITS = { weightKg: 9999.99, reps: 1000, seconds: 86400, meters: 9999999.9, sets: 60, exercises: 60 };
 
+/** Ce qui est tapé dans les champs -> colonnes de la base. */
+export function columnsOf(values: Values, tracking: Tracking): Omit<HistorySet, 'set_type'> {
+  const n = (f: Field) => parseNumber(values[f]);
+  const km = n('km');
+  const minutes = n('minutes');
+  return {
+    weight_kg: tracking === 'weight_reps' ? Math.min(LIMITS.weightKg, round(n('weight') ?? 0, 2)) : null,
+    reps: tracking === 'weight_reps' || tracking === 'reps' ? Math.min(LIMITS.reps, Math.max(1, Math.round(n('reps') ?? 0))) : null,
+    duration_seconds:
+      tracking === 'duration'
+        ? Math.min(LIMITS.seconds, Math.round(n('seconds') ?? 0))
+        : tracking === 'distance_duration' && minutes !== null
+          ? Math.min(LIMITS.seconds, Math.round(minutes * 60))
+          : null,
+    distance_m: tracking === 'distance_duration' && km !== null ? Math.min(LIMITS.meters, round(km * 1000, 1)) : null,
+  };
+}
+
+/** Chiffre surprenant dans une série, comparé à l'historique et aux séries déjà faites (hors celle-ci). */
+export function setDoubt(ex: WorkoutExercise, setId: string, values: Values, history: ExerciseHistory | undefined): Doubt | null {
+  const top = (list: (number | null)[]) => Math.max(0, ...list.map((x) => x ?? 0));
+  const done = ex.sets.filter((s) => s.done && s.id !== setId);
+  return doubtOf(values, ex.tracking, {
+    bestWeight: history?.bestWeight ?? null,
+    bestReps: history ? top(history.lastSets.map((s) => s.reps)) : null,
+    doneWeight: top(done.map((s) => parseNumber(s.values.weight))),
+    doneReps: top(done.map((s) => parseNumber(s.values.reps))),
+  });
+}
+
 function toPayload(w: ActiveWorkout, name: string, now: string) {
   // l'heure du téléphone a pu changer pendant la séance : la fin ne peut pas être avant le début
   const endedAt = Date.parse(now) < Date.parse(w.startedAt) ? w.startedAt : now;
@@ -311,28 +346,7 @@ function toPayload(w: ActiveWorkout, name: string, now: string) {
       sets: ex.sets
         .filter((s) => s.done && isComplete(s.values, ex.tracking))
         .slice(0, LIMITS.sets)
-        .map((s) => {
-          const n = (f: Field) => parseNumber(s.values[f]);
-          const km = n('km');
-          const minutes = n('minutes');
-          return {
-            id: s.id,
-            set_type: s.type,
-            weight_kg: ex.tracking === 'weight_reps' ? Math.min(LIMITS.weightKg, round(n('weight') ?? 0, 2)) : null,
-            reps:
-              ex.tracking === 'weight_reps' || ex.tracking === 'reps'
-                ? Math.min(LIMITS.reps, Math.max(1, Math.round(n('reps') ?? 0)))
-                : null,
-            duration_seconds:
-              ex.tracking === 'duration'
-                ? Math.min(LIMITS.seconds, Math.round(n('seconds') ?? 0))
-                : ex.tracking === 'distance_duration' && minutes !== null
-                  ? Math.min(LIMITS.seconds, Math.round(minutes * 60))
-                  : null,
-            distance_m: ex.tracking === 'distance_duration' && km !== null ? Math.min(LIMITS.meters, round(km * 1000, 1)) : null,
-            completed_at: s.completedAt ?? endedAt,
-          };
-        }),
+        .map((s) => ({ id: s.id, set_type: s.type, ...columnsOf(s.values, ex.tracking), completed_at: s.completedAt ?? endedAt })),
     }))
     .filter((ex) => ex.sets.length > 0)
     .slice(0, LIMITS.exercises);
@@ -613,8 +627,9 @@ export const useWorkout = create<WorkoutState>()(
                 if (i !== at && !follows(s, i)) return s;
                 const values = { ...s.values, [field]: next };
                 if (i !== at) return { ...s, values };
-                // série déjà faite qu'on corrige : plus validée tant qu'il manque un chiffre, de nouveau dès qu'il est là
-                return { ...s, values, done: !!s.completedAt && isComplete(values, ex.tracking) };
+                // série déjà faite qu'on corrige : plus validée tant qu'il manque un chiffre ou qu'il est à confirmer
+                const ok = isComplete(values, ex.tracking) && !setDoubt(ex, s.id, values, get().history[ex.exerciseId]);
+                return { ...s, values, done: !!s.completedAt && ok };
               }),
             };
           }),

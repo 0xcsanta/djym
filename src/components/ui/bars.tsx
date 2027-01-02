@@ -33,7 +33,7 @@ export function Bars({ values, labels, from, to, selected, onSelect, label }: Pr
             onPress={() => onSelect?.(i)}
             accessibilityRole={onSelect ? 'button' : undefined}
             accessibilityLabel={labels[i]}
-            aria-selected={i === selected}
+            aria-pressed={onSelect ? i === selected : undefined}
             style={styles.slot}>
             {/* une semaine vide garde un trait : on voit qu'elle existe */}
             <Grow

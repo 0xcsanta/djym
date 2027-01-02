@@ -24,6 +24,7 @@ export function Avatar({ url, name, size = 44 }: Props) {
       ]}>
       {url ? (
         <Image
+          accessibilityLabel=""
           source={{ uri: url }}
           style={{ width: size, height: size, borderRadius: size / 2 }}
           contentFit="cover"

@@ -6,8 +6,16 @@ var base = new URL('.', document.currentScript.src).pathname;
 
 // Anti-clickjacking : djym ne s'affiche jamais à l'intérieur d'un autre site (iframe).
 // GitHub Pages ne permet pas d'envoyer l'en-tête qui fait ça, d'où cette version en JavaScript.
+// L'autre site peut bloquer le changement de page : djym reste alors caché, et rien d'autre ne se charge.
 if (window.top !== window.self) {
-  window.top.location.replace(window.location.href);
+  document.documentElement.style.setProperty('display', 'none', 'important');
+  try {
+    window.top.location.replace(window.location.href);
+  } catch (e) {
+    // interdit par l'iframe (sandbox)
+  }
+  window.stop();
+  throw new Error('djym ne s’affiche pas dans un autre site');
 }
 
 // Thème choisi dans Réglages (src/lib/prefs.ts) : fond de la bonne couleur avant même le démarrage de l'app.

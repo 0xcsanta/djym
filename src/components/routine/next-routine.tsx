@@ -11,12 +11,9 @@ import { useRecentLoads } from '@/hooks/use-recent-loads';
 import { useTheme } from '@/hooks/use-theme';
 import { useExerciseLibrary } from '@/lib/exercises';
 import { recovery } from '@/lib/muscle-load';
-import { restAfter } from '@/lib/rest';
+import { plannedMinutes } from '@/lib/rest';
 import type { Routine } from '@/lib/routines';
 import { zonesOfExercises } from '@/lib/zones';
-
-/** secondes d'une série, en plus du repos */
-const SET_SECONDS = 40;
 
 type Props = { routine: Routine; userId: string | undefined; now: number; onOpen: () => void; onStart: () => void };
 
@@ -39,8 +36,7 @@ export function NextRoutine({ routine, userId, now, onOpen, onStart }: Props) {
     () => recovery(loads, library).filter((r) => r.readyAt > now && zones.includes(r.zone)),
     [zones, loads, library, now],
   );
-  const seconds = routine.exercises.reduce((a, ex) => a + ex.sets.reduce((n, s) => n + restAfter(ex, s) + SET_SECONDS, 0), 0);
-  const minutes = Math.max(5, Math.round(seconds / 300) * 5);
+  const minutes = plannedMinutes(routine.exercises);
 
   return (
     <View style={[styles.card, { backgroundColor: theme.surface }]}>

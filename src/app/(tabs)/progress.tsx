@@ -61,9 +61,9 @@ export default function ProgressScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void fetchLatestWeight().then(setWeight);
+      void fetchLatestWeight(userId).then(setWeight);
       void fetchProfileStats().then((s) => s && setTotals(s));
-    }, []),
+    }, [userId]),
   );
   useEffect(() => {
     if (!period?.length) return;

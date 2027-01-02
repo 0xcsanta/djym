@@ -23,6 +23,8 @@ export function authErrorKey(error: AuthError | Error | null | undefined): strin
       return 'auth.errors.emailInvalid';
     case 'email_address_not_authorized':
       return 'auth.errors.emailNotAuthorized';
+    case 'captcha_failed':
+      return 'auth.errors.captcha';
     case 'same_password':
       return 'auth.errors.samePassword';
     default:

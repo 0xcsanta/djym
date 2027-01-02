@@ -53,6 +53,7 @@ export function ExerciseAnimation({ urls, label, animate = true, style }: Props)
       {urls.map((uri, i) => (
         <Image
           key={uri}
+          accessibilityLabel=""
           source={{ uri }}
           contentFit="contain"
           cachePolicy="memory-disk"

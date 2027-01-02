@@ -32,8 +32,8 @@ export default function FastingScreen() {
   const [ok, setOk] = useState(false);
 
   useEffect(() => {
-    void fetchLatestWeight().then(setWeight);
-  }, []);
+    void fetchLatestWeight(userId).then(setWeight);
+  }, [userId]);
 
   const clock = (ms: number) => new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
 

@@ -8,11 +8,11 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchLabelRemaining, plausible, readLabelPhoto, type Per100 } from '@/lib/nutrition';
-import { parseNum } from '@/lib/parse-num';
+import { parseNum, showNum } from '@/lib/parse-num';
 
 type Values = Per100 & { name: string; grams: number };
 const KEYS = ['kcal', 'protein', 'carbs', 'fat'] as const;
-const str = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(Math.round(n * 10) / 10));
+const str = (n: number | null | undefined) => (n === null || n === undefined ? '' : showNum(n));
 
 /**
  * Tableau nutritionnel d'un emballage, pour 100 g : recopié à la main, ou rempli par une photo

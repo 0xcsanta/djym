@@ -138,7 +138,7 @@ export function Barbell({ plates, ghosts = [], unit, scale = 1, label }: Props) 
       accessibilityLabel={label}
       importantForAccessibility={label ? 'auto' : 'no-hide-descendants'}>
       <Animated.View style={[{ width: WIDTH * k, height: HEIGHT * k }, bounce]}>
-        <Image source={BAR} style={StyleSheet.absoluteFill} contentFit="fill" />
+        <Image accessibilityLabel="" source={BAR} style={StyleSheet.absoluteFill} contentFit="fill" />
         {/* du plus loin au plus près : bout gauche vers le milieu, puis milieu vers le bout droit */}
         {outward.map((s) => (
           <Plate key={`l${s.key}`} slot={s} side={-1} k={k} delay={shown.first ? (count - 1 - outward.indexOf(s)) * STAGGER : 0} />
@@ -184,14 +184,14 @@ function Plate({ slot, side, k, delay }: { slot: Slot; side: -1 | 1; k: number; 
   return (
     <>
       <Animated.View style={[styles.layer, size, move]}>
-        <Image source={look.off} style={StyleSheet.absoluteFill} contentFit="fill" />
+        <Image accessibilityLabel="" source={look.off} style={StyleSheet.absoluteFill} contentFit="fill" />
         <Animated.View style={[StyleSheet.absoluteFill, color]}>
-          <Image source={look.on} style={StyleSheet.absoluteFill} contentFit="fill" />
+          <Image accessibilityLabel="" source={look.on} style={StyleSheet.absoluteFill} contentFit="fill" />
         </Animated.View>
       </Animated.View>
       <Animated.View style={[styles.layer, styles.clip, { width: WIDTH * k, height: HEIGHT * k }, clip]}>
         <Animated.View style={[{ width: WIDTH * k, height: HEIGHT * k }, back]}>
-          <Image source={BAR} style={StyleSheet.absoluteFill} contentFit="fill" />
+          <Image accessibilityLabel="" source={BAR} style={StyleSheet.absoluteFill} contentFit="fill" />
         </Animated.View>
       </Animated.View>
     </>

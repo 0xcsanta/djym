@@ -13,6 +13,7 @@ import { localDay } from '@/lib/day';
 import { ensureExercises, exerciseName, useExerciseLibrary } from '@/lib/exercises';
 import { fetchAllWorkouts } from '@/lib/feed';
 import { fetchMeasurements } from '@/lib/body';
+import { toCsv, type Cell } from '@/lib/csv';
 import { usePrefs } from '@/lib/prefs';
 import { fetchRoutines } from '@/lib/routines';
 import { supabase } from '@/lib/supabase';
@@ -203,15 +204,6 @@ export async function deleteAccount(): Promise<boolean> {
 // Export CSV (droit à la portabilité)
 // ---------------------------------------------------------------------------
 
-function csv(rows: (string | number | null | undefined)[][]): string {
-  const cell = (v: string | number | null | undefined) => {
-    if (v === null || v === undefined) return '';
-    const s = String(v);
-    return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return rows.map((r) => r.map(cell).join(',')).join('\n');
-}
-
 async function deliver(filename: string, content: string) {
   if (Platform.OS === 'web') {
     // BOM : Excel lit correctement les accents
@@ -262,7 +254,7 @@ type RecipeRow = {
   cooked_grams: number | null;
   items: { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number }[];
 };
-type Cells = (string | number | null)[][];
+type Cells = Cell[][];
 
 /**
  * Exporte toutes les données en CSV. Tout est lu avant de donner le premier fichier : si une lecture échoue,
@@ -381,7 +373,7 @@ export async function exportData(): Promise<boolean> {
     const { height_cm, ...rest } = profile.data as unknown as Record<string, string | number | boolean | null>;
     const p = { ...rest, [`height_${size}`]: length(height_cm as number | null) };
     const keys = Object.keys(p);
-    files.push({ name: 'profile', rows: [keys, keys.map((k) => (p[k] === null ? null : String(p[k])))] });
+    files.push({ name: 'profile', rows: [keys, keys.map((k) => (typeof p[k] === 'boolean' ? String(p[k]) : (p[k] as string | number | null)))] });
   }
 
   // compléments, avec l'historique des cases cochées
@@ -421,6 +413,6 @@ export async function exportData(): Promise<boolean> {
     });
 
   const day = localDay();
-  for (const f of files) await deliver(`djym-${f.name}-${day}.csv`, csv(f.rows));
+  for (const f of files) await deliver(`djym-${f.name}-${day}.csv`, toCsv(f.rows, lang));
   return true;
 }

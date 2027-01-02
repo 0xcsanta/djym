@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { authErrorKey, isValidEmail } from '@/lib/auth-errors';
+import { captchaToken } from '@/lib/captcha';
 import { supabase } from '@/lib/supabase';
 
 export default function ForgotPasswordScreen() {
@@ -21,7 +22,7 @@ export default function ForgotPasswordScreen() {
     setError(null);
     if (!isValidEmail(email)) return setError(t('auth.errors.emailInvalid'));
     setLoading(true);
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim());
+    const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), { captchaToken: await captchaToken() });
     setLoading(false);
     if (err) return setError(t(authErrorKey(err)));
     router.push({ pathname: '/verify', params: { email: email.trim(), mode: 'recovery' } });

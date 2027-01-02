@@ -12,7 +12,7 @@ import { useBack } from '@/hooks/use-back';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 import { exerciseName, useExerciseLibrary } from '@/lib/exercises';
-import { hasProgram, pick, programById, programToRoutines, repRange } from '@/lib/programs';
+import { hasProgram, pick, programById, programMinutes, programToRoutines, repRange } from '@/lib/programs';
 import { MAX_ROUTINES, useRoutines, useUserRoutines } from '@/lib/routines';
 import { supersetInfo } from '@/lib/superset';
 
@@ -91,7 +91,7 @@ export default function ProgramScreen() {
         {[
           t('programs.days', { count: program.days }),
           t(`programs.level.${program.level}`).toLowerCase(),
-          t('programs.minutes', { count: program.minutes }),
+          t('programs.minutes', { count: programMinutes(program) }),
         ].join(', ')}
       </Text>
       <Text>{pick(program.summary, lang)}</Text>

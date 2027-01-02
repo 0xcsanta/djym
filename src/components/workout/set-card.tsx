@@ -8,12 +8,14 @@ import { NumberInput } from '@/components/ui/number-input';
 import { Text } from '@/components/ui/text';
 import { Barbell } from '@/components/workout/barbell';
 import { Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { useDoubtText } from '@/hooks/use-doubt-text';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
 import { primeBeep } from '@/lib/beep';
+import { askedNow, justAsked } from '@/lib/set-doubt';
 import { toUnit } from '@/lib/units';
 import { formatNumber, parseNumber, platesPerSide } from '@/lib/workout-math';
-import { FIELDS, isComplete, useBar, useWorkout, type Field, type Values, type WorkoutExercise, type WorkoutSet } from '@/lib/workout-store';
+import { FIELDS, isComplete, setDoubt, useBar, useWorkout, type Field, type Values, type WorkoutExercise, type WorkoutSet } from '@/lib/workout-store';
 
 type Props = {
   exercise: WorkoutExercise;
@@ -37,6 +39,10 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
   const { unit, number } = useWeight();
   const { setValue, toggleDone } = useWorkout.getState();
   const [missing, setMissing] = useState(false);
+  // chiffre surprenant déjà signalé : un deuxième appui le confirme
+  const [asked, setAsked] = useState<{ values: string; at: number } | null>(null);
+  const history = useWorkout((s) => s.history[exercise.exerciseId]);
+  const doubtText = useDoubtText();
   const [focused, setFocused] = useState<Field | null>(null);
   const fields = FIELDS[exercise.tracking];
   const kg = parseNumber(set.values.weight) ?? parseNumber(previous.weight);
@@ -54,8 +60,17 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
       ? t('workout.bar.under')
       : undefined;
 
+  const typed = JSON.stringify(set.values);
+  const doubt = asked?.values === typed ? setDoubt(exercise, set.id, set.values, history) : null;
+  const question = doubt ? doubtText(doubt) : null;
+
   const validate = () => {
     primeBeep(); // le son de fin de repos doit être autorisé par un geste (iOS)
+    const found = setDoubt(exercise, set.id, set.values, history);
+    if (found && (found.max !== null || asked?.values !== typed || justAsked(asked.at))) {
+      if (asked?.values !== typed) setAsked({ values: typed, at: askedNow() });
+      return;
+    }
     if (set.done ? isComplete(set.values, exercise.tracking) : toggleDone(exercise.id, set.id)) {
       setMissing(false);
       if (set.done) onClose();
@@ -128,7 +143,12 @@ export function SetCard({ exercise, set, title, previous, onOptions, onValidated
         })}
       </View>
 
-      <Button label={t(set.done ? 'workout.setKeep' : 'workout.validate')} onPress={validate} />
+      {question ? (
+        <Text style={styles.question} accessibilityLiveRegion="polite">
+          {question.message}
+        </Text>
+      ) : null}
+      <Button label={question?.confirm ?? t(set.done ? 'workout.setKeep' : 'workout.validate')} onPress={validate} />
       {set.done ? (
         <Button
           variant="ghost"
@@ -150,6 +170,7 @@ const styles = StyleSheet.create({
   load: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10, rowGap: 6, paddingHorizontal: Spacing.three },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingLeft: 12, paddingRight: 9, borderRadius: Radius.pill },
   chipText: { fontFamily: Fonts.semibold },
+  question: { textAlign: 'center' },
   fields: { flexDirection: 'row', gap: 10 },
   field: { flex: 1, minWidth: 0, borderRadius: Radius.md + 2, borderWidth: 2, alignItems: 'center', paddingBottom: 8 },
   // le champ occupe toute la case : on peut toucher n'importe où

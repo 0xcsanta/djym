@@ -1,7 +1,9 @@
 /**
  * Politique de confidentialité de djym (texte original, FR et EN).
  */
-export const PRIVACY_UPDATED = '2026-12-28';
+import { captchaOn } from '@/lib/captcha';
+
+export const PRIVACY_UPDATED = captchaOn ? '2027-01-02' : '2026-12-28';
 
 export type LegalSection = { title: string; body: string[] };
 export type LegalDoc = { title: string; intro: string; sections: LegalSection[] };
@@ -81,6 +83,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
           '• Google : seulement si tu choisis « Continuer avec Google ».',
           '• OpenRouter : analyse des photos de repas et de tableaux nutritionnels, seulement si tu utilises cette fonction (hors Union européenne, voir plus haut).',
           '• Open Food Facts : quand tu cherches un produit par code-barres, ton téléphone envoie seulement ce numéro à leur base publique (association française). Aucune donnée de compte. L’image de la caméra est lue sur ton téléphone, elle n’est ni envoyée ni enregistrée.',
+          ...(captchaOn ? ['• Cloudflare Turnstile : à l’inscription et à la connexion, vérifie que tu n’es pas un robot. Cloudflare reçoit ton adresse IP et des informations techniques sur ton navigateur, jamais ton mot de passe ni ton email (États-Unis).'] : []),
           '• Have I Been Pwned : quand tu choisis un mot de passe, l’app vérifie qu’il n’a pas déjà fuité. Ton téléphone n’envoie que les 5 premiers caractères d’une empreinte calculée sur place, jamais le mot de passe ni ton email.',
           '• Apple, Google ou Mozilla (selon ton téléphone ou ton navigateur) : acheminement des notifications si tu les actives. La notification leur arrive vide, sans aucune information sur toi ni sur tes compléments ; le texte est écrit par l’app sur ton téléphone.',
           '• Simple Analytics : statistiques de visite du site djym.app (pages vues, pays, type d’appareil), sans cookie et sans aucune donnée personnelle (Union européenne). Tes séances et ton compte ne lui sont jamais envoyés.',
@@ -191,6 +194,7 @@ export const PRIVACY: Record<'fr' | 'en', LegalDoc> = {
           '• Google: only if you choose “Continue with Google”.',
           '• OpenRouter: analysis of meal and nutrition table photos, only if you use that feature (outside the European Union, see above).',
           '• Open Food Facts: when you look up a product by barcode, your phone only sends that number to their public database (a French non-profit). No account data. The camera picture is read on your phone, it is never sent or saved.',
+          ...(captchaOn ? ['• Cloudflare Turnstile: when you sign up or sign in, checks that you are not a robot. Cloudflare receives your IP address and technical information about your browser, never your password or your email (United States).'] : []),
           '• Have I Been Pwned: when you choose a password, the app checks that it has not already leaked. Your phone only sends the first 5 characters of a fingerprint computed on the device, never the password or your email.',
           '• Apple, Google or Mozilla (depending on your phone or browser): delivering notifications if you turn them on. The notification reaches them empty, with no information about you or your supplements; the text is written by the app on your phone.',
           '• Simple Analytics: visit statistics for the djym.app website (page views, country, device type), with no cookies and no personal data (European Union). Your workouts and account are never sent to it.',

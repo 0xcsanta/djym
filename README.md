@@ -3,7 +3,7 @@
 **FR** — Application open source de suivi de musculation : séances, routines, graphiques de progression, records personnels et rapports hebdo/mensuels. Tout est gratuit.
 **EN** — Open source workout tracker: log sets, routines, progress charts, personal records and weekly/monthly reports. Everything is free.
 
-> 🚧 En construction / Work in progress.
+> 🌱 Still evolving.
 
 ## Stack
 - [Expo](https://expo.dev) (React Native + TypeScript), [Expo Router](https://docs.expo.dev/router/introduction/)

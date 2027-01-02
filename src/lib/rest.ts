@@ -7,6 +7,15 @@ type Exercise<S extends RestSet> = { restSeconds: number; sets: S[] };
 
 export const restAfter = (ex: { restSeconds: number }, set: RestSet) => set.rest ?? ex.restSeconds;
 
+/** secondes d'une série, en plus du repos */
+const SET_SECONDS = 40;
+
+/** Durée à prévoir pour une séance, arrondie à 5 min. Même calcul partout : accueil et programmes tout faits. */
+export function plannedMinutes(exercises: Exercise<RestSet>[]): number {
+  const seconds = exercises.reduce((a, ex) => a + ex.sets.reduce((n, s) => n + restAfter(ex, s) + SET_SECONDS, 0), 0);
+  return Math.max(5, Math.round(seconds / 300) * 5);
+}
+
 /** Les séries n'ont pas toutes le même repos. */
 export const mixedRest = <S extends RestSet>(ex: Exercise<S>) => new Set(ex.sets.map((s) => restAfter(ex, s))).size > 1;
 

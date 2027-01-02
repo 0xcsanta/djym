@@ -11,7 +11,21 @@ if (!supabaseUrl || !supabaseKey) {
   );
 }
 
+/**
+ * Téléphone hors ligne : on s'arrête tout de suite. Sinon supabase-js réessaie 3 fois (7 secondes d'attente)
+ * avant de dire qu'il n'y a pas de réseau. Une erreur nommée « AbortError » n'est jamais réessayée.
+ */
+const fetchOnce: typeof fetch = async (input, init) => {
+  try {
+    return await fetch(input, init);
+  } catch (e) {
+    if (Platform.OS === 'web' && navigator.onLine === false) throw Object.assign(new Error('offline'), { name: 'AbortError' });
+    throw e;
+  }
+};
+
 export const supabase = createClient(supabaseUrl, supabaseKey, {
+  global: { fetch: fetchOnce },
   auth: {
     // AsyncStorage garde la session : localStorage sur le web, stockage natif sur iPhone/Android.
     storage: AsyncStorage,

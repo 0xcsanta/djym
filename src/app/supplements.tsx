@@ -93,8 +93,8 @@ export default function SupplementsScreen() {
   );
 
   useEffect(() => {
-    if (consented) void fetchLatestWeight().then(setWeight);
-  }, [consented]);
+    if (consented) void fetchLatestWeight(userId).then(setWeight);
+  }, [consented, userId]);
 
   useEffect(() => {
     void currentSubscription().then((s) => setPushOn(!!s));

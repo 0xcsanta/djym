@@ -5,7 +5,7 @@ import { GymArt, type GymArtName } from '@/components/ui/gym-art';
 import { Row, Rows } from '@/components/ui/list';
 import { Page } from '@/components/ui/page';
 import { useBack } from '@/hooks/use-back';
-import { pick, PROGRAMS } from '@/lib/programs';
+import { pick, programMinutes, PROGRAMS } from '@/lib/programs';
 
 /** dessin de chaque programme ; sans dessin : le livre */
 const ART: Record<string, GymArtName> = {
@@ -36,7 +36,7 @@ export default function ProgramsScreen() {
               key={p.id}
               leading={<GymArt name={ART[p.id] ?? 'programs'} size={36} />}
               label={pick(p.name, i18n.language)}
-              hint={[t('programs.days', { count: p.days }), t(`programs.level.${p.level}`).toLowerCase(), t('programs.minutes', { count: p.minutes })].join(', ')}
+              hint={[t('programs.days', { count: p.days }), t(`programs.level.${p.level}`).toLowerCase(), t('programs.minutes', { count: programMinutes(p) })].join(', ')}
               onPress={() => router.push({ pathname: '/program/[id]', params: { id: p.id } })}
             />
           ))}

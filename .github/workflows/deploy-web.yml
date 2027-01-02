@@ -1,5 +1,5 @@
 # Met en ligne la vitrine (djym.app) et la PWA (djym.app/app) sur GitHub Pages à chaque push sur main.
-# Seules les deux variables publiques EXPO_PUBLIC_* sont utilisées : elles finissent de toute façon
+# Seules des variables publiques EXPO_PUBLIC_* sont utilisées : elles finissent de toute façon
 # dans le code envoyé au navigateur. Aucune clé secrète ici.
 name: Deploy web
 
@@ -32,6 +32,8 @@ jobs:
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          # anti-robots (Cloudflare Turnstile), éteint si la variable est vide
+          EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.EXPO_PUBLIC_TURNSTILE_SITE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

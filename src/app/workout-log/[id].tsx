@@ -4,14 +4,19 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { MorphoMark, useMorphoMarks } from '@/components/morphology/recommended';
+import { Button } from '@/components/ui/button';
 import { IconButton, Page } from '@/components/ui/page';
 import { Sheet, SheetAction } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
+import { EditSets } from '@/components/workout/edit-sets';
 import { SupersetFrame } from '@/components/workout/superset-frame';
 import { PagePadding, Spacing } from '@/constants/theme';
 import { useBack } from '@/hooks/use-back';
+import { useDoubtText } from '@/hooks/use-doubt-text';
+import { useKnownWorkouts } from '@/hooks/use-known-workouts';
 import { useTheme } from '@/hooks/use-theme';
 import { useWeight } from '@/hooks/use-weight';
+import { useAuth } from '@/lib/auth-context';
 import { exerciseName, useExerciseLibrary, type Tracking } from '@/lib/exercises';
 import {
   deleteWorkout,
@@ -23,7 +28,9 @@ import {
   type LoggedSet,
   type LoggedWorkout,
 } from '@/lib/feed';
+import { askedNow, justAsked } from '@/lib/set-doubt';
 import { supersetInfo } from '@/lib/superset';
+import { draftOf, problemOf, saveEdit, type DraftExercise, type EditProblem } from '@/lib/workout-edit';
 import { formatNumber } from '@/lib/workout-math';
 import { useWorkout } from '@/lib/workout-store';
 
@@ -34,7 +41,15 @@ export default function WorkoutLogScreen() {
   const weight = useWeight();
   const router = useRouter();
   const library = useExerciseLibrary((s) => s.exercises);
-  const [workout, setWorkout] = useState<LoggedWorkout | null | 'missing'>(null);
+  const [loaded, setWorkout] = useState<LoggedWorkout | null | 'missing'>(null);
+  // sans réseau ou en attendant : la copie gardée sur l'appareil
+  const userId = useAuth().session?.user.id;
+  const known = useKnownWorkouts(userId)?.find((w) => w.id === id) ?? null;
+  const workout = loaded ?? known;
+  const [draft, setDraft] = useState<DraftExercise[] | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<{ found: EditProblem; draft: DraftExercise[]; at: number } | null>(null);
+  const doubtText = useDoubtText();
   const [failed, setFailed] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -71,6 +86,43 @@ export default function WorkoutLogScreen() {
     leave();
   };
 
+  const trackingOf = (exerciseId: string): Tracking => library.find((e) => e.id === exerciseId)?.tracking ?? 'weight_reps';
+  // il faut la séance du serveur (avec l'identifiant des séries) et tous ses exercices connus
+  const editable =
+    !!loaded && loaded !== 'missing' && loaded.workout_exercises.every((ex) => library.some((e) => e.id === ex.exercise_id))
+      ? draftOf(loaded, trackingOf)
+      : null;
+  const stopEdit = () => {
+    setDraft(null);
+    setProblem(null);
+    setError(null);
+  };
+  const save = async () => {
+    if (!draft || !editable || !loaded || loaded === 'missing') return;
+    setError(null);
+    const found = problemOf(editable, draft);
+    // chiffre surprenant : un deuxième appui, sans rien changer, le confirme
+    const confirmed = typeof found === 'object' && found?.max === null && problem?.draft === draft && !justAsked(problem.at);
+    if (found && !confirmed) {
+      if (problem?.draft !== draft) setProblem({ found, draft, at: askedNow() });
+      return;
+    }
+    setSaving(true);
+    const ok = await saveEdit(editable, draft);
+    const fresh = ok ? await fetchWorkout(loaded.id) : null;
+    setSaving(false);
+    if (!ok) {
+      setError(t('log.saveError'));
+      return;
+    }
+    // records et « dernière fois » recalculés avec les nouveaux chiffres
+    void useWorkout.getState().loadHistory(loaded.workout_exercises.map((e) => e.exercise_id));
+    if (fresh) {
+      setWorkout(fresh);
+      stopEdit();
+    } else leave();
+  };
+
   const byId = new Map(library.map((e) => [e.id, e]));
   const fmt = (v: number, d = 2) => formatNumber(Math.round(v * 10 ** d) / 10 ** d, lang);
   const setText = (s: LoggedSet, tracking: Tracking) => {
@@ -94,7 +146,7 @@ export default function WorkoutLogScreen() {
   if (workout === null || workout === 'missing')
     return (
       <Page onBack={leave}>
-        {failed || workout ? (
+        {(failed && !known) || workout ? (
           <Text tone="ink2">{t(workout ? 'log.notFound' : 'log.loadError')}</Text>
         ) : (
           <ActivityIndicator color={theme.ink2} style={styles.loader} />
@@ -115,20 +167,63 @@ export default function WorkoutLogScreen() {
     formatMinutes(workoutMinutes(workout)),
   ].join(', ');
 
+  if (draft) {
+    const found = problem?.draft === draft ? problem.found : null;
+    const doubt = found && typeof found === 'object' ? doubtText(found) : null;
+    const message = error ?? (doubt ? doubt.message : found === 'empty' ? t('log.needOne') : found ? t('log.incomplete') : null);
+    return (
+      <Page
+        title={workout.name}
+        onBack={stopEdit}
+        footer={
+          <>
+            {message ? (
+              <Text variant="label" tone={error || !doubt ? 'danger' : 'ink'} accessibilityLiveRegion="polite">
+                {message}
+              </Text>
+            ) : null}
+            <Button label={doubt?.confirm ?? t('log.save')} loading={saving} onPress={save} />
+          </>
+        }>
+        {draft.map((ex) => {
+          const lib = byId.get(ex.exerciseId);
+          return (
+            <EditSets
+              key={ex.id}
+              name={lib ? exerciseName(lib, lang) : t('routines.unknownExercise')}
+              exercise={ex}
+              onChange={(next) => setDraft((all) => (all ?? []).map((x) => (x.id === next.id ? next : x)))}
+            />
+          );
+        })}
+      </Page>
+    );
+  }
+
   return (
     <>
       <Page
         title={workout.name}
         onBack={leave}
         right={
-          <IconButton
-            icon="trash-outline"
-            size={23}
-            tone="ink2"
-            label={t('log.delete')}
-            disabled={deleting}
-            onPress={() => setConfirm(true)}
-          />
+          <View style={styles.actions}>
+            <IconButton
+              icon="create-outline"
+              size={23}
+              tone="ink2"
+              label={t('log.edit')}
+              disabled={!editable || deleting}
+              onPress={() => setDraft(editable)}
+            />
+            <IconButton
+              icon="trash-outline"
+              size={23}
+              tone="ink2"
+              label={t('log.delete')}
+              disabled={deleting}
+              onPress={() => setConfirm(true)}
+            />
+          </View>
         }>
         <View>
           <Text tone="ink2">
@@ -187,6 +282,7 @@ export default function WorkoutLogScreen() {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row' },
   loader: { marginTop: Spacing.five },
   exercise: { borderTopWidth: 1, paddingVertical: 10, gap: 2 },
   sheetBody: { paddingHorizontal: PagePadding, paddingBottom: Spacing.two },

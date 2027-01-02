@@ -30,6 +30,7 @@ export function RecipeThumb({ recipe, size }: { recipe: CatalogRecipe; size: num
       contentFit="cover"
       onError={() => setFailed(true)}
       accessible={false}
+      accessibilityLabel=""
       style={{ width: size, height: size, borderRadius: Radius.sm, backgroundColor: theme.surface2 }}
     />
   );
@@ -48,6 +49,7 @@ export function RecipePhoto({ recipe, onError }: { recipe: CatalogRecipe; onErro
         contentFit="cover"
         onError={onError}
         accessible={false}
+        accessibilityLabel=""
         style={[styles.photo, { backgroundColor: theme.surface2 }]}
       />
       <Pressable accessibilityRole="link" onPress={() => Linking.openURL(photo.page)} hitSlop={12}>

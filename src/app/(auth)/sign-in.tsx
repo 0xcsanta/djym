@@ -13,6 +13,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { authErrorKey, isValidEmail, PASSWORD_MIN_LENGTH } from '@/lib/auth-errors';
+import { captchaToken } from '@/lib/captcha';
 import { isLeakedPassword } from '@/lib/leaked-password';
 import { signInWithProvider } from '@/lib/oauth';
 import { supabase } from '@/lib/supabase';
@@ -32,10 +33,10 @@ export default function SignInScreen() {
 
   /** Null si on est connecté ou envoyé vers la vérification de l'email. */
   const trySignIn = async () => {
-    const { error: err } = await supabase.auth.signInWithPassword({ email: address, password });
+    const { error: err } = await supabase.auth.signInWithPassword({ email: address, password, options: { captchaToken: await captchaToken() } });
     if (!err) return null; // la session change, le routeur affiche l'app
     if (err.code !== 'email_not_confirmed') return err;
-    await supabase.auth.resend({ type: 'signup', email: address });
+    await supabase.auth.resend({ type: 'signup', email: address, options: { captchaToken: await captchaToken() } });
     toVerify();
     return null;
   };
@@ -69,7 +70,7 @@ export default function SignInScreen() {
       email: address,
       password,
       // la langue choisit la version de l'email (français ou anglais) et celle du profil
-      options: { data: { language: i18n.language === 'fr' ? 'fr' : 'en' } },
+      options: { data: { language: i18n.language === 'fr' ? 'fr' : 'en' }, captchaToken: await captchaToken() },
     });
     // compte déjà créé : Supabase répond sans erreur mais n'envoie aucun code. On essaie de connecter la personne.
     if (err?.code === 'user_already_exists' || err?.code === 'email_exists' || (!err && data.user?.identities?.length === 0)) {

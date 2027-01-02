@@ -270,13 +270,13 @@ function Result({ userId, picture, starting, onPhoto, onSide, onClear }: ResultP
   const [weightKg, setWeightKg] = useState<number | null>(null);
   useEffect(() => {
     let alive = true;
-    void fetchLatestWeight().then((kg) => {
+    void fetchLatestWeight(userId).then((kg) => {
       if (alive) setWeightKg(kg);
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [userId]);
 
   const heightCm = account?.heightCm ?? null;
   const sex = account?.sex;

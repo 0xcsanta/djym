@@ -18,7 +18,7 @@ import { TextField } from '@/components/ui/text-field';
 import { PagePadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { canScanBarcode, scanBarcodePhoto } from '@/lib/barcode';
-import { parseNum } from '@/lib/parse-num';
+import { parseNum, showNum } from '@/lib/parse-num';
 import type { NewPlanItem } from '@/lib/meal-plan';
 import {
   analyzeMealPhoto,
@@ -83,8 +83,6 @@ type PlanProps = {
   /** ouvre le catalogue de recettes */
   onCatalog: () => void;
 };
-
-const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
 /** Ajouter un aliment au journal : recherche Ciqual, récents, code-barres, saisie manuelle ou photo (IA). */
 export function AddFoodSheet(props: Props | IngredientProps | PlanProps) {
@@ -381,7 +379,7 @@ function SearchMode({
                 <Row
                   key={r.key}
                   label={r.name}
-                  hint={t('nutrition.grams', { n: fmt(r.grams) })}
+                  hint={t('nutrition.grams', { n: showNum(r.grams) })}
                   value={t('nutrition.kcal', { n: Math.round(portion(r, r.grams).kcal) })}
                   trailing={<Ionicons name="add" size={22} color={theme.accentText} />}
                   onPress={() => onPick({ ...r })}
@@ -529,7 +527,7 @@ function PortionMode({
   onSave: () => void;
 }) {
   const { t } = useTranslation();
-  const [text, setText] = useState(fmt(picked.grams));
+  const [text, setText] = useState(showNum(picked.grams));
   const grams = parseNum(text);
   const valid = Number.isFinite(grams) && grams > 0 && grams <= 5000;
   const v = portion(picked, valid ? grams : 0);
@@ -541,10 +539,10 @@ function PortionMode({
         g: Math.round(dish / p.of),
         label: p.label ? t('nutrition.recipes.part', { part: p.label }) : t('nutrition.recipes.whole'),
       })).filter((p) => p.g > 0 && p.g <= 5000)
-    : (PRESETS.includes(first) ? PRESETS : [first, ...PRESETS]).map((g) => ({ g, label: t('nutrition.grams', { n: fmt(g) }) }));
+    : (PRESETS.includes(first) ? PRESETS : [first, ...PRESETS]).map((g) => ({ g, label: t('nutrition.grams', { n: showNum(g) }) }));
 
   const set = (g: number) => {
-    setText(fmt(g));
+    setText(showNum(g));
     onChange({ ...picked, grams: g });
   };
 
@@ -552,7 +550,7 @@ function PortionMode({
     <>
       <View style={styles.total}>
         <Text variant="display">{t('nutrition.kcal', { n: Math.round(v.kcal) })}</Text>
-        <Text tone="ink2">{t('nutrition.macroShort', { p: fmt(v.protein), c: fmt(v.carbs), f: fmt(v.fat) })}</Text>
+        <Text tone="ink2">{t('nutrition.macroShort', { p: showNum(v.protein), c: showNum(v.carbs), f: showNum(v.fat) })}</Text>
       </View>
       <TextField
         label={t('nutrition.quantity')}
@@ -614,7 +612,7 @@ function BarcodeMode({ lang, onPick, onUnknown }: { lang: 'fr' | 'en'; onPick: (
       source: 'off',
       foodCode: null,
       barcode: res.barcode,
-      note: [res.serving ? t('nutrition.scan.serving', { n: fmt(res.serving) }) : null, t('nutrition.scan.source')]
+      note: [res.serving ? t('nutrition.scan.serving', { n: showNum(res.serving) }) : null, t('nutrition.scan.source')]
         .filter(Boolean)
         .join('\n'),
     });
@@ -969,7 +967,7 @@ function ReviewItem<T extends Reviewed>({
   const { t } = useTranslation();
   const theme = useTheme();
   const [choosing, setChoosing] = useState(false);
-  const [text, setText] = useState(fmt(item.grams));
+  const [text, setText] = useState(showNum(item.grams));
   const v = portion(item, item.grams);
   return (
     <View style={[styles.review, { borderTopColor: theme.line }]}>
@@ -1035,7 +1033,7 @@ function ReviewItem<T extends Reviewed>({
         <Text variant="label" tone="ink2" style={styles.flex}>
           {t('nutrition.kcal', { n: Math.round(v.kcal) })}
           {'\n'}
-          {t('nutrition.macroShort', { p: fmt(v.protein), c: fmt(v.carbs), f: fmt(v.fat) })}
+          {t('nutrition.macroShort', { p: showNum(v.protein), c: showNum(v.carbs), f: showNum(v.fat) })}
         </Text>
       </View>
     </View>

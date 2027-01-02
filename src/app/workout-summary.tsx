@@ -50,8 +50,8 @@ export default function WorkoutSummaryScreen() {
   }, [stretch, zones]);
 
   useEffect(() => {
-    void fetchLatestWeight().then(setWeight);
-  }, []);
+    void fetchLatestWeight(userId).then(setWeight);
+  }, [userId]);
 
   // un avis à demander ? on compte une fois la séance envoyée
   const [due, setDue] = useState<FeedbackDue | null>(null);
