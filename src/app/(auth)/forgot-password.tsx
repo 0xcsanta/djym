@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AuthScreen, FormError } from '@/components/auth/auth-screen';
+import { CaptchaNote } from '@/components/auth/captcha-note';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
@@ -45,6 +46,7 @@ export default function ForgotPasswordScreen() {
         />
         <FormError message={error} />
         <Button label={t('auth.sendCode')} onPress={send} loading={loading} />
+        <CaptchaNote />
       </View>
     </AuthScreen>
   );

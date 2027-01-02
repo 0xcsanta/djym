@@ -695,6 +695,8 @@ export const fr = {
     codeSpam: 'Rien reçu ? Regarde dans tes indésirables. Si l’email y est, marque-le comme « non indésirable ».',
     codeLabel: 'Code à 6 chiffres',
     verify: 'Valider',
+    captchaNote: 'Vérification anti-robots par Cloudflare.',
+    captchaMore: 'Données envoyées',
     resend: 'Renvoyer le code',
     resendIn: 'Renvoyer le code dans {{seconds}} s',
     codeSent: 'Nouveau code envoyé.',

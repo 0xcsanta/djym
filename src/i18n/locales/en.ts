@@ -696,6 +696,8 @@ export const en: Translations = {
     codeSpam: 'Nothing yet? Check your spam folder. If the email is there, mark it as “not spam”.',
     codeLabel: '6-digit code',
     verify: 'Verify',
+    captchaNote: 'Anti-bot check by Cloudflare.',
+    captchaMore: 'Data sent',
     resend: 'Resend code',
     resendIn: 'Resend code in {{seconds}} s',
     codeSent: 'New code sent.',

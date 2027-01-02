@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AuthScreen, FormError } from '@/components/auth/auth-screen';
+import { CaptchaNote } from '@/components/auth/captcha-note';
 import { Button } from '@/components/ui/button';
 import { OtpInput } from '@/components/ui/otp-input';
 import { Text } from '@/components/ui/text';
@@ -106,6 +107,7 @@ export default function VerifyScreen() {
           onPress={resend}
           disabled={cooldown > 0}
         />
+        <CaptchaNote />
         <Button variant="ghost" label={t('auth.changeEmail')} onPress={() => router.back()} />
       </View>
     </AuthScreen>

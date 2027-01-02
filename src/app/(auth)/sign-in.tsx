@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AuthScreen, Divider, FormError } from '@/components/auth/auth-screen';
+import { CaptchaNote } from '@/components/auth/captcha-note';
 import { Wordmark } from '@/components/brand/wordmark';
 import { Button } from '@/components/ui/button';
 import { SafariNotice } from '@/components/ui/safari-notice';
@@ -143,6 +144,7 @@ export default function SignInScreen() {
             <Button variant="ghost" label={t('auth.forgotPassword')} />
           </Link>
         </View>
+        <CaptchaNote />
       </View>
 
       <Divider label={t('auth.or')} />
